@@ -42,15 +42,18 @@ export async function findPassportDealByProject(
   const contacts = (duplicates?.CONTACT || []).map(String)
   if (!contacts.length) return 0
   // Roistat can rename a deal. Require the same contact and project close to submission.
-  const start = submitted - 60_000
+  const start = submitted - 15 * 60_000
   const end = submitted + 120_000
   const deals = await api.call<CrmRecord[]>('crm.deal.list', {
     filter: { CONTACT_ID: contacts, '>=DATE_CREATE': new Date(start).toISOString(), '<=DATE_CREATE': new Date(end).toISOString() },
-    select: ['ID', 'TITLE', 'DATE_CREATE', 'CONTACT_ID'],
+    select: ['ID', 'TITLE', 'COMMENTS', 'DATE_CREATE', 'CONTACT_ID'],
   })
   const matches = (deals || []).filter(deal => {
     const created = Date.parse(String(deal.DATE_CREATE || ''))
-    return contacts.includes(String(deal.CONTACT_ID)) && created >= start && created <= end && titleIncludesProject(deal.TITLE, project)
+    if (!contacts.includes(String(deal.CONTACT_ID)) || !(created >= start && created <= end)) return false
+    // Roistat can append the request to an existing deal for the same contact.
+    return titleIncludesProject(deal.COMMENTS, project)
+      || (created >= submitted - 60_000 && titleIncludesProject(deal.TITLE, project))
   })
   if (matches.length > 1) throw new Error('Найдено несколько сделок по заявке на паспорт проекта')
   return Number(matches[0]?.ID || 0)

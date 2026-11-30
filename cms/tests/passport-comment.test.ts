@@ -19,7 +19,7 @@ test('сделка паспорта отбирается по заголовку
 
 test('находит переименованную сделку по контакту, проекту и времени заявки', async () => {
   const match = { ID: 21, TITLE: 'Заявка с сайта — Барнхаус 115', CONTACT_ID: 10, DATE_CREATE: '2026-11-30T15:18:00+03:00' }
-  const deals = [
+  const deals: Record<string, unknown>[] = [
     { ...match, ID: 22, TITLE: 'Заявка с сайта — Барнхаус 1150' },
     { ...match, ID: 23, CONTACT_ID: 11 },
     { ...match, ID: 24, DATE_CREATE: '2026-11-30T15:05:00+03:00' },
@@ -27,6 +27,8 @@ test('находит переименованную сделку по конта
   ]
   const api = { call: async <T>(method: string) => (method === 'crm.duplicate.findbycomm' ? { CONTACT: [10] } : deals) as T }
   const submittedAt = '2026-11-30T12:17:45Z'
+  assert.equal(await findPassportDealByProject(api, '+79990000000', 'Барнхаус 115', submittedAt), 21)
+  deals[3] = { ...match, TITLE: 'Заявка с сайта', COMMENTS: 'Запрос паспорта проекта «Барнхаус 115»', DATE_CREATE: '2026-11-30T15:05:00+03:00' }
   assert.equal(await findPassportDealByProject(api, '+79990000000', 'Барнхаус 115', submittedAt), 21)
   deals.push({ ...match, ID: 25 })
   await assert.rejects(findPassportDealByProject(api, '+79990000000', 'Барнхаус 115', submittedAt), /несколько сделок/)
