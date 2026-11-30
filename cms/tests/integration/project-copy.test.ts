@@ -7,10 +7,14 @@ import { copyProject, projectCopyEndpoint } from '../../src/collections/project-
 import { projectCopyData } from '../../src/config/project-copy'
 import { projectCatalogEndpoint } from '../../src/collections/project-catalog-endpoint'
 
-test('complete project copies are independent drafts with atomic prices, unique slugs and separate catalogue entries', { skip: process.env.CMS_PROJECT_COPY_TEST_DATABASE !== 'true', timeout: 120000 }, async () => {
+const enabled = process.env.CMS_PROJECT_COPY_TEST_DATABASE === 'true'
+// Load Payload before the test runner starts waiting on the test callback.
+const config = enabled ? (await import('../../src/payload.config')).default : undefined
+
+test('complete project copies are independent drafts with atomic prices, unique slugs and separate catalogue entries', { skip: !enabled, timeout: 120000 }, async () => {
   assert.ok(['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL!).hostname))
   process.env.CMS_MAINTENANCE = '1'
-  const { default: config } = await import('../../src/payload.config')
+  assert.ok(config)
   const p = await getPayload({ config }), suffix = randomUUID(), projects: number[] = [], users: number[] = []
   let admin = (await p.find({ collection: 'users', where: { role: { equals: 'super-admin' } }, limit: 1 })).docs[0]
   if (!admin) { await createFirstAdmin(p, { email: `admin-${suffix}@example.test`, password: randomUUID(), firstName: 'Тест', lastName: 'Админ' }); admin = (await p.find({ collection: 'users', where: { role: { equals: 'super-admin' } }, limit: 1 })).docs[0]; users.push(admin.id) }

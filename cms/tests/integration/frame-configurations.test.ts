@@ -5,10 +5,14 @@ import { getPayload, createLocalReq } from 'payload'
 import { sql, type MigrateUpArgs } from '@payloadcms/db-postgres'
 import { up, down } from '../../src/migrations/20261024_220000_frame_configurations'
 
-test('frame upgrade preserves every panel/modular row and seeds only the independent frame group', { skip: process.env.CMS_FRAME_CONFIG_TEST_DATABASE !== 'true', timeout: 120000 }, async () => {
+const enabled = process.env.CMS_FRAME_CONFIG_TEST_DATABASE === 'true'
+// Load Payload before the test runner starts waiting on the test callback.
+const config = enabled ? (await import('../../src/payload.config')).default : undefined
+
+test('frame upgrade preserves every panel/modular row and seeds only the independent frame group', { skip: !enabled, timeout: 120000 }, async () => {
   assert.ok(['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL!).hostname))
   process.env.CMS_MAINTENANCE = '1'
-  const { default: config } = await import('../../src/payload.config')
+  assert.ok(config)
   const p = await getPayload({ config }), rollback = new Error('Rollback isolated migration test')
   const adapter = p.db as unknown as { drizzle: { transaction: (run: (db: MigrateUpArgs['db']) => Promise<void>) => Promise<void> } }
   try {
