@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { dealMatchesPassport, findPassportDealByProject, passportCommentText } from '../src/automation/passport-comment'
+import { passportRoistatOrder } from '../src/automation/passport-roistat'
 
 test('текст комментария просит менеджера отправить паспорт', () => {
   const text = passportCommentText({ projectName: 'Барнхаус', phone: '+79990000000', channel: 'whatsapp' })
@@ -32,4 +33,16 @@ test('находит переименованную сделку по конта
   assert.equal(await findPassportDealByProject(api, '+79990000000', 'Барнхаус 115', submittedAt), 21)
   deals.push({ ...match, ID: 25 })
   await assert.rejects(findPassportDealByProject(api, '+79990000000', 'Барнхаус 115', submittedAt), /несколько сделок/)
+})
+
+test('находит исходную сделку по записи о дубле в Roistat', () => {
+  const duplicate = { phone: '79990000000', title: 'Запрос паспорта проекта', creation_date: '2026-11-30 12:28:04', order_id: '375439' }
+  const submitted = Date.parse('2026-11-30T12:28:03Z')
+  assert.equal(passportRoistatOrder([
+    { ...duplicate, title: 'Другой проект', order_id: '375440' },
+    { ...duplicate, creation_date: '2026-11-30 12:17:00', order_id: '375441' },
+    duplicate,
+    duplicate,
+  ], '+7 999 000-00-00', duplicate.title, submitted), 375439)
+  assert.throws(() => passportRoistatOrder([duplicate, { ...duplicate, order_id: '375442' }], duplicate.phone, duplicate.title, submitted), /несколько сделок/)
 })

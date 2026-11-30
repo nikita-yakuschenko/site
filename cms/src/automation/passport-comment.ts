@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 import { crm, type CrmRecord } from './bitrix'
+import { findPassportDealInRoistat } from './passport-roistat'
 
 const channels: Record<string, string> = { max: 'MAX', telegram: 'Telegram', whatsapp: 'WhatsApp' }
 
@@ -93,10 +94,14 @@ export async function attachPassportComment(payload: Payload, data: {
   const readable = phone ? `+${phone}` : ''
   if (!readable || !data.slug || !data.region || !data.projectName) throw new Error('Не хватает данных паспорта')
   const since = data.createdAfter || new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString()
-  let dealId = await findDealId(api, data.title, readable, since, data.projectName)
+  const roistatDeal = await findPassportDealInRoistat(payload, readable, data.title, data.submittedAt)
+  let dealId = roistatDeal || await findDealId(api, data.title, readable, since, data.projectName)
   if (!dealId) dealId = await findPassportDealByProject(api, readable, data.projectName, data.submittedAt || '')
-  if (!dealId && (data.attempts || 0) >= 4) dealId = await createDeal(api, data.title, readable, data.projectName)
+  if (!dealId && roistatDeal === null && (data.attempts || 0) >= 4) dealId = await createDeal(api, data.title, readable, data.projectName)
   if (!dealId) throw new Error('Сделка ещё не появилась в CRM')
+  if (roistatDeal && Number((await api.call<CrmRecord>('crm.deal.get', { id: dealId }))?.ID) !== dealId) {
+    throw new Error('Сделка Roistat недоступна в CRM')
+  }
   const file = await loadPassportPdf(data.slug, data.region)
   const commentId = await api.call<number>('crm.timeline.comment.add', {
     fields: {

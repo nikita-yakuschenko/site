@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import { crm, type CrmRecord } from './bitrix'
 import { findPassportDealByProject } from './passport-comment'
+import { findPassportDealInRoistat } from './passport-roistat'
 import { messengerChannels, messengerTitles, nationalPhone, type MessengerChannel } from '../messengers/phone'
 import { lookupMessengerContact, type MessengerLookupResult } from '../messengers/gateway'
 
@@ -47,10 +48,15 @@ export async function attachMessengerPhoneCheck(payload: Payload, data: {
   const phone = nationalPhone(data.phone) || data.phone.replace(/\D/g, '')
   if (!phone) throw new Error('Нет телефона для проверки')
   const since = data.createdAfter || new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString()
-  const dealId = await findDealId(api, data.title, phone, since)
+  const roistatDeal = await findPassportDealInRoistat(payload, data.phone, data.title, data.submittedAt)
+  const dealId = roistatDeal
+    || await findDealId(api, data.title, phone, since)
     || await findPassportDealByProject(api, data.phone, data.projectName || '', data.submittedAt || '')
   // Ждём появления сделки из заявки; сами лид/сделку здесь не создаём.
   if (!dealId) throw new Error('Сделка ещё не появилась в CRM')
+  if (roistatDeal && Number((await api.call<CrmRecord>('crm.deal.get', { id: dealId }))?.ID) !== dealId) {
+    throw new Error('Сделка Roistat недоступна в CRM')
+  }
 
   const results = {} as Record<MessengerChannel, MessengerLookupResult>
   for (const channel of messengerChannels) {
