@@ -321,7 +321,7 @@ export function ReferralProgram({
                       <button
                         className="btn btn-yellow referral__submit"
                         type="submit"
-                        disabled={status === "sending" || captcha.reloadRequired}
+                        disabled={status === "sending"}
                       >
                         {status === "sending" ? copy.sending : data.submitLabel}
                         {status === "sending" ? null : (
@@ -334,10 +334,9 @@ export function ReferralProgram({
                       </button>
                       {status === "error" ? (
                         <p className="referral__error" role="alert">
-                          {captcha.reloadRequired ? 'Не удалось загрузить проверку безопасности. Обновите страницу и повторите отправку.' : copy.leadError}
+                          {captcha.verificationFailed ? 'Не удалось завершить проверку безопасности. Нажмите кнопку отправки ещё раз.' : copy.leadError}
                         </p>
                       ) : null}
-                      {status === 'error' && captcha.reloadRequired ? <button type="button" className="btn" onClick={() => window.location.reload()}>Обновить страницу</button> : null}
                     </div>
 
                     {done ? <FormSuccessAnimation active={done} title={data.successTitle} description={nbspText(data.successBody)} className="referral__success" /> : null}

@@ -115,12 +115,11 @@ export function FactoryOpenDayForm({ date, registrationEnabled = true }: { date:
       <span className="ags-agree__text">Согласен на <a href="/legal/privacy" target="_blank" rel="noopener">обработку персональных данных</a></span>
     </label>
     {captcha.widget}
-    <button className="ags-submit" type="submit" disabled={status === 'sending' || !registrationEnabled || captcha.reloadRequired}>
+    <button className="ags-submit" type="submit" disabled={status === 'sending' || !registrationEnabled}>
       <span className="ags-submit-label" {...mark('submit')}>{!registrationEnabled ? 'Регистрация закрыта' : status === 'sending' ? 'Отправка…' : text('submit')}</span>
       <OpenDayArrow />
     </button>
-    {status === 'error' ? <p className="ags-form__status" data-error="true" role="alert">{captcha.reloadRequired ? 'Не удалось загрузить проверку безопасности. Обновите страницу и повторите отправку.' : 'Не удалось отправить. Попробуйте ещё раз.'}</p> : null}
-    {status === 'error' && captcha.reloadRequired ? <button type="button" className="ags-submit" onClick={() => window.location.reload()}>Обновить страницу</button> : null}
+    {status === 'error' ? <p className="ags-form__status" data-error="true" role="alert">{captcha.verificationFailed ? 'Не удалось завершить проверку безопасности. Нажмите кнопку отправки ещё раз.' : 'Не удалось отправить. Попробуйте ещё раз.'}</p> : null}
   </form>
 
   return (<CMSContentBlock cmsBlockKey="FactoryOpenDayForm" initialFields={formFields}>{<section className="ags ags-book" id="ags-form" data-cms-block={key}>

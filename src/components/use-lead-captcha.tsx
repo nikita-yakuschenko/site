@@ -1,12 +1,47 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import dynamic from 'next/dynamic'
+import type { useSmartCaptchaLoader } from '@yandex/smart-captcha'
 
-const InvisibleSmartCaptcha = dynamic(
-  () => import('@yandex/smart-captcha').then(module => module.InvisibleSmartCaptcha),
-  { ssr: false },
-)
+type CaptchaApi = NonNullable<ReturnType<typeof useSmartCaptchaLoader>>
+
+type CaptchaWindow = Window & {
+  smartCaptcha?: CaptchaApi
+  avgstSmartCaptchaReady?: () => void
+}
+
+let sdkLoad: Promise<void> | undefined
+
+function loadCaptchaSdk() {
+  const browser = window as CaptchaWindow
+  if (browser.smartCaptcha) return Promise.resolve()
+  if (sdkLoad) return sdkLoad
+
+  sdkLoad = new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script')
+    script.src = 'https://smartcaptcha.cloud.yandex.ru/captcha.js?render=onload&onload=avgstSmartCaptchaReady'
+    script.async = true
+
+    function settle(error?: Error) {
+      clearTimeout(timeout)
+      delete browser.avgstSmartCaptchaReady
+      script.onerror = null
+      if (error) {
+        script.remove()
+        reject(error)
+      } else resolve()
+    }
+
+    const timeout = setTimeout(() => settle(new Error('SmartCaptcha SDK timed out')), 8_000)
+    browser.avgstSmartCaptchaReady = () => settle(browser.smartCaptcha ? undefined : new Error('SmartCaptcha SDK unavailable'))
+    script.onerror = () => settle(new Error('SmartCaptcha SDK download failed'))
+    document.head.append(script)
+  }).catch(error => {
+    sdkLoad = undefined
+    throw error
+  })
+  return sdkLoad
+}
 
 type Verification = {
   controller: AbortController
@@ -19,11 +54,11 @@ type Verification = {
 export function useLeadCaptcha(active: boolean) {
   const pending = useRef<Verification | null>(null)
   const submission = useRef<AbortController | null>(null)
-  const sdkRequested = useRef(false)
   const hiddenTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const mounted = useRef(false)
   const enabled = useRef(active)
-  const [reloadRequired, setReloadRequired] = useState(false)
+  const container = useRef<HTMLDivElement>(null)
+  const [verificationFailed, setVerificationFailed] = useState(false)
   const [widget, setWidget] = useState<{ siteKey: string; operation: Verification } | null>(null)
 
   const finish = useCallback((operation: Verification, token?: string, error?: Error) => {
@@ -34,9 +69,7 @@ export function useLeadCaptcha(active: boolean) {
     operation.controller.abort()
     if (mounted.current) {
       setWidget(null)
-      // The official loader caches failed downloads. Offer an explicit reload
-      // if its API never appeared; do not loop automatic download attempts.
-      if (!token && sdkRequested.current && !(window as Window & { smartCaptcha?: unknown }).smartCaptcha) setReloadRequired(true)
+      if (enabled.current) setVerificationFailed(!token)
     }
     if (token?.trim()) operation.resolve(token)
     else operation.reject(error || new Error('Не удалось пройти проверку безопасности'))
@@ -64,24 +97,59 @@ export function useLeadCaptcha(active: boolean) {
     }
     const operation: Verification = {
       controller: new AbortController(), resolve, reject,
-      timer: setTimeout(() => finish(operation, undefined, new Error('Истекло время проверки безопасности')), 120_000),
+      timer: setTimeout(() => finish(operation, undefined, new Error('SmartCaptcha initialization timed out')), 16_000),
     }
     pending.current = operation
-    sdkRequested.current = false
+    setVerificationFailed(false)
     fetch('/api/smartcaptcha-config', { cache: 'no-store', signal: operation.controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error('Недоступна конфигурация проверки безопасности')
         const data = await response.json()
         if (typeof data.siteKey !== 'string' || !data.siteKey.trim()) throw new Error('Не настроена проверка безопасности')
+        if (pending.current !== operation) return
+        await loadCaptchaSdk()
         if (pending.current === operation && mounted.current) {
-          sdkRequested.current = true
+          clearTimeout(operation.timer)
+          operation.timer = setTimeout(() => finish(operation), 120_000)
           setWidget({ siteKey: data.siteKey, operation })
         }
       })
       .catch(error => finish(operation, undefined, error instanceof Error ? error : new Error(String(error))))
   }), [finish])
 
-  const operation = widget?.operation
+  useEffect(() => {
+    if (!widget || !container.current || pending.current !== widget.operation) return
+    const { operation, siteKey } = widget
+    const sdk = (window as CaptchaWindow).smartCaptcha
+    if (!sdk) {
+      finish(operation)
+      return
+    }
+
+    let id: number | undefined
+    try {
+      const options = { sitekey: siteKey, invisible: true, hideShield: true, hl: 'ru' as const }
+      id = sdk.render(container.current, options)
+      const fail = () => finish(operation)
+      sdk.subscribe(id, 'success', token => finish(operation, typeof token === 'string' ? token : undefined))
+      sdk.subscribe(id, 'network-error', fail)
+      sdk.subscribe(id, 'javascript-error', fail)
+      sdk.subscribe(id, 'token-expired', fail)
+      sdk.subscribe(id, 'challenge-hidden', () => {
+        if (pending.current !== operation) return
+        // The provider can emit hidden before success in the same event turn.
+        clearTimeout(hiddenTimer.current)
+        hiddenTimer.current = setTimeout(fail, 0)
+      })
+      sdk.execute(id)
+    } catch {
+      finish(operation)
+    }
+    return () => {
+      if (id !== undefined) sdk.destroy(id)
+    }
+  }, [finish, widget])
+
   return {
     verify,
     submissionSignal: () => {
@@ -90,24 +158,9 @@ export function useLeadCaptcha(active: boolean) {
       if (!mounted.current || !enabled.current) submission.current.abort()
       return submission.current.signal
     },
-    reloadRequired,
+    verificationFailed,
     isMounted: () => mounted.current,
     isActive: () => mounted.current && enabled.current,
-    widget: widget && operation ? <InvisibleSmartCaptcha
-      sitekey={widget.siteKey}
-      hideShield
-      visible
-      language="ru"
-      onSuccess={token => finish(operation, token)}
-      onNetworkError={() => finish(operation)}
-      onJavascriptError={() => finish(operation)}
-      onTokenExpired={() => finish(operation)}
-      onChallengeHidden={() => {
-        if (pending.current !== operation) return
-        // Success and hidden can arrive in either order in the same event turn.
-        clearTimeout(hiddenTimer.current)
-        hiddenTimer.current = setTimeout(() => finish(operation), 0)
-      }}
-    /> : null,
+    widget: widget ? <div className="smart-captcha" ref={container} /> : null,
   }
 }

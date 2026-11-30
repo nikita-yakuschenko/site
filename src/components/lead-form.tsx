@@ -97,7 +97,7 @@ export function LeadForm({
   const project = useProjectLeadContext()
   const listed = project ?? documentProject()
   const resolvedFormId = formId || 'lead-form'
-  const [status, setStatus] = useState<'idle' | 'sending' | 'ok' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'verifying' | 'sending' | 'ok' | 'error'>('idle')
   const [phone, setPhone] = useState('')
   const [consent, setConsent] = useState(true)
   const captcha = useLeadCaptcha(active)
@@ -129,10 +129,11 @@ export function LeadForm({
     const card = form.closest<HTMLElement>('.ask-dialog__card')
     if (card) card.style.height = `${Math.round(card.getBoundingClientRect().height)}px`
     form.style.height = `${Math.round(form.getBoundingClientRect().height)}px`
-    setStatus('sending')
+    setStatus('verifying')
     try {
       const captchaToken = await captcha.verify()
       if (!captcha.isActive()) return
+      setStatus('sending')
       await submitLead({
         name,
         phone: phoneE164(phone),
@@ -173,7 +174,7 @@ export function LeadForm({
       data-form-id={resolvedFormId}
       className={`${variant === 'card' ? 'lead-card' : 'lead-form'} ym-disable-submit`}
       onSubmit={onSubmit}
-      aria-busy={status === 'sending'}
+      aria-busy={status === 'verifying' || status === 'sending'}
       noValidate
       {...noAutofillFormProps}
     >
@@ -275,15 +276,15 @@ export function LeadForm({
         </span>
       </label>
       {captcha.widget}
-      <button className="btn btn-yellow lead-card__submit" type="submit" disabled={status === 'sending' || captcha.reloadRequired}>
-        {status === 'sending' ? copy.sending : submitLabel || copy.sendLead}
+      <button className="btn btn-yellow lead-card__submit" type="submit" disabled={status === 'verifying' || status === 'sending'}>
+        {status === 'verifying' ? 'Проверяем безопасность…' : status === 'sending' ? copy.sending : submitLabel || copy.sendLead}
         {status !== 'sending' ? (
           <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
         ) : null}
       </button>
+      {status === 'verifying' ? <p role="status">Если появится капча, выполните задание для отправки заявки.</p> : null}
       {status === 'sending' || status === 'ok' ? <LeadSubmitFeedback status={status} text={successText} formId={resolvedFormId} actionHref={actionHref} actionLabel={actionLabel} actionChannel={actionChannel} /> : null}
-      {status === 'error' ? <p role="alert">{captcha.reloadRequired ? 'Не удалось загрузить проверку безопасности. Обновите страницу и повторите отправку.' : 'Не удалось получить подтверждение. Повторите отправку — повторная попытка не создаст дубль заявки.'}</p> : null}
-      {status === 'error' && captcha.reloadRequired ? <button type="button" className="btn" onClick={() => window.location.reload()}>Обновить страницу</button> : null}
+      {status === 'error' ? <p role="alert">{captcha.verificationFailed ? 'Не удалось завершить проверку безопасности. Нажмите кнопку отправки ещё раз.' : 'Не удалось получить подтверждение. Повторите отправку — повторная попытка не создаст дубль заявки.'}</p> : null}
     </form>
   )
 }

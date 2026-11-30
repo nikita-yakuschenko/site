@@ -107,16 +107,17 @@ test('navigation cancels pending captcha, return does not accumulate widgets', a
   expect(run.submissions).toHaveLength(0)
 })
 
-test('SDK download failure terminates verification without a lead', async ({ page }) => {
+test('SDK download failure allows retry with the same form data', async ({ page }) => {
   const run = await prepare(page)
-  await page.route('https://smartcaptcha.cloud.yandex.ru/**', route => route.abort('failed'))
+  await page.route('https://smartcaptcha.cloud.yandex.ru/**', route => route.abort('failed'), { times: 1 })
   await run.fill()
   await run.form.locator('button[type=submit]').click()
   await expect(run.form.getByRole('alert')).toBeVisible()
-  await expect(run.form.getByRole('button', { name: 'Обновить страницу' })).toBeVisible()
-  await expect(run.form.locator('button[type=submit]')).toBeDisabled()
+  await expect(run.form.locator('button[type=submit]')).toBeEnabled()
   expect(run.submissions).toHaveLength(0)
   await expect(page.locator('.smart-captcha')).toHaveCount(0)
+  await run.form.locator('button[type=submit]').click()
+  await expect.poll(() => run.submissions.length).toBe(1)
 })
 
 test('timeout cleans pending widget and permits another attempt', async ({ page }) => {

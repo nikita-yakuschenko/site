@@ -171,7 +171,7 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
   }, [imageReady, storageChecked, run, isPlans]);
   async function sendMortgage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!isValidRuMobile(phone) || !consent || busy.current || status === 'done' || captcha.reloadRequired) return;
+    if (!isValidRuMobile(phone) || !consent || busy.current || status === 'done') return;
     busy.current = true;
     setStatus('sending');
     const feedbackLap = new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 950)));
@@ -280,14 +280,14 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
               </FloatingField>
               {/* Виджет капчи не должен участвовать в сетке — иначе поле телефона «уезжает». */}
               <span className="passport-concept__mortgage-captcha" aria-hidden="true">{captcha.widget}</span>
-              <button className="passport-concept__mortgage-submit" type="submit" disabled={!isValidRuMobile(phone) || !consent || status === 'sending' || captcha.reloadRequired}>
+              <button className="passport-concept__mortgage-submit" type="submit" disabled={!isValidRuMobile(phone) || !consent || status === 'sending'}>
                 {status === 'sending' ? 'Отправляем…' : status === 'error' ? 'Повторить' : <>Успеть по акции <IconArrowRight size={16} stroke={2} aria-hidden="true" /></>}
               </button>
               <label className="passport-concept__mortgage-consent">
                 <input name="consent" type="checkbox" checked={consent} disabled={status === 'sending'} onChange={event => setConsent(event.target.checked)} />
                 <span>{copy.consentPrefix}<a href={copy.personalDataHref} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()}>{copy.consentLinkLabel}</a></span>
               </label>
-              <span className="passport-concept__announcement" role="status">{status === 'error' ? (captcha.reloadRequired ? 'Не удалось загрузить проверку. Обновите страницу.' : 'Не удалось отправить. Попробуйте ещё раз.') : ''}</span>
+              <span className="passport-concept__announcement" role="status">{status === 'error' ? (captcha.verificationFailed ? 'Не удалось завершить проверку безопасности. Попробуйте ещё раз.' : 'Не удалось отправить. Попробуйте ещё раз.') : ''}</span>
             </form>
           </>}
         </div>);
