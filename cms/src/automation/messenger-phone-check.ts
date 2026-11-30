@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 import { crm, type CrmRecord } from './bitrix'
+import { findPassportDealByProject } from './passport-comment'
 import { messengerChannels, messengerTitles, nationalPhone, type MessengerChannel } from '../messengers/phone'
 import { lookupMessengerContact, type MessengerLookupResult } from '../messengers/gateway'
 
@@ -38,6 +39,8 @@ export async function attachMessengerPhoneCheck(payload: Payload, data: {
   title: string
   channel?: string
   createdAfter?: string
+  projectName?: string
+  submittedAt?: string
   attempts?: number
 }) {
   const api = await crm(payload)
@@ -45,6 +48,7 @@ export async function attachMessengerPhoneCheck(payload: Payload, data: {
   if (!phone) throw new Error('Нет телефона для проверки')
   const since = data.createdAfter || new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString()
   const dealId = await findDealId(api, data.title, phone, since)
+    || await findPassportDealByProject(api, data.phone, data.projectName || '', data.submittedAt || '')
   // Ждём появления сделки из заявки; сами лид/сделку здесь не создаём.
   if (!dealId) throw new Error('Сделка ещё не появилась в CRM')
 

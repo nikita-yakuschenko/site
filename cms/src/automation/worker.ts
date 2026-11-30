@@ -96,6 +96,7 @@ export async function processJob(payload: Payload, kind: string, data: Record<st
       channel: typeof data.channel === 'string' ? data.channel : '',
       title: String(data.title || ''),
       createdAfter: typeof data.createdAfter === 'string' ? data.createdAfter : undefined,
+      submittedAt: typeof data.submittedAt === 'string' ? data.submittedAt : undefined,
       attempts: Number(data.attempts || 0),
     })
   }
@@ -105,6 +106,8 @@ export async function processJob(payload: Payload, kind: string, data: Record<st
       requestId: String(data.requestId || ''),
       phone: String(data.phone || ''),
       title: String(data.title || ''),
+      projectName: String(data.projectName || ''),
+      submittedAt: typeof data.submittedAt === 'string' ? data.submittedAt : undefined,
       channel: typeof data.channel === 'string' ? data.channel : '',
       createdAfter: typeof data.createdAfter === 'string' ? data.createdAfter : undefined,
       attempts: Number(data.attempts || 0),
