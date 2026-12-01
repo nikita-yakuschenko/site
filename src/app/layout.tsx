@@ -29,6 +29,7 @@ import { copy } from '../lib/copy'
 import { OG_LOCALE } from '../lib/locale'
 import { regionByCode, REGION_COOKIE } from '../lib/regions'
 import { activeRoistatProjectId } from '../lib/roistat'
+import { regionFromSiteHost } from '../lib/region-traffic'
 import { activeMetricaCounterId } from '../lib/yandex'
 import { metricaBootstrapScript } from '../lib/metrica-snippet'
 import { isCMSUnavailable } from '../server/cms-request'
@@ -81,6 +82,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const jar = await cookies()
   const requestHeaders = await headers()
+  const siteRegion = regionFromSiteHost(requestHeaders.get('host'))
   const region = regionByCode(requestHeaders.get('x-avgst-region') ?? jar.get(REGION_COOKIE)?.value).code
   const raw = jar.get(CONSENT_COOKIE)?.value
   const parsed = parseConsent(raw)
@@ -88,7 +90,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
      считается неданным, и баннер спросит заново. Раньше это делал эффект
      провайдера, и ему приходилось переписывать состояние уже после
      отрисовки, хотя кука прочитана прямо тут. */
-  /* Номер счётчика — из CMS (интеграции → Яндекс), с запасным ENV/фолбэком. */
   // The shell remains available during a catalog outage; catalog pages surface their own error.
   const catalogAvailability = new CmsCatalogProvider().list({ siteCode: SITE.code }).then(result => result.items).catch(error => {
     unstable_rethrow(error)
@@ -96,7 +97,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     return []
   })
   const [counter, roistatProjectId, content, catalogItems, messengerLinks] = await Promise.all([
-    activeMetricaCounterId(), activeRoistatProjectId(), readCMSContent(), catalogAvailability, activeMessengerLinks(),
+    activeMetricaCounterId(siteRegion), activeRoistatProjectId(), readCMSContent(), catalogAvailability, activeMessengerLinks(),
   ])
   const collections = ['modular', 'panel', 'barn', 'aframe'].filter(token => countCollectionProjects(catalogItems, token) > 0)
   const readyHouses = catalogItems.some(item => Boolean(item.readyHome))
