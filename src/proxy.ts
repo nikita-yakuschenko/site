@@ -1,7 +1,7 @@
 import { managedRedirect } from './lib/managed-redirects'
 import { NextResponse, type NextRequest } from 'next/server'
 import { legacyRedirect } from '../config/legacy-redirects'
-import { REGION_COOKIE, SELECTED_REGION_COOKIE, regionFromSearch, regionFromSiteHost } from './lib/region-traffic'
+import { REGION_COOKIE, SELECTED_REGION_COOKIE, MOSCOW_SITE_HOST, PRIMARY_SITE_HOST, regionFromSearch, regionFromSiteHost } from './lib/region-traffic'
 import { attributionFromUrl, LEAD_ATTRIBUTION_COOKIE, readAttribution } from './lib/lead-attribution'
 import { BUILT_GALLERY_COOKIE, BUILT_GALLERY_HEADER, BUILT_GALLERY_MAX_AGE, CATALOG_SESSION_COOKIE, CATALOG_SESSION_HEADER, catalogSessionSeed } from './lib/catalog/session'
 
@@ -28,6 +28,9 @@ export async function proxy(request: NextRequest) {
   const saved = request.cookies.get(REGION_COOKIE)?.value
   headers.set('x-avgst-region', marked ?? (saved === 'msk' ? 'msk' : 'nn'))
   const managed = await managedRedirect(new URL(request.url))
+  if (hostRegion === 'msk' && managed?.hostname === PRIMARY_SITE_HOST) {
+    managed.hostname = MOSCOW_SITE_HOST
+  }
   const legacy = managed ? { url: managed, status: 308 as const } : legacyRedirect(new URL(request.url))
   const response = legacy ? NextResponse.redirect(legacy.url, legacy.status) : NextResponse.next({ request: { headers } })
   response.headers.set('X-Request-ID', requestId)
