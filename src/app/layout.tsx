@@ -108,6 +108,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="ru-RU" className={GeistSans.variable} suppressHydrationWarning>
       <head>
+        {siteRegion && (
+          <meta name="google-site-verification" content="gkl-jqhX7Kr2lVNMTCuoY2HXfqwQ1BriLClH-kWGlXo" />
+        )}
+        {siteRegion === 'msk' && (
+          <meta name="yandex-verification" content="9a59a9b1ba8ea000" />
+        )}
         <link rel="preconnect" href="https://cloud.roistat.com" />
         <link rel="preconnect" href="https://mc.yandex.ru" />
         <script async src="https://one2click.ru/t.js" data-site="o2cdb0f742c97" />
