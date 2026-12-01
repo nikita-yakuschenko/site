@@ -54,7 +54,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/:path*',
-        has: [{ type: 'host', value: LEGACY_MOSCOW_SITE_HOST.replaceAll('.', '\\.') }],
+        has: [{ type: 'host', value: [LEGACY_MOSCOW_SITE_HOST, `www.${MOSCOW_SITE_HOST}`].join('|').replaceAll('.', '\\.') }],
         destination: `https://${MOSCOW_SITE_HOST}/:path*`,
         permanent: true,
       },
