@@ -37,6 +37,7 @@ import type { ProjectHeroData } from '../../../lib/catalog/project-hero-data'
 import { DraftPreviewGate } from '../../../components/draft-preview-gate'
 import { SITE } from '../../../lib/site'
 import { getProjectPageOrder } from '../../../lib/catalog/page-order'
+import { searchOrigin } from '../../../server/search-origin'
 
 const catalog = new CmsCatalogProvider()
 
@@ -79,7 +80,7 @@ export async function generateMetadata({
     ...(hero.bedrooms > 0 ? [plural(hero.bedrooms, ['спальня', 'спальни', 'спален'])] : []),
     ...(hero.bathrooms > 0 ? [plural(hero.bathrooms, ['санузел', 'санузла', 'санузлов'])] : []),
   ].join(', ') + '.'
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || (process.env.NODE_ENV === 'production' ? 'https://avgst.ru' : 'http://localhost:3000')
+  const origin = await searchOrigin()
   const url = new URL(`/catalog/${hero.slug}`, origin).href
   const images = hero.imageUrl ? [{ url: new URL(hero.imageUrl, origin).href, alt: hero.name }] : []
   return {

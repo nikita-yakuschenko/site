@@ -4,8 +4,7 @@ import { CmsCatalogProvider } from '../lib/catalog/cms-provider'
 import { EXPOSITION_PLACES } from '../lib/exposition'
 import { SITE } from '../lib/site'
 import { isCMSUnavailable } from '../server/cms-request'
-
-const ORIGIN = 'https://avgst.ru'
+import { searchOrigin } from '../server/search-origin'
 
 const PAGES = [
   '/',
@@ -31,6 +30,7 @@ function projectPath(slug: string): string | null {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const origin = await searchOrigin()
   const projects = await new CmsCatalogProvider()
     .list({ siteCode: SITE.code })
     .then(result => result.items)
@@ -47,5 +47,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return path ? [path] : []
     }),
   ]
-  return [...new Set(paths)].map(path => ({ url: path === '/' ? ORIGIN : `${ORIGIN}${path}` }))
+  return [...new Set(paths)].map(path => ({ url: new URL(path, origin).href }))
 }

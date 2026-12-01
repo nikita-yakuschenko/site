@@ -34,13 +34,11 @@ import { activeMetricaCounterId } from '../lib/yandex'
 import { metricaBootstrapScript } from '../lib/metrica-snippet'
 import { isCMSUnavailable } from '../server/cms-request'
 import { unstable_rethrow } from 'next/navigation'
+import { searchOrigin } from '../server/search-origin'
 import './styles.css'
 import './floating-field.css'
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
-
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+const metadata: Metadata = {
   title: { default: copy.seoTitle, template: '%s | Авангард Строй' },
   description: copy.seoDescription,
   icons: {
@@ -51,12 +49,17 @@ export const metadata: Metadata = {
     locale: OG_LOCALE,
     title: copy.seoTitle,
     description: copy.seoDescription,
-    url: 'https://avgst.ru',
+    url: '/',
     siteName: SITE.name,
     images: [{ url: 'https://avgst.ru/img/og.jpg', width: 1200, height: 630, alt: 'Дом Авангард Строй' }],
   },
   twitter: { card: 'summary_large_image', images: ['https://avgst.ru/img/og.jpg'] },
   robots: { index: true, follow: true },
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const origin = await searchOrigin()
+  return { ...metadata, metadataBase: new URL(origin) }
 }
 
 const organization = {
