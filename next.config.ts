@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { LEGACY_MOSCOW_SITE_HOST, MOSCOW_SITE_HOST } from './src/lib/region-traffic'
 import webpAssets from './src/data/webp-assets.json'
 import { existsSync, readFileSync } from 'node:fs'
 
@@ -51,6 +52,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: LEGACY_MOSCOW_SITE_HOST.replaceAll('.', '\\.') }],
+        destination: `https://${MOSCOW_SITE_HOST}/:path*`,
+        permanent: true,
+      },
       {
         source: '/legal/cookies',
         destination: '/cookies',

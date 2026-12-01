@@ -1,12 +1,14 @@
 import type { Project, ProjectPrice } from '../payload-types'
 import { catalogPrice } from './catalog-price'
 import { summaryConfiguration, type PriceKind } from './price-kinds'
+import { MOSCOW_SITE_HOST, PRIMARY_SITE_HOST } from '../../../src/lib/region-traffic'
 import { collectionHref } from '../../../src/lib/catalog/collection'
 
-const origin = 'https://avgst.ru'
+const defaultOrigin = `https://${PRIMARY_SITE_HOST}`
 const xml = (value: unknown) => String(value).replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!)
 
-export function catalogYml(projects: Project[], prices: ProjectPrice[], now = new Date(), mediaOrigin = origin, priceKind: PriceKind = 'nn') {
+export function catalogYml(projects: Project[], prices: ProjectPrice[], now = new Date(), mediaOrigin = defaultOrigin, priceKind: PriceKind = 'nn') {
+  const origin = priceKind === 'msk' || priceKind === 'special-msk' ? `https://${MOSCOW_SITE_HOST}` : defaultOrigin
   const priceMap = new Map(prices.filter(row => row.configuration === summaryConfiguration(priceKind) && row.region === priceKind).map(row => [typeof row.project === 'number' ? row.project : row.project.id, row.price]))
   const ids = new Set<string>()
   const collections = [

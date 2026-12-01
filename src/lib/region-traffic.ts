@@ -5,7 +5,8 @@ export const SELECTED_REGION_COOKIE = "avgst_selected_region";
 export type TrafficRegion = "nn" | "msk";
 
 export const PRIMARY_SITE_HOST = "avgst.ru";
-export const MOSCOW_SITE_HOST = "moscow.avgst.ru";
+export const MOSCOW_SITE_HOST = "msk.avgst.ru";
+export const LEGACY_MOSCOW_SITE_HOST = "moscow.avgst.ru";
 
 export function regionFromSiteHost(host: string | null): TrafficRegion | null {
   const hostname = host?.toLowerCase().split(":")[0];

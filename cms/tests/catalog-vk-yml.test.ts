@@ -91,3 +91,12 @@ test('vk feed url and endpoint only for nn/msk', async () => {
     else process.env.CMS_PUBLIC_URL = previousUrl
   }
 })
+
+test('VK Moscow feed uses Moscow links and keeps CMS media', () => {
+  const result = catalogVkYml([p()], [{ ...price, region: 'msk' }], new Date(), 'https://cms.avgst.ru', 'msk')
+  assert.equal(result.count, 1)
+  assert.ok(result.xml.includes('<url>https://msk.avgst.ru</url>'))
+  assert.ok(result.xml.includes('<url>https://msk.avgst.ru/catalog/barnhouse-76</url>'))
+  assert.ok(result.xml.includes('<picture>https://cms.avgst.ru/main.jpg</picture>'))
+  assert.ok(result.xml.includes('<price>2864000</price>'))
+})

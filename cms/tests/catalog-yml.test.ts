@@ -154,3 +154,15 @@ test('yml feed rejects unknown price kind', async () => {
     else process.env.CMS_YML_FEED_TOKEN = previous
   }
 })
+
+test('Direct Moscow feed variants use Moscow links and keep CMS media', () => {
+  for (const kind of ['msk', 'special-msk'] as const) {
+    const result = catalogYml([p()], [{ ...price, region: kind }], new Date(), 'https://cms.avgst.ru', kind)
+    assert.equal(result.count, 1)
+    assert.ok(result.xml.includes('<url>https://msk.avgst.ru</url>'))
+    assert.ok(result.xml.includes('<url>https://msk.avgst.ru/catalog/house-1</url>'))
+    assert.ok(result.xml.includes('<url>https://msk.avgst.ru/catalog?tech=modular</url>'))
+    assert.ok(result.xml.includes('<picture>https://cms.avgst.ru/house.jpg?a=1&amp;b=2</picture>'))
+    assert.ok(result.xml.includes('<price>4500000</price>'))
+  }
+})
