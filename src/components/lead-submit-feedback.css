@@ -59,4 +59,4 @@
   --form-success-check: #187640;
 }
 
-.ask-dialog__close, .panel-lead__close, .lead-reveal__close, .project-config__close, .mortgage-finance__toggle { z-index: 4; }
+.ask-dialog__card > .ask-dialog__close, .panel-lead__close, .lead-reveal__close, .project-config__close, .mortgage-finance__toggle { z-index: 4; }
