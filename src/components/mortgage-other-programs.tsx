@@ -96,8 +96,14 @@ const PROGRAM_CARDS: readonly {
 /** Другие программы — между банками и контактами на странице программы. */
 export function MortgageOtherPrograms({
   current,
+  familyRate,
+  heading = copy.mortgageOtherPrograms.heading,
+  lead = copy.mortgageOtherPrograms.lead,
 }: {
   current?: MortgageProgramId;
+  familyRate?: string;
+  heading?: string;
+  lead?: string;
 }) {
   const cards = PROGRAM_CARDS.filter((card) => card.id !== current);
 
@@ -108,9 +114,9 @@ export function MortgageOtherPrograms({
     >
       <div className="section__inner">
         <h2 id="mortgage-other-programs-title">
-          {copy.mortgageOtherPrograms.heading}
+          {heading}
         </h2>
-        <p className="mortgage-page__lead">{copy.mortgageOtherPrograms.lead}</p>
+        <p className="mortgage-page__lead">{lead}</p>
         <div className="mortgage-showcase__programs">
           {cards.map((card) => card.id === "rural" ? null : (
             <Link
@@ -119,7 +125,7 @@ export function MortgageOtherPrograms({
               href={mortgageHref(card.id)}
             >
               <span>{card.title}</span>
-              <strong>{card.rate}</strong>
+              <strong>{card.id === "family" ? familyRate ?? card.rate : card.rate}</strong>
               <small>{card.note}</small>
               <Image
                 className="mortgage-program__art"

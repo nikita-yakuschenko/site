@@ -58,13 +58,13 @@ function usePreviewPopular(heading: string, button: string, projects: CatalogPro
   return { heading: draft?.heading || heading, button: draft?.button || button, projects: draft?.projects?.length ? draft.projects : projects }
 }
 
-export function PopularProjects({ block, projects }: { block: LayoutBlock; projects: CatalogProject[] }) {
+export function PopularProjects({ block, projects, id, highlightCards = false }: { block: LayoutBlock; projects: CatalogProject[]; id?: string; highlightCards?: boolean }) {
   const shown = usePreviewPopular(String(block.heading || copy.popularHeading), String(block.catalogLabel || copy.allProjects), projects)
   const isHome = usePathname() === '/'
   const seed = useSyncExternalStore(subscribeAccentSeed, () => accentSeed, () => null)
-  const accents = popularAccents(shown.projects.length, isHome ? seed : null)
+  const accents = popularAccents(shown.projects.length, isHome || highlightCards ? seed : null)
   return (
-    <section className={block.muted === true ? 'section section--muted' : 'section'} data-cms-block="popularProjects">
+    <section id={id} className={block.muted === true ? 'section section--muted' : 'section'} data-cms-block="popularProjects">
       <div className="section__inner">
         <div className="section__head" data-cms-block="popularProjects.heading">
           <div>

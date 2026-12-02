@@ -1,6 +1,6 @@
 import { CMSStaticBlock } from './cms-static-content'
 import { IconArrowUpRight } from "@tabler/icons-react";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -106,7 +106,7 @@ function MortgageHero({ content }: { content: MortgageContent }) {
     );
 }
 
-function MortgageSteps({ content }: { content: MortgageContent }) {
+export function MortgageSteps({ content }: { content: MortgageContent }) {
   /* Свои шаги, если программа их описала: у IT и сельской в процессе
      появляются эскроу, проверка территории и регистрация в доме. */
   const steps = content.steps ?? fm.steps;
@@ -334,50 +334,56 @@ function MortgageConditions({ content }: { content: WithConditions }) {
 
 function MortgageMidCta({ content, programId }: { content: MortgageContent; programId: MortgageProgramId }) {
   return (
-    <section className="section mortgage-mid-cta" aria-labelledby="mortgage-mid-cta-title">
+    <MortgageBanner headingId="mortgage-mid-cta-title" image={content.midCtaImage} cutout={content.midCtaCutout}>
+      <LeadReveal data-cms-content-connected
+        siteId={SITE.id}
+        formId="mortgage-consultation"
+        meta={{ program: programId }}
+        label={fm.formHeading}
+        heading={fm.formHeading}
+        body={fm.formBody}
+        submitLabel={fm.formHeading}
+        formIntro={<h3 className="mortgage-mid-cta__form-title">Консультация по ипотеке</h3>}
+      >
+        <h2 id="mortgage-mid-cta-title">{nbspText(content.midCtaHeading)}</h2>
+        <p>{nbspText(content.midCtaLead)}</p>
+      </LeadReveal>
+    </MortgageBanner>
+  );
+}
+
+export function MortgageBanner({ headingId, image, cutout, reversed, children }: {
+  headingId: string;
+  image: string;
+  cutout?: boolean;
+  reversed?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section className="section mortgage-mid-cta" aria-labelledby={headingId}>
       <div
-        className={
-          content.midCtaCutout
-            ? "section__inner mortgage-mid-cta__inner mortgage-mid-cta__inner--cutout"
-            : "section__inner mortgage-mid-cta__inner"
-        }
+        className={[
+          "section__inner mortgage-mid-cta__inner",
+          cutout && "mortgage-mid-cta__inner--cutout",
+          reversed && "mortgage-mid-cta__inner--reversed",
+        ].filter(Boolean).join(" ")}
       >
         <div
           className={
-            content.midCtaCutout
+            cutout
               ? "mortgage-mid-cta__media mortgage-mid-cta__media--cutout"
               : "mortgage-mid-cta__media"
           }
           aria-hidden="true"
         >
           <Image
-            src={content.midCtaImage}
+            src={image}
             alt=""
             fill
             sizes="(min-width: 900px) 40vw, 100vw"
           />
         </div>
-        {/* Приглашение зовёт к разговору, а не к расчёту: форма
-            проявляется прямо здесь, на месте текста. Прежде кнопка уводила
-            к калькулятору — тому самому, который человек только что
-            пролистал. */}
-        <div className="mortgage-mid-cta__body">
-          <LeadReveal data-cms-content-connected
-            siteId={SITE.id}
-            formId="mortgage-consultation"
-            meta={{ program: programId }}
-            label={fm.formHeading}
-            heading={fm.formHeading}
-            body={fm.formBody}
-            submitLabel={fm.formHeading}
-            formIntro={<h3 className="mortgage-mid-cta__form-title">Консультация по ипотеке</h3>}
-          >
-            <h2 id="mortgage-mid-cta-title">
-              {nbspText(content.midCtaHeading)}
-            </h2>
-            <p>{nbspText(content.midCtaLead)}</p>
-          </LeadReveal>
-        </div>
+        <div className="mortgage-mid-cta__body">{children}</div>
       </div>
     </section>
   );
