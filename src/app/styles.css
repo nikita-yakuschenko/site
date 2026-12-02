@@ -2554,6 +2554,19 @@ a {
 .mortgage-program--it > small > span {
   white-space: nowrap;
 }
+.mortgage-showcase__programs[data-cms-block] .mortgage-program--personal-loan > span:first-child {
+  max-width: 64%;
+  padding-right: 0;
+  letter-spacing: 0.06em;
+}
+.mortgage-showcase__programs[data-cms-block] .mortgage-program--personal-loan .mortgage-program__art {
+  width: 36%;
+}
+@media (max-width: 330px) {
+  .mortgage-showcase__programs[data-cms-block] .mortgage-program--personal-loan > span:first-child {
+    max-width: calc(100% - 44px);
+  }
+}
 /* Ряд знаков стоит в середине между разделителем и низом раздела: сверху
    отмеряем тот же отступ, которым раздел заканчивается снизу. */
 .mortgage-showcase__partners {
@@ -2788,6 +2801,11 @@ a {
   }
   .mortgage-family__actions {
     align-items: flex-start;
+  }
+}
+@media (max-width: 640px) {
+  .mortgage-showcase__programs[data-cms-block] {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 540px) {
