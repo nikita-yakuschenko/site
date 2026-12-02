@@ -2506,6 +2506,7 @@ a {
 .mortgage-program--family,
 .mortgage-program--it,
 .mortgage-program--agro,
+.mortgage-program--personal-loan,
 .mortgage-program--bank {
   overflow: hidden;
 }
@@ -2546,6 +2547,7 @@ a {
 .mortgage-who__card > small,
 .mortgage-program--it > small,
 .mortgage-program--agro > small,
+.mortgage-program--personal-loan > small,
 .mortgage-program--bank > small {
   max-width: 46%;
 }
@@ -9570,6 +9572,7 @@ html.is-dialog-open {
   .mortgage-program--family > small,
   .mortgage-program--it > small,
   .mortgage-program--agro > small,
+  .mortgage-program--personal-loan > small,
   .mortgage-program--bank > small {
     max-width: none;
     padding-right: 0;
@@ -9608,6 +9611,7 @@ html.is-dialog-open {
   .mortgage-who__card > small,
   .mortgage-program--it > small,
   .mortgage-program--agro > small,
+  .mortgage-program--personal-loan > small,
   .mortgage-program--bank > small {
     max-width: 60%;
   }

@@ -2,13 +2,13 @@ import { IconArrowUpRight } from "@tabler/icons-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { copy, nbspText } from "../lib/copy";
+import { nbspText } from "../lib/copy";
 import { mortgageHref, type MortgageProgramId } from "../lib/mortgage";
 
 /**
  * Карточки программ.
  *
- * Одна таблица на все четыре: страница показывает те, на которых человек
+ * Страница показывает программы, на которых человек
  * сейчас не находится. Раньше карточек было три и они были вписаны в
  * разметку вручную — семейной среди них не было вовсе, потому что страница
  * была одна и посвящена ей.
@@ -21,7 +21,7 @@ import { mortgageHref, type MortgageProgramId } from "../lib/mortgage";
    110px при рисуемых 173px — браузер брал вариант в 128 пикселей и
    растягивал его, отчего колосья и мылили. */
 const PROGRAM_CARDS: readonly {
-  id: MortgageProgramId;
+  id: MortgageProgramId | "personal-loan";
   className: string;
   title: string;
   rate: string;
@@ -91,21 +91,32 @@ const PROGRAM_CARDS: readonly {
       </>
     ),
   },
+  {
+    id: "personal-loan",
+    className: "mortgage-program--personal-loan",
+    title: "Потребительский кредит",
+    rate: nbspText("от 10%"),
+    image: "/img/cards/cash.png",
+    imageW: 919,
+    imageH: 978,
+    sizes: "190px",
+    note: nbspText("До 5\u00a0млн\u00a0₽"),
+  },
 ];
 
 /** Другие программы — между банками и контактами на странице программы. */
 export function MortgageOtherPrograms({
   current,
   familyRate,
-  heading = copy.mortgageOtherPrograms.heading,
-  lead = copy.mortgageOtherPrograms.lead,
+  heading = "Другие кредитные продукты",
+  lead = "Посмотрите другие банковские, кредитные и ипотечные программы",
 }: {
   current?: MortgageProgramId;
   familyRate?: string;
   heading?: string;
   lead?: string;
 }) {
-  const cards = PROGRAM_CARDS.filter((card) => card.id !== current);
+  const cards = PROGRAM_CARDS.filter((card) => card.id !== "rural" && card.id !== (current ?? "personal-loan"));
 
   return (
     <section
@@ -118,11 +129,11 @@ export function MortgageOtherPrograms({
         </h2>
         <p className="mortgage-page__lead">{lead}</p>
         <div className="mortgage-showcase__programs">
-          {cards.map((card) => card.id === "rural" ? null : (
+          {cards.map((card) => (
             <Link
               key={card.id}
               className={`mortgage-program ${card.className}`}
-              href={mortgageHref(card.id)}
+              href={card.id === "personal-loan" ? "/personal-loan" : mortgageHref(card.id)}
             >
               <span>{card.title}</span>
               <strong>{card.id === "family" ? familyRate ?? card.rate : card.rate}</strong>
