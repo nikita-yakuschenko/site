@@ -9,7 +9,8 @@ import { copy } from '../lib/copy';
 import { isValidRuMobile, phoneE164, maskPhone } from '../lib/phone';
 import { readRegionCode } from '../lib/regions';
 import { trackMetricaAction, trackMetricaFormSuccess } from '../lib/metrica-form-goals';
-import { submitLead, type LeadAttempt } from '../lib/submit-lead';
+import { submitLead, type LeadAttempt } from './submit-site-lead';
+import { trackAvitoFormSuccess } from './avito-pixel';
 import { useLeadCaptcha } from './use-lead-captcha';
 import { FormSuccessAnimation } from './form-success-animation';
 import { lockPassportDownload, markPageDownloaded, nextPageAttempt, notifyPassportPace, passportBanNotice, passportDevice, passportDwell, passportLeftFast, passportPaceDecision, rememberPassportDownload, rememberPassportHop, watchPassportLeave } from '../lib/passport-pace';
@@ -223,7 +224,11 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
       if (response.status === 429 || receipt.error === 'passport-banned') { lockPassportDownload('hour'); notifyPassportPace('banned'); await feedbackLap; setStatus('idle'); return; }
       if (!response.ok || receipt.accepted !== true) throw new Error('not-accepted');
       if (receipt.pace === 'nudge' || receipt.pace === 'joke') notifyPassportPace('nudge');
-      if (receipt.lead === true) trackMetricaFormSuccess(String(receipt.id || requestId.current), 'project-passport');
+      if (receipt.lead === true) {
+        const leadId = String(receipt.id || requestId.current);
+        trackMetricaFormSuccess(leadId, 'project-passport');
+        trackAvitoFormSuccess(leadId);
+      }
       // Шуточный режим по-прежнему скачивает файл. Рабочий паспорт уходит менеджеру в Битрикс.
       if (receipt.pace === 'joke' && receipt.downloadUrl) {
         const file = await fetch(receipt.downloadUrl);

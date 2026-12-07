@@ -1,5 +1,5 @@
 'use client'
-import { submitLead, type LeadAttempt } from '../../lib/submit-lead'
+import { submitLead, type LeadAttempt } from '../submit-site-lead'
 import { FormSuccessAnimation } from '../form-success-animation'
 import { CMSContentBlock } from '../cms-content'
 import { formFields } from '../../lib/open-day/content'

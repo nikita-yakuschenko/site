@@ -14,7 +14,7 @@ import {
 } from '../lib/phone'
 import { noAutofillFieldProps, noAutofillFormProps } from '../lib/no-autofill'
 import { LeadSubmitFeedback } from './lead-submit-feedback'
-import { submitLead, type LeadAttempt } from '../lib/submit-lead'
+import { submitLead, type LeadAttempt } from './submit-site-lead'
 import { PhoneInput } from './phone-input'
 import { FloatingField } from './floating-field'
 import { useLeadCaptcha } from './use-lead-captcha'

@@ -8,6 +8,7 @@ import { YandexMetrica } from '../components/yandex-metrica'
 import { RoistatCounter } from '../components/roistat-counter'
 import { VK_PIXEL_ID } from '../lib/vk-pixel'
 import { VkPixel } from '../components/vk-pixel'
+import { avitoPixelBootstrap } from '../components/avito-pixel'
 import { RoistatPhoneProvider } from '../components/tracked-phone'
 import { CMSPreviewBridge } from '../components/cms-preview-bridge'
 import { CMSContentProvider } from '../components/cms-content'
@@ -120,6 +121,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <link rel="preconnect" href="https://cloud.roistat.com" />
         <link rel="preconnect" href="https://mc.yandex.ru" />
         <script async src="https://one2click.ru/t.js" data-site="o2cdb0f742c97" />
+        {siteRegion === 'nn' && <script dangerouslySetInnerHTML={{ __html: avitoPixelBootstrap }} />}
         {/* Метрика до body: на /catalog HTML большой, и клиентский init
             после {children} доезжал поздно — проверка и ранние отказы
             не видели счётчик. Номер только с сервера (не NEXT_PUBLIC_*). */}
@@ -134,6 +136,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         />
       </head>
       <body suppressHydrationWarning>
+        {siteRegion === 'nn' && (
+          <noscript>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="https://www.avito.st/static/ims/235e1f90-308c-4bf5-91a3-07239fde0f2f_ai_icon_common_12x16.png"
+              style={{ position: 'absolute', left: '-9999px' }}
+              alt="Avito Pixel"
+            />
+          </noscript>
+        )}
         {/* Пиксель и SPA-hit сразу в начале body — не после каталога. */}
         {counter ? (
           <div hidden aria-hidden="true" style={{ display: 'none' }} data-analytics-fallback="yandex"><noscript>

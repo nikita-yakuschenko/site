@@ -1,5 +1,5 @@
 "use client";
-import { submitLead, type LeadAttempt } from '../lib/submit-lead'
+import { submitLead, type LeadAttempt } from './submit-site-lead'
 import { CMSContentBlock } from './cms-content'
 
 import Image from "next/image";
