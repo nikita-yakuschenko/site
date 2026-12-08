@@ -763,6 +763,8 @@ html:has(.catalog__mortgage-dialog[open]) { overflow: hidden; }
   gap: 20px;
 }
 
+/* The open share prompt sits in the header stacking context, above the contact rail. */
+.site-header:has(.project-actions--love) { z-index: 36; }
 .project-actions--love { z-index: 5; }
 .project-actions__btn > span { min-width: 1.3ch; text-align: center; }
 .project-actions--love::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #414953; z-index: 2; pointer-events: none; }
