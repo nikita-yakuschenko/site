@@ -121,6 +121,8 @@ test('the price summary reads dealer prices from the only dealer kit', () => {
   assert.equal(summaryConfiguration('cash-dealer'), 'kit')
   assert.equal(summaryConfiguration('cashless-nn'), 'middle')
   assert.equal(summaryConfiguration('cashless-msk'), 'middle')
+  assert.equal(summaryConfiguration('cashless-nn', true), 'low')
+  assert.equal(summaryConfiguration('cash-msk', true), 'low')
 })
 
 test('modular start stays in the price list and off the public kits', () => {

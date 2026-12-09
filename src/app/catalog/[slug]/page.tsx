@@ -38,6 +38,7 @@ import { DraftPreviewGate } from '../../../components/draft-preview-gate'
 import { SITE } from '../../../lib/site'
 import { getProjectPageOrder } from '../../../lib/catalog/page-order'
 import { searchOrigin } from '../../../server/search-origin'
+import { catalogFromConfiguration } from '../../../lib/catalog/configuration-rules'
 
 const catalog = new CmsCatalogProvider()
 
@@ -135,7 +136,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const readyHome = project.readyHome
 
   const tiers = readyHome ? null : configurations ?? []
-  const standardPrice = tiers?.find(tier => tier.id === 'middle')?.price ?? null
+  const fromTier = catalogFromConfiguration(project.technology === 'modular')
+  const standardPrice = tiers?.find(tier => tier.id === fromTier)?.price ?? null
 
 
   return (
@@ -194,7 +196,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             ProjectInteriors: <ProjectInteriors project={project} images={interiors ?? undefined} connected={interiors !== null} />,
             ProjectBuilt: <ProjectBuilt project={heroProject} items={builtGalleryItems} representative={fallbackPhotos.length > 0} />,
             ReadyHomeOffer: readyHome ? <ReadyHomeOffer project={project} /> : null,
-            MortgageCalculator: !readyHome && tiers && !draft ? <MortgageCalculator projects={[]} initialPropertyPrice={standardPrice || undefined} initialProgramId="family39" showMatches={false} projectTiers={tiers} showEyebrow={false} project={{ id: heroProject.id, name: heroProject.name }} /> : null,
+            MortgageCalculator: !readyHome && tiers && !draft ? <MortgageCalculator projects={[]} initialPropertyPrice={standardPrice || undefined} initialProgramId="family39" showMatches={false} projectTiers={tiers} showEyebrow={false} project={{ id: heroProject.id, name: heroProject.name, technology: project.technology }} /> : null,
             ProjectConfig: !readyHome ? <ProjectConfig project={heroProject} configurations={configurations ?? []} /> : null,
             ProjectNextSteps: <ProjectNextSteps readyHome={Boolean(readyHome)} reviewImage={project.imageUrl} visitImage={readyHome?.visitImage} settings={nextSteps} />,
             ProjectSimilar: <ProjectSimilar projects={similarProjects} />,

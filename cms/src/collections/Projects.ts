@@ -21,7 +21,7 @@ import { projectCatalogEndpoint } from './project-catalog-endpoint'
 import { projectPartnerCabinetEndpoint } from './project-partner-cabinet-endpoint'
 import { projectReactionsEndpoint, projectReactionsWriteEndpoint, projectViewsEndpoint } from './project-reactions-endpoint'
 import { normalizeConfigurations } from '../config/project-configurations'
-import { configurationKeys, isModularTechnology } from '../../../src/lib/catalog/configuration-rules'
+import { catalogFromConfiguration, configurationKeys, isModularTechnology } from '../../../src/lib/catalog/configuration-rules'
 import { claimProductCode } from './record-id'
 
 const imageFields: Field[] = [
@@ -77,7 +77,8 @@ export const Projects: CollectionConfig = {
       const archived = rows.filter((row: { key: string }) => !keys.includes(row.key as typeof keys[number]))
       if (archived.length) data.legacyConfigurations = [...(Array.isArray(originalDoc?.legacyConfigurations) ? originalDoc.legacyConfigurations : []), ...archived]
       data.configurations = normalizeConfigurations(rows, badge)
-      const standard = data.configurations.find((item: { key: string; price?: number }) => item.key === 'middle')
+      const fromKey = catalogFromConfiguration(isModularTechnology(badge))
+      const standard = data.configurations.find((item: { key: string; price?: number }) => item.key === fromKey)
       if (standard?.price != null) data.priceAmount = standard.price
     }
     if ((data?.recordType ?? originalDoc?.recordType) === 'ready-home') {

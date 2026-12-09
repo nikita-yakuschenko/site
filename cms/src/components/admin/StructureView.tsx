@@ -12,6 +12,7 @@ import { deliveryIsEnabled, fallbackRoistatConnectedAt, fallbackRoistatProjectId
 import { fallbackMetricaCounterId, normalizeMapsApiKey, normalizeMetricaCounterId } from '../../config/yandex'
 import { messengerPanelValues, type MessengerSettings } from '../../../../src/lib/messengers'
 import { isPriceKind, summaryConfiguration, type PriceKind } from '../../config/price-kinds'
+import { isModularTechnology } from '../../../../src/lib/catalog/configuration-rules'
 import { countProjectLeads } from '../../config/catalog-lead-counts'
 
 async function StructureView({ view, initPageResult }: AdminViewServerProps & { view: typeof structure[number]['key'] }) {
@@ -119,11 +120,13 @@ async function priceTable(req: AdminViewServerProps['initPageResult']['req']): P
     payload.find({ collection: 'projects', pagination: false, sort: 'name', depth: 0, draft: true, req, overrideAccess: false, where: { recordType: { equals: 'project' } } }),
     payload.find({ collection: 'project-prices', pagination: false, depth: 0, req, overrideAccess: false, where: { configuration: { in: ['middle', 'kit', 'low'] } } }),
   ])
+  const projectById = new Map(projects.docs.map(project => [project.id, project]))
   const byProject = new Map<number, PriceTableRow['prices']>()
   for (const row of prices.docs) {
     const projectId = typeof row.project === 'number' ? row.project : row.project.id
     const kind = row.region
-    if (!isPriceKind(kind) || row.configuration !== summaryConfiguration(kind)) continue
+    const modular = isModularTechnology(projectById.get(projectId)?.technologyBadge)
+    if (!isPriceKind(kind) || row.configuration !== summaryConfiguration(kind, modular)) continue
     const cells = byProject.get(projectId) ?? {}
     cells[kind as PriceKind] = { price: row.price, updatedAt: row.updatedAt }
     byProject.set(projectId, cells)

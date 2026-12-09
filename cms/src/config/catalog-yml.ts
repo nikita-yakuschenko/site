@@ -1,6 +1,7 @@
 import type { Project, ProjectPrice } from '../payload-types'
 import { catalogPrice } from './catalog-price'
 import { summaryConfiguration, type PriceKind } from './price-kinds'
+import { isModularTechnology } from '../../../src/lib/catalog/configuration-rules'
 import { MOSCOW_SITE_HOST, PRIMARY_SITE_HOST } from '../../../src/lib/region-traffic'
 import { collectionHref } from '../../../src/lib/catalog/collection'
 
@@ -9,7 +10,14 @@ const xml = (value: unknown) => String(value).replace(/[^\u0009\u000A\u000D\u002
 
 export function catalogYml(projects: Project[], prices: ProjectPrice[], now = new Date(), mediaOrigin = defaultOrigin, priceKind: PriceKind = 'cashless-nn') {
   const origin = priceKind.endsWith('-msk') ? `https://${MOSCOW_SITE_HOST}` : defaultOrigin
-  const priceMap = new Map(prices.filter(row => row.configuration === summaryConfiguration(priceKind) && row.region === priceKind).map(row => [typeof row.project === 'number' ? row.project : row.project.id, row.price]))
+  const priceMap = new Map<number, number>()
+  for (const row of prices) {
+    if (row.region !== priceKind) continue
+    const projectId = typeof row.project === 'number' ? row.project : row.project.id
+    const project = projects.find(item => item.id === projectId)
+    if (!project || row.configuration !== summaryConfiguration(priceKind, isModularTechnology(project.technologyBadge))) continue
+    priceMap.set(projectId, row.price)
+  }
   const ids = new Set<string>()
   const collections = [
     { id: 'all-houses', name: 'Проекты домов', href: '/catalog', description: 'Проекты модульных и каркасных домов от Авангард Строй.' },

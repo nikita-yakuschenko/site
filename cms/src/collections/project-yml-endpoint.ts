@@ -3,7 +3,7 @@ import { equalSecret } from '../automation/crypto'
 import { authenticated } from '../access/staff'
 import { catalogYml } from '../config/catalog-yml'
 import { catalogVkYml } from '../config/catalog-vk-yml'
-import { isPriceKind, priceKindsInForm, summaryConfiguration, type PriceKind } from '../config/price-kinds'
+import { isPriceKind, priceKindsInForm, type PriceKind } from '../config/price-kinds'
 
 const feedToken = () => process.env.CMS_YML_FEED_TOKEN?.trim() || ''
 export type YmlFeedChannel = 'direct' | 'vk'
@@ -16,9 +16,10 @@ const publishedProjects = (req: PayloadRequest, overrideAccess: boolean, depth: 
 async function buildCatalogYml(req: PayloadRequest, priceKind: PriceKind, overrideAccess: boolean, channel: YmlFeedChannel) {
   const depth = channel === 'vk' ? 2 : 1
   const projects = await publishedProjects(req, overrideAccess, depth)
+  // low и middle: МД берёт low, остальные middle; kit нужен дилерским kind.
   const prices = await req.payload.find({
     collection: 'project-prices', pagination: false, depth: 0, req, overrideAccess,
-    where: { and: [{ region: { equals: priceKind } }, { configuration: { equals: summaryConfiguration(priceKind) } }] },
+    where: { and: [{ region: { equals: priceKind } }, { configuration: { in: ['kit', 'low', 'middle'] } }] },
   })
   if (channel === 'vk') return catalogVkYml(projects.docs, prices.docs, new Date(), process.env.CMS_PUBLIC_URL, priceKind)
   return catalogYml(projects.docs, prices.docs, new Date(), process.env.CMS_PUBLIC_URL, priceKind)

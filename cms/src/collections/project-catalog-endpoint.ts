@@ -1,10 +1,10 @@
 import type { Endpoint } from 'payload'
 import { catalogPrice } from '../config/catalog-price'
 import { authorizeSiteRequest } from './project-hero-endpoint'
-import { isModularTechnology } from '../../../src/lib/catalog/configuration-rules'
+import { catalogFromConfiguration, isModularTechnology } from '../../../src/lib/catalog/configuration-rules'
 import type { CatalogProject } from '../../../src/lib/catalog/types'
 import { technologyFromBadge } from '../../../src/lib/catalog/types'
-import { cashlessKind, isCashKind, isPublicPriceKind, siteRegionOf } from '../config/price-kinds'
+import { cashKind, cashlessKind, isCashKind, isPublicPriceKind, siteRegionOf } from '../config/price-kinds'
 
 export const projectCatalogEndpoint: Endpoint = {
   path: '/catalog', method: 'get', handler: async req => {
@@ -22,12 +22,15 @@ export const projectCatalogEndpoint: Endpoint = {
     // иначе его адрес открывается страницей 404.
     const items: CatalogProject[] = projects.docs.map(record => {
       const modular = isModularTechnology(record.technologyBadge)
+      const fromConfig = catalogFromConfiguration(modular)
       const projectId = (project: number | { id: number }) => typeof project === 'number' ? project : project.id
-      const importedPrice = prices.docs.find(row => projectId(row.project) === record.id && row.configuration === 'middle' && row.region === cashlessKind('nn'))?.price
+      // priceAmount / regionalPrices — безнал для ипотеки; regionalSpecialPrices — нал для «цены от».
+      const importedPrice = prices.docs.find(row => projectId(row.project) === record.id && row.configuration === fromConfig && row.region === cashlessKind('nn'))?.price
       const price = catalogPrice(record, importedPrice)
-      const regionalPrices = Object.fromEntries(prices.docs.filter(row => projectId(row.project) === record.id && row.configuration === 'middle' && isPublicPriceKind(row.region)).map(row => [siteRegionOf(row.region), row.price]))
+      const regionalPrices = Object.fromEntries(prices.docs.filter(row => projectId(row.project) === record.id && row.configuration === fromConfig && isPublicPriceKind(row.region)).map(row => [siteRegionOf(row.region), row.price]))
       if (!('nn' in regionalPrices) && price && price > 0) regionalPrices.nn = price
-      const regionalSpecialPrices = Object.fromEntries(prices.docs.filter(row => projectId(row.project) === record.id && row.configuration === 'middle' && isCashKind(row.region) && siteRegionOf(row.region) !== 'dealer').map(row => [siteRegionOf(row.region), row.price]))
+      const regionalSpecialPrices = Object.fromEntries(prices.docs.filter(row => projectId(row.project) === record.id && row.configuration === fromConfig && isCashKind(row.region) && siteRegionOf(row.region) !== 'dealer').map(row => [siteRegionOf(row.region), row.price]))
+      const fromPrice = regionalSpecialPrices.nn ?? prices.docs.find(row => projectId(row.project) === record.id && row.configuration === fromConfig && row.region === cashKind('nn'))?.price ?? price
       return {
         id: record.importKey?.replace(/^catalog:/, '') || `cms:${record.id}`, cmsId: record.code || undefined, slug: record.slug, name: record.name, href: `/catalog/${record.slug}`,
         hero_product: record.recordType === 'project' ? record.hero_product ?? null : null,
@@ -37,7 +40,7 @@ export const projectCatalogEndpoint: Endpoint = {
           row.type !== 'video' && (row.photo ? typeof row.photo === 'object' && Boolean(row.photo.url) : Boolean(row.image?.trim())),
         )),
         imageUrl: mediaURL(record.desktopImage, record.imageUrl), mobileImageUrl: mediaURL(record.mobileImage, record.mobileImageUrl) || null,
-        priceAmount: price && price > 0 ? price : null, priceLabel: price && price > 0 ? `от ${price.toLocaleString('ru-RU')} руб.` : 'Цена уточняется', regionalPrices, regionalSpecialPrices,
+        priceAmount: price && price > 0 ? price : null, priceLabel: fromPrice && fromPrice > 0 ? `от ${fromPrice.toLocaleString('ru-RU')} руб.` : 'Цена уточняется', regionalPrices, regionalSpecialPrices,
         description: record.searchDescription?.trim() || record.name,
         exteriors: (record.exteriors || []).map(row => mediaURL(row.photo, row.image)).filter(Boolean), interiors: (record.interiors || []).map(row => mediaURL(row.photo, row.image)).filter(Boolean), floorPlans: [],
         about: (record.about || []).map(row => ({ title: row.title, text: row.text, image: row.image || undefined })), options: [],

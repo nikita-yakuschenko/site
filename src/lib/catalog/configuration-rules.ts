@@ -34,6 +34,9 @@ export const configurationKeys = (_modular = false): PublicConfigurationKey[] =>
 // kit is priced for dealers and the hidden modular starter.
 export const priceConfigurationKeys = (_modular = false): ConfigurationKey[] => [...configurationKeysList]
 
+// «Цена от» и база ипотеки: МД — младшая (Стандартная), КД/ПКД — средняя.
+export const catalogFromConfiguration = (modular = false): PublicConfigurationKey => (modular ? 'low' : 'middle')
+
 // Starter kit and the panel/frame low tier stay outside mortgage.
 export const mortgageAllowed = (key: ConfigurationKey, modular = false) => key !== 'kit' && !(key === 'low' && !modular)
 

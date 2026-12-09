@@ -1,6 +1,7 @@
 import type { Media, Project, ProjectPrice } from '../payload-types'
 import { catalogPrice } from './catalog-price'
 import { summaryConfiguration, type PriceKind } from './price-kinds'
+import { isModularTechnology } from '../../../src/lib/catalog/configuration-rules'
 import { MOSCOW_SITE_HOST, PRIMARY_SITE_HOST } from '../../../src/lib/region-traffic'
 
 const defaultOrigin = `https://${PRIMARY_SITE_HOST}`
@@ -66,12 +67,19 @@ export function vkOfferPictures(project: Project, mediaOrigin: string) {
 export function catalogVkYml(projects: Project[], prices: ProjectPrice[], now = new Date(), mediaOrigin = defaultOrigin, priceKind: PriceKind = 'cashless-nn') {
   const origin = priceKind === 'cashless-msk' ? `https://${MOSCOW_SITE_HOST}` : defaultOrigin
   if (priceKind !== 'cashless-nn' && priceKind !== 'cashless-msk') throw new Error('Фид ВКонтакте только для безнала НН и МСК')
-  const priceMap = new Map(prices.filter(row => row.configuration === summaryConfiguration(priceKind) && row.region === priceKind).map(row => [typeof row.project === 'number' ? row.project : row.project.id, row.price]))
+  const priceMap = new Map<number, number>()
+  for (const row of prices) {
+    if (row.region !== priceKind) continue
+    const projectId = typeof row.project === 'number' ? row.project : row.project.id
+    const project = projects.find(item => item.id === projectId)
+    if (!project || row.configuration !== summaryConfiguration(priceKind, isModularTechnology(project.technologyBadge))) continue
+    priceMap.set(projectId, row.price)
+  }
   const ids = new Set<string>()
   let skipped = 0
   const offers = projects.flatMap(project => {
     if (project._status !== 'published') return []
-    // Цена как для ипотеки: средняя комплектация безнала выбранного региона.
+    // Цена как для ипотеки: безнал комплектации «от» (МД — low, остальное — middle).
     const price = priceKind === 'cashless-nn' ? catalogPrice(project, priceMap.get(project.id)) : project.recordType === 'ready-home' ? null : priceMap.get(project.id)
     const category = project.technologyBadge === 'Модульный' ? 1 : project.technologyBadge === 'Панельно-каркасный' ? 2 : project.technologyBadge === 'Каркасный' ? 3 : null
     const pictures = vkOfferPictures(project, mediaOrigin)

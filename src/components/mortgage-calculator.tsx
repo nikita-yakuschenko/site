@@ -15,9 +15,10 @@ import {
   type ReactNode,
 } from "react";
 import { trackEvent } from "../consent/analytics";
-import type { CatalogProject } from "../lib/catalog/types";
+import type { CatalogProject, CatalogTechnology } from "../lib/catalog/types";
 import { tiersForRegion, type PricedTier } from "../lib/catalog/tiers";
 import {
+  defaultTierForTechnology,
   DEFAULT_TIER,
   readTier,
   subscribeTier,
@@ -131,7 +132,7 @@ export function MortgageCalculator({
   /** На страницах ипотечных программ заголовок уже сам называет блок. */
   showEyebrow?: boolean;
   /** Дом, к которому относится расчёт. Нужен заявке с мобильной кнопки. */
-  project?: { id: string; name: string };
+  project?: { id: string; name: string; technology?: CatalogTechnology };
 }) {
   const siteRegion = useRegionCode();
   const [constructionRegion, setConstructionRegion] = useState<string | null>(null);
@@ -142,10 +143,11 @@ export function MortgageCalculator({
   const lead = showMatches
     ? t.lead
     : "Настройте условия и узнайте ежемесячный платёж.";
+  const fromTier = project?.technology ? defaultTierForTechnology(project.technology) : DEFAULT_TIER;
   const selectedTierId = useSyncExternalStore(
     subscribeTier,
     readTier,
-    () => DEFAULT_TIER,
+    () => fromTier,
   );
   const mortgageTiers = projectTiers ? tiersForRegion(projectTiers, siteRegion).filter((tier) => tier.mortgage) : undefined;
   const selectedTier = mortgageTiers?.find((tier) => tier.id === selectedTierId)

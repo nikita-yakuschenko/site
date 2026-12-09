@@ -8,6 +8,7 @@ import { formatRub, RUB_UNIT } from "../lib/locale";
 import { monthlyPaymentForProject } from "../lib/mortgage";
 import { displayedTierPrice, hasSpecialTierPrice, tiersForProject, tiersForRegion, type PricedTier } from "../lib/catalog/tiers";
 import {
+  defaultTierForTechnology,
   DEFAULT_TIER,
   readTier,
   subscribeTier,
@@ -67,7 +68,7 @@ export function ProjectConfig({ project, configurations, previewTier, onPreviewT
   const persistedTierId = useSyncExternalStore(
     subscribeTier,
     readTier,
-    () => DEFAULT_TIER,
+    () => defaultTierForTechnology(project.technology) || DEFAULT_TIER,
   );
   const tierId = previewTier ?? persistedTierId;
   const region = useRegionCode();

@@ -1,4 +1,4 @@
-import { configurationKeys, mortgageAllowed, type ConfigurationKey } from '../catalog/configuration-rules'
+import { catalogFromConfiguration, configurationKeys, mortgageAllowed, type ConfigurationKey } from '../catalog/configuration-rules'
 import { tiersForRegion, type PricedTier } from '../catalog/tiers'
 import type { CatalogTechnology } from '../catalog/types'
 import { formatRub } from '../locale'
@@ -31,7 +31,8 @@ export function passportPricing(tiers: readonly PricedTier[], technology: Catalo
     return { mortgagePaymentLabel: payment === null ? null : `${formatRub(payment)}/мес.`, key, name: tier.name, priceLabel: formatRub(displayedPrice),
       special: false, regularPrice: tier.price, specialPrice: null, displayedPrice }
   }) as PassportPricing['tiers']
-  const standardMortgageBasePrice = normalized.find(tier => tier.key === 'middle')!.regularPrice
+  const fromKey = catalogFromConfiguration(technology === 'modular')
+  const standardMortgageBasePrice = normalized.find(tier => tier.key === fromKey)!.regularPrice
   const program = getMortgageProgram('family39')
   const result = calculateMortgage({ programId: program.id, region, propertyPrice: standardMortgageBasePrice,
     downPayment: standardMortgageBasePrice * program.minDownPaymentPercent, termYears: program.maxTermYears })
@@ -39,7 +40,7 @@ export function passportPricing(tiers: readonly PricedTier[], technology: Catalo
   return { tiers: normalized, standardMortgageBasePrice, monthlyMortgagePayment,
     mortgagePaymentLabel: monthlyMortgagePayment === null ? null : `${formatRub(monthlyMortgagePayment)}/мес.`,
     mortgageNote: monthlyMortgagePayment === null ? 'Ипотечный платёж не может быть корректно рассчитан.' :
-      `${program.label}. Первоначальный взнос ${program.minDownPaymentPercent * 100}%, срок ${program.maxTermYears} лет. Ставка ${(program.rate * 100).toFixed(1).replace('.', ',')}% на весь срок. Расчёт от обычной стоимости стандартной комплектации. Условия предоставления определяет банк.` }
+      `${program.label}. Первоначальный взнос ${program.minDownPaymentPercent * 100}%, срок ${program.maxTermYears} лет. Ставка ${(program.rate * 100).toFixed(1).replace('.', ',')}% на весь срок. Расчёт от безнала комплектации «от». Условия предоставления определяет банк.` }
 }
 
 export const resolvePassportPricing = passportPricing

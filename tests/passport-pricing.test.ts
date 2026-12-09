@@ -55,6 +55,15 @@ test('modular keys and frame naming use existing technology definitions', () => 
   }
 })
 
+test('mortgage base uses cashless from-configuration: middle for frame/panel, low for modular', () => {
+  assert.equal(passportPricing(tiers(), 'panel', 'nn').standardMortgageBasePrice, 2_000_000)
+  const modular = configurationTiers(
+    ['low', 'middle', 'high'].map((key, index) => ({ key, price: (index + 1) * 1_000_000, regionalPrices: { nn: (index + 1) * 1_000_000 } })),
+    'Модульный',
+  )!
+  assert.equal(passportPricing(modular, 'modular', 'nn').standardMortgageBasePrice, 1_000_000)
+})
+
 const project = { slug: 'test-house', name: 'Тестовый дом', technology: 'panel', technologyBadge: 'Панельно-каркасный',
   areaValue: 73, floorsValue: 2, bedrooms: '2', bathrooms: '1', imageUrl: '/house.jpg' }
 const plans = [{ label: 'Вариант А', floors: [

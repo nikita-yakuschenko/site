@@ -31,5 +31,6 @@ export const isCashlessKind = (kind: PriceKind) => kind.startsWith('cashless-')
 export const isCashKind = (kind: PriceKind) => kind.startsWith('cash-')
 export const isDealerKind = (kind: PriceKind) => kind.endsWith('-dealer')
 
-// В сводной таблице городские цены — средняя комплектация. У дилера в файле одна колонка «Старт».
-export const summaryConfiguration = (kind: PriceKind) => isDealerKind(kind) ? 'kit' : 'middle'
+// Сводка/фид: дилер — kit; МД — low; КД/ПКД — middle. Совпадает с catalogFromConfiguration.
+export const summaryConfiguration = (kind: PriceKind, modular = false) =>
+  isDealerKind(kind) ? 'kit' : modular ? 'low' : 'middle'
