@@ -7,6 +7,6 @@ export function normalizeConfigurations(rows: Record<string, unknown>[], badge: 
   return configurationKeys(isModularTechnology(badge)).map(key => {
     const row = rows.find(row => row.key === key)
     const base = tierDefinitionsForTechnology(technologyFromBadge(badge)).find(tier => tier.id === key)!
-    return { ...(row || { key, price: 0, lead: base.lead, includes: base.includes.map(text => ({ text })), gifts: base.gifts?.map(text => ({ text })), details: base.details.map(detail => ({ ...detail, items: detail.items?.map(text => ({ text })), groups: detail.groups?.map(group => ({ title: group.title, items: group.items.map(text => ({ text })) })) })) }), key, price: row?.price ?? 0, name: base.name, mortgage: mortgageAllowed(key) } as ConfigurationData & { name: string; mortgage: boolean }
+    return { ...(row || { key, price: 0, lead: base.lead, includes: base.includes.map(text => ({ text })), gifts: base.gifts?.map(text => ({ text })), details: base.details.map(detail => ({ ...detail, items: detail.items?.map(text => ({ text })), groups: detail.groups?.map(group => ({ title: group.title, items: group.items.map(text => ({ text })) })) })) }), key, price: row?.price ?? 0, name: base.name, mortgage: mortgageAllowed(key, isModularTechnology(badge)) } as ConfigurationData & { name: string; mortgage: boolean }
   })
 }

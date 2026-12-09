@@ -4,7 +4,7 @@ import { authorizeSiteRequest } from './project-hero-endpoint'
 import { isModularTechnology } from '../../../src/lib/catalog/configuration-rules'
 import type { CatalogProject } from '../../../src/lib/catalog/types'
 import { technologyFromBadge } from '../../../src/lib/catalog/types'
-import { isPublicPriceKind } from '../config/price-kinds'
+import { cashlessKind, isCashKind, isPublicPriceKind, siteRegionOf } from '../config/price-kinds'
 
 export const projectCatalogEndpoint: Endpoint = {
   path: '/catalog', method: 'get', handler: async req => {
@@ -23,11 +23,11 @@ export const projectCatalogEndpoint: Endpoint = {
     const items: CatalogProject[] = projects.docs.map(record => {
       const modular = isModularTechnology(record.technologyBadge)
       const projectId = (project: number | { id: number }) => typeof project === 'number' ? project : project.id
-      const importedPrice = prices.docs.find(row => projectId(row.project) === record.id && row.configuration === 'standard' && row.region === 'nn')?.price
+      const importedPrice = prices.docs.find(row => projectId(row.project) === record.id && row.configuration === 'middle' && row.region === cashlessKind('nn'))?.price
       const price = catalogPrice(record, importedPrice)
-      const regionalPrices = Object.fromEntries(prices.docs.filter(row => projectId(row.project) === record.id && row.configuration === 'standard' && isPublicPriceKind(row.region)).map(row => [row.region, row.price]))
+      const regionalPrices = Object.fromEntries(prices.docs.filter(row => projectId(row.project) === record.id && row.configuration === 'middle' && isPublicPriceKind(row.region)).map(row => [siteRegionOf(row.region), row.price]))
       if (!('nn' in regionalPrices) && price && price > 0) regionalPrices.nn = price
-      const regionalSpecialPrices = Object.fromEntries(prices.docs.filter(row => projectId(row.project) === record.id && row.configuration === 'standard' && (row.region === 'special' || row.region === 'special-msk')).map(row => [row.region === 'special' ? 'nn' : 'msk', row.price]))
+      const regionalSpecialPrices = Object.fromEntries(prices.docs.filter(row => projectId(row.project) === record.id && row.configuration === 'middle' && isCashKind(row.region) && siteRegionOf(row.region) !== 'dealer').map(row => [siteRegionOf(row.region), row.price]))
       return {
         id: record.importKey?.replace(/^catalog:/, '') || `cms:${record.id}`, cmsId: record.code || undefined, slug: record.slug, name: record.name, href: `/catalog/${record.slug}`,
         hero_product: record.recordType === 'project' ? record.hero_product ?? null : null,

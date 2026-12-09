@@ -7,11 +7,11 @@ import { parsePriceFile, parsePriceRows } from '../src/config/price-import'
 import { defaultConfigurationTemplates, sharedConfigurationContent } from '../../src/lib/catalog/configuration-content'
 
 test('technology determines the three configurations and starter never qualifies for mortgage', () => {
-  const panel = normalizeConfigurations([{ key: 'start', price: 100, mortgage: true }], 'Панельно-каркасный')
-  assert.deepEqual(panel.map(row => row.key), ['start', 'standard', 'project'])
+  const panel = normalizeConfigurations([{ key: 'low', price: 100, mortgage: true }], 'Панельно-каркасный')
+  assert.deepEqual(panel.map(row => row.key), ['low', 'middle', 'high'])
   assert.equal(panel[0].mortgage, false)
   const modular = normalizeConfigurations(panel, 'Модульный')
-  assert.deepEqual(modular.map(row => row.key), ['standard', 'project', 'turnkey'])
+  assert.deepEqual(modular.map(row => row.key), ['low', 'middle', 'high'])
   assert.equal(modular[2].price, 0)
   assert.equal(modular.every(row => row.mortgage), true)
 })
@@ -36,9 +36,9 @@ test('descriptions, contents and details are shared while project prices remain 
 })
 
 test('price imports accept JSON and CSV and reject duplicates and invalid amounts', () => {
-  const row = { projectSlug: 'barnhouse-113', configuration: 'standard', region: 'msk', price: 6000000 }
+  const row = { projectSlug: 'barnhouse-113', configuration: 'middle', region: 'cashless-msk', price: 6000000 }
   assert.deepEqual(parsePriceFile(JSON.stringify([row])), [row])
-  assert.deepEqual(parsePriceFile('\uFEFFprojectSlug;configuration;region;price\r\nbarnhouse-113;standard;msk;6000000'), [row])
+  assert.deepEqual(parsePriceFile('\uFEFFprojectSlug;configuration;region;price\r\nbarnhouse-113;middle;cashless-msk;6000000'), [row])
   assert.throws(() => parsePriceRows([row, row]))
   for (const price of [-1, 0, 1.5, Infinity]) assert.throws(() => parsePriceRows([{ ...row, price }]))
   assert.throws(() => parsePriceRows([{ ...row, region: 'unknown' }]))
@@ -46,15 +46,15 @@ test('price imports accept JSON and CSV and reject duplicates and invalid amount
 
 test('shared block variants change content for their technology without overriding prices or mortgage rules', () => {
   const templates = defaultConfigurationTemplates()
-  templates.panel!.standard!.lead = 'Общее описание панельно-каркасных'
-  templates.panel!.standard!.includes = []
+  templates.panel!.middle!.lead = 'Общее описание панельно-каркасных'
+  templates.panel!.middle!.includes = []
   const panelContent = sharedConfigurationContent(templates, 'Панельно-каркасный')
   const modularContent = sharedConfigurationContent(templates, 'Модульный')
   const tiers = configurationTiers(normalizeConfigurations([], 'Панельно-каркасный').map(row => ({ ...row, price: 1000000 })), 'Панельно-каркасный', panelContent)!
   assert.equal(tiers[1].lead, 'Общее описание панельно-каркасных')
   assert.deepEqual(tiers[1].includes, [])
-  assert.notEqual(modularContent.find(row => row.key === 'standard')!.lead, tiers[1].lead)
+  assert.notEqual(modularContent.find(row => row.key === 'middle')!.lead, tiers[1].lead)
   assert.equal(tiers[1].price, 1000000)
   assert.equal(tiers[0].mortgage, false)
-  assert.deepEqual(modularContent.map(row => row.key), ['standard', 'project', 'turnkey'])
+  assert.deepEqual(modularContent.map(row => row.key), ['low', 'middle', 'high'])
 })

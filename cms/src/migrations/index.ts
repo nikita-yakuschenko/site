@@ -1,3 +1,7 @@
+import * as migration_20261209_150000_frame_regulation_copy from './20261209_150000_frame_regulation_copy';
+import * as migration_20261209_140000_december_frame_prices from './20261209_140000_december_frame_prices';
+import * as migration_20261209_130000_price_settlement_keys from './20261209_130000_price_settlement_keys';
+import * as migration_20261209_120000_configuration_keys from './20261209_120000_configuration_keys';
 import * as migration_20261113_120000_whatsapp_dialogs from './20261113_120000_whatsapp_dialogs';
 import * as migration_20261107_200000_partner_cabinet from './20261107_200000_partner_cabinet';
 import * as migration_20261106_100000_messenger_settings from './20261106_100000_messenger_settings';
@@ -163,4 +167,8 @@ export const migrations = [
  {up:migration_20261107_200000_partner_cabinet.up,down:migration_20261107_200000_partner_cabinet.down,name:'20261107_200000_partner_cabinet'},
   { up: migration_20261113_120000_whatsapp_dialogs.up, down: migration_20261113_120000_whatsapp_dialogs.down, name: '20261113_120000_whatsapp_dialogs' },
   { up: migration_20261123_130000_dealer_options.up, down: migration_20261123_130000_dealer_options.down, name: '20261123_130000_dealer_options' },
+  { up: migration_20261209_120000_configuration_keys.up, down: migration_20261209_120000_configuration_keys.down, name: '20261209_120000_configuration_keys' },
+  { up: migration_20261209_130000_price_settlement_keys.up, down: migration_20261209_130000_price_settlement_keys.down, name: '20261209_130000_price_settlement_keys' },
+  { up: migration_20261209_140000_december_frame_prices.up, down: migration_20261209_140000_december_frame_prices.down, name: '20261209_140000_december_frame_prices' },
+  { up: migration_20261209_150000_frame_regulation_copy.up, down: migration_20261209_150000_frame_regulation_copy.down, name: '20261209_150000_frame_regulation_copy' },
 ];

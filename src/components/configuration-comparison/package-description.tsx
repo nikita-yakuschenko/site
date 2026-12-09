@@ -12,7 +12,7 @@ import "./comparison.css";
 const text = (value: string) =>
   nbspText(nbspText(value.replace(/(?:согласно|по) архитектурному проекту/gi, "согласно проекту")));
 
-const PACKAGE_IDS = ["start", "standard", "project", "turnkey"] as const;
+const PACKAGE_IDS = ["low", "middle", "high"] as const;
 
 export function isDescribedPackage(id: string): id is PackageId {
   return (PACKAGE_IDS as readonly string[]).includes(id);

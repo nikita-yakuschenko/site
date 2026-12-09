@@ -27,7 +27,7 @@ async function buildCatalogYml(req: PayloadRequest, priceKind: PriceKind, overri
 export function ymlFeedUrl(priceKind: PriceKind, channel: YmlFeedChannel = 'direct') {
   const token = feedToken()
   if (!token) return null
-  if (channel === 'vk' && priceKind !== 'nn' && priceKind !== 'msk') return null
+  if (channel === 'vk' && priceKind !== 'cashless-nn' && priceKind !== 'cashless-msk') return null
   const origin = (process.env.CMS_PUBLIC_URL || 'https://cms.avgst.ru').replace(/\/$/, '')
   const url = new URL(`${origin}/api/projects/yml`)
   url.searchParams.set('kind', priceKind)
@@ -75,11 +75,11 @@ export const projectYmlEndpoint: Endpoint = {
     try {
       if (!await authenticated({ req })) return Response.json({ error: 'Нет доступа к выгрузке каталога' }, { status: 403 })
       const body = await req.json?.().catch(() => null)
-      const priceKind = body?.priceKind ?? 'nn'
+      const priceKind = body?.priceKind ?? 'cashless-nn'
       if (!isPriceKind(priceKind)) return Response.json({ error: 'Неизвестный тип цены' }, { status: 400 })
       const result = await buildCatalogYml(req, priceKind, false, 'direct')
       if (!result.count) return Response.json({ error: 'Нет опубликованных проектов с корректной ценой, технологией и изображением' }, { status: 422 })
-      const filename = priceKind === 'nn' ? 'avgst-catalog.yml' : `avgst-catalog-${priceKind}.yml`
+      const filename = priceKind === 'cashless-nn' ? 'avgst-catalog.yml' : `avgst-catalog-${priceKind}.yml`
       return xmlResponse(result, filename)
     } catch (error) {
       req.payload.logger.error({ err: error, msg: 'Catalog YML export failed' })
@@ -95,12 +95,12 @@ export const projectYmlFeedEndpoint: Endpoint = {
       const url = new URL(req.url || 'http://localhost')
       const token = url.searchParams.get('token') || ''
       if (!expected || !equalSecret(token, expected)) return Response.json({ error: 'Нет доступа' }, { status: 401 })
-      const priceKind = url.searchParams.get('kind') || 'nn'
+      const priceKind = url.searchParams.get('kind') || 'cashless-nn'
       if (!isPriceKind(priceKind)) return Response.json({ error: 'Неизвестный тип цены' }, { status: 400 })
       const channelParam = url.searchParams.get('channel') || 'direct'
       if (channelParam !== 'direct' && channelParam !== 'vk') return Response.json({ error: 'Неизвестный канал фида' }, { status: 400 })
       const channel: YmlFeedChannel = channelParam
-      if (channel === 'vk' && priceKind !== 'nn' && priceKind !== 'msk') return Response.json({ error: 'Фид ВКонтакте только для НН и МСК' }, { status: 400 })
+      if (channel === 'vk' && priceKind !== 'cashless-nn' && priceKind !== 'cashless-msk') return Response.json({ error: 'Фид ВКонтакте только для безнала НН и МСК' }, { status: 400 })
       const result = await buildCatalogYml(req, priceKind, true, channel)
       if (!result.count) return Response.json({ error: 'Нет опубликованных проектов с корректной ценой, технологией и изображением' }, { status: 422 })
       return xmlResponse(result)

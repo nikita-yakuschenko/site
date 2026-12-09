@@ -21,8 +21,8 @@ async function openComparison(page: Page, slug = "barnhouse-57") {
 }
 
 test("independent matrices have complete atomic values and semantic differences", () => {
-  expect(panelMatrix.packageIds).toEqual(["start", "standard", "project"]);
-  expect(modularMatrix.packageIds).toEqual(["standard", "project", "turnkey"]);
+  expect(panelMatrix.packageIds).toEqual(["low", "middle", "high"]);
+  expect(modularMatrix.packageIds).toEqual(["low", "middle", "high"]);
   for (const matrix of [panelMatrix, modularMatrix]) {
     const doors = matrix.sections.flatMap(section => section.elements).find(element => element.id === 'doors')!;
     for (const id of matrix.packageIds) {
@@ -57,7 +57,7 @@ test("independent matrices have complete atomic values and semantic differences"
     const base = matrix.sections
       .flatMap((s) => s.elements)
       .find((e) => e.id === "base")!;
-    expect(base.values.standard?.material).toBe("OSB-3 22 мм");
+    expect(base.values.middle?.material).toBe("OSB-3 22 мм");
   }
   for (const element of panelMatrix.sections
     .flatMap((s) => s.elements)
@@ -116,12 +116,12 @@ test("independent matrices have complete atomic values and semantic differences"
     .flatMap((s) => s.elements)
     .find((e) => e.id === "floor")!;
   expect(hasDifferences(floor, modularMatrix.packageIds)).toBe(true);
-  expect(floor.values.standard?.status).toBe("included");
-  expect(floor.values.turnkey?.completionLevel).toBe("finish");
+  expect(floor.values.middle?.status).toBe("included");
+  expect(floor.values.high?.completionLevel).toBe("finish");
   const wall = modularMatrix.sections[0]!.elements[0]!;
   expect(hasDifferences(wall, modularMatrix.packageIds)).toBe(false);
-  expect(wall.values.standard).not.toBe(
-    panelMatrix.sections[0]!.elements[0]!.values.standard,
+  expect(wall.values.middle).not.toBe(
+    panelMatrix.sections[0]!.elements[0]!.values.middle,
   );
   expect(
     hasDifferences(
@@ -129,8 +129,8 @@ test("independent matrices have complete atomic values and semantic differences"
         ...wall,
         values: {
           ...wall.values,
-          project: {
-            ...wall.values.project!,
+          high: {
+            ...wall.values.high!,
             displayValue: "Другая формулировка того же исполнения",
           },
         },

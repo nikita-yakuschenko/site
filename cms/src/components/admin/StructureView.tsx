@@ -117,7 +117,7 @@ async function priceTable(req: AdminViewServerProps['initPageResult']['req']): P
   const payload = req.payload
   const [projects, prices] = await Promise.all([
     payload.find({ collection: 'projects', pagination: false, sort: 'name', depth: 0, draft: true, req, overrideAccess: false, where: { recordType: { equals: 'project' } } }),
-    payload.find({ collection: 'project-prices', pagination: false, depth: 0, req, overrideAccess: false, where: { configuration: { in: ['standard', 'start'] } } }),
+    payload.find({ collection: 'project-prices', pagination: false, depth: 0, req, overrideAccess: false, where: { configuration: { in: ['middle', 'kit', 'low'] } } }),
   ])
   const byProject = new Map<number, PriceTableRow['prices']>()
   for (const row of prices.docs) {

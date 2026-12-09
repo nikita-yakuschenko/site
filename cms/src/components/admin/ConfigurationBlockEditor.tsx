@@ -7,7 +7,7 @@ import { PagePreview } from './PagePreview'
 
 export function ConfigurationBlockEditor({ variant, siteUrl }: { variant: 'panel' | 'modular' | 'frame'; siteUrl: string }) {
   const keys = configurationKeys(variant === 'modular')
-  const [selected, setSelected] = useState<ConfigurationKey>('standard')
+  const [selected, setSelected] = useState<ConfigurationKey>('middle')
   const [host, setHost] = useState<HTMLElement | null>(null)
   const [active, setActive] = useState(false)
   const ref = useRef<HTMLDivElement>(null)

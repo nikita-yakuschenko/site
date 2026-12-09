@@ -6,7 +6,7 @@ import type { PayloadRequest } from 'payload'
 import { catalogYml } from '../src/config/catalog-yml'
 import { projectYmlEndpoint, projectYmlFeedEndpoint, ymlFeedUrl } from '../src/collections/project-yml-endpoint'
 const p = (overrides = {}) => ({ id: 1, name: 'Дом & <лес> "уют"', slug: 'house-1', _status: 'published', technologyBadge: 'Модульный', areaValue: 42, bedrooms: 0, bathrooms: 1, floorsValue: 1, imageUrl: '/house.jpg?a=1&b=2', priceAmount: 3000000, ...overrides }) as Project
-const price = { project: 1, configuration: 'standard', region: 'nn', price: 4500000 } as ProjectPrice
+const price = { project: 1, configuration: 'middle', region: 'cashless-nn', price: 4500000 } as ProjectPrice
 
 test('125 offers parse as XML, IDs unique, prices positive, categories and links valid', () => {
   const result = catalogYml(Array.from({ length: 125 }, (_, i) => p({ id: i + 1, slug: `house-${i + 1}`, technologyBadge: i % 2 ? 'Панельно-каркасный' : 'Модульный' })), [price], new Date('2026-10-20T10:05:00Z'))
@@ -24,7 +24,7 @@ test('drafts excluded, invalid offers counted, optional values omitted, duplicat
   assert.throws(() => catalogYml([p(), p()], []), /идентификатор/)
 })
 test('standard price precedence and ready-home sale price match public catalogue', () => {
-  assert.match(catalogYml([p({ configurations: [{ key: 'start', price: 1 }, { key: 'standard', price: 200 }] })], []).xml, /<price>200</)
+  assert.match(catalogYml([p({ configurations: [{ key: 'low', price: 1 }, { key: 'middle', price: 200 }] })], []).xml, /<price>200</)
   assert.match(catalogYml([p({ recordType: 'ready-home', readyHome: { salePrice: 123 } })], [price]).xml, /<price>123</)
 })
 function request(user: unknown, blocked = false) {
@@ -108,7 +108,7 @@ test('yml feed rejects missing or wrong token before catalogue read', async () =
   const previous = process.env.CMS_YML_FEED_TOKEN
   process.env.CMS_YML_FEED_TOKEN = 'feed-token-for-tests-32chars-min!!'
   try {
-    for (const url of ['http://cms.test/api/projects/yml?kind=nn', 'http://cms.test/api/projects/yml?kind=nn&token=wrong']) {
+    for (const url of ['http://cms.test/api/projects/yml?kind=cashless-nn', 'http://cms.test/api/projects/yml?kind=cashless-nn&token=wrong']) {
       const { req, calls } = feedRequest(url)
       assert.equal((await projectYmlFeedEndpoint.handler(req)).status, 401)
       assert.equal(calls.length, 0)
@@ -125,7 +125,7 @@ test('yml feed serves inline XML for a valid token and kind', async () => {
   process.env.CMS_YML_FEED_TOKEN = 'feed-token-for-tests-32chars-min!!'
   process.env.CMS_PUBLIC_URL = 'https://cms.avgst.ru'
   try {
-    const { req, calls } = feedRequest('http://cms.test/api/projects/yml?kind=nn&token=feed-token-for-tests-32chars-min!!')
+    const { req, calls } = feedRequest('http://cms.test/api/projects/yml?kind=cashless-nn&token=feed-token-for-tests-32chars-min!!')
     const response = await projectYmlFeedEndpoint.handler(req)
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('Content-Type'), 'application/xml; charset=utf-8')
@@ -133,7 +133,7 @@ test('yml feed serves inline XML for a valid token and kind', async () => {
     assert.equal(response.headers.get('X-Export-Count'), '1')
     assert.match(await response.text(), /<yml_catalog/)
     assert.ok(calls.every(call => call.overrideAccess === true))
-    assert.equal(ymlFeedUrl('nn'), 'https://cms.avgst.ru/api/projects/yml?kind=nn&token=feed-token-for-tests-32chars-min%21%21')
+    assert.equal(ymlFeedUrl('cashless-nn'), 'https://cms.avgst.ru/api/projects/yml?kind=cashless-nn&token=feed-token-for-tests-32chars-min%21%21')
   } finally {
     if (previous === undefined) delete process.env.CMS_YML_FEED_TOKEN
     else process.env.CMS_YML_FEED_TOKEN = previous
@@ -156,7 +156,7 @@ test('yml feed rejects unknown price kind', async () => {
 })
 
 test('Direct Moscow feed variants use Moscow links and keep CMS media', () => {
-  for (const kind of ['msk', 'special-msk'] as const) {
+  for (const kind of ['cashless-msk', 'cash-msk'] as const) {
     const result = catalogYml([p()], [{ ...price, region: kind }], new Date(), 'https://cms.avgst.ru', kind)
     assert.equal(result.count, 1)
     assert.ok(result.xml.includes('<url>https://msk.avgst.ru</url>'))

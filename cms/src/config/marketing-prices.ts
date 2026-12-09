@@ -1,26 +1,33 @@
 import { priceConfigurationKeys, type ConfigurationKey } from '../../../src/lib/catalog/configuration-rules'
-import type { PriceKind } from './price-kinds'
+import { cashKind, cashlessKind, isDealerKind, type PriceKind, type SitePriceRegion } from './price-kinds'
 import type { DealerOption } from './price-import'
 import type { CatalogTechnology } from '../../../src/lib/catalog/types'
-
-const kitLabels: Record<string, ConfigurationKey> = { 'старт': 'start', 'стартовая': 'start', 'базовая': 'standard', 'стандартная': 'standard', 'проектная': 'project', 'расширенная': 'project', 'под ключ': 'turnkey' }
 
 export type MarketingChoice = { projectName: string; sourceName: string; skipped: string[] }
 export type MarketingPriceRow = { projectName: string; configuration: ConfigurationKey; region: PriceKind; price: number; dealerOptions?: DealerOption[] }
 
-// Имя файла говорит, чьи это цены и какая технология. «Базовая» в файле — стандартная комплектация.
-export function marketingFileKind(filename: string): { technology: CatalogTechnology; modular: boolean; house: PriceKind; special: PriceKind } {
+export type MarketingFileKind = {
+  technology: CatalogTechnology
+  modular: boolean
+  siteRegion: SitePriceRegion | 'dealer'
+  cashless: PriceKind
+  cash: PriceKind
+}
+
+// Имя файла говорит, чьи это цены и какая технология. «Базовая» в файле — средняя комплектация.
+export function marketingFileKind(filename: string): MarketingFileKind {
   const name = filename.toLowerCase().replace(/ё/g, 'е')
   const modular = /(^|[^a-zа-я])мд([^a-zа-я]|$)|модул/.test(name)
   const panel = /(^|[^a-zа-я])пкд([^a-zа-я]|$)|панел/.test(name)
-  const frame = /ручная[\s_-]+стройка|(^|[^a-zа-я-])каркасн/.test(name)
-  if ([modular, panel, frame].filter(Boolean).length !== 1) throw new Error('В имени файла должна быть одна технология: МД, ПКД или каркасные дома / Ручная стройка')
+  const frame = /ручная[\s_-]+стройка|(^|[^a-zа-я-])каркасн|(^|[^a-zа-я])кд([^a-zа-я]|$)/.test(name)
+  if ([modular, panel, frame].filter(Boolean).length !== 1) throw new Error('В имени файла должна быть одна технология: МД, ПКД или каркасные дома / КД / Ручная стройка')
   const technology: CatalogTechnology = modular ? 'modular' : frame ? 'frame' : 'panel'
-  if (/дилер/.test(name)) return { technology, modular, house: 'dealer', special: 'special-dealer' }
+  if (/дилер/.test(name)) return { technology, modular, siteRegion: 'dealer', cashless: 'cashless-dealer', cash: 'cash-dealer' }
   const moscow = /(^|[^a-zа-я])мск([^a-zа-я]|$)|моск/.test(name)
   const nn = /(^|[^a-zа-я])нн([^a-zа-я]|$)|нижн/.test(name)
   if (moscow === nn) throw new Error('В имени файла должно быть понятно: НН или МСК')
-  return { technology, modular, house: moscow ? 'msk' : 'nn', special: moscow ? 'special-msk' : 'special' }
+  const siteRegion: SitePriceRegion = moscow ? 'msk' : 'nn'
+  return { technology, modular, siteRegion, cashless: cashlessKind(siteRegion), cash: cashKind(siteRegion) }
 }
 
 // Скобки в конце — планировка одного и того же дома. «Барн» в файле — это «Барнхаус».
@@ -35,53 +42,69 @@ export function priceProjectName(name: string) {
 
 const text = (value: unknown) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : typeof value === 'number' && Number.isFinite(value) ? String(value) : ''
 const money = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : null
+const labelOf = (value: unknown) => text(value).toLowerCase().replace(/ё/g, 'е')
 
-type Quote = { sourceName: string; house: Partial<Record<ConfigurationKey, number>>; special: Partial<Record<ConfigurationKey, number>>; dealerOptions: DealerOption[] }
+type Quote = { sourceName: string; cashless: Partial<Record<ConfigurationKey, number>>; cash: Partial<Record<ConfigurationKey, number>>; dealerOptions: DealerOption[] }
 
 function score(quote: Quote) {
-  const house = Object.values(quote.house).reduce((sum, price) => sum + price, 0)
-  const special = Object.values(quote.special).reduce((sum, price) => sum + price, 0)
-  return house * 1_000_000_000 + special
+  const cashless = Object.values(quote.cashless).reduce((sum, price) => sum + price, 0)
+  const cash = Object.values(quote.cash).reduce((sum, price) => sum + price, 0)
+  return cashless * 1_000_000_000 + cash
 }
 
-const kitOf = (value: unknown) => kitLabels[text(value).toLowerCase().replace(/ё/g, 'е')]
-
-export function parseMarketingGrid(grid: unknown[][], filename: string) {
-  const kind = marketingFileKind(filename)
-  const allowed = new Set(priceConfigurationKeys(kind.modular))
-  const quotes: Quote[] = []
-  for (let index = 1; index < grid.length; index++) {
-    const columns = new Map<number, ConfigurationKey>()
-    ;(grid[index] || []).forEach((cell, column) => {
-      const kit = kitOf(cell)
-      if (!kit) return
-      columns.set(column, kit)
-    })
-    if (!columns.size) continue
-    const sourceName = [...columns.keys()].map(column => text(grid[index - 1]?.[column])).find(value => value && !kitOf(value))
-    if (!sourceName) throw new Error(`Строка ${index + 1}: нет названия проекта`)
-    for (const [column, kit] of columns) {
-      if (!allowed.has(kit)) throw new Error(`${sourceName}: комплектация «${text(grid[index]?.[column])}» не используется для этой технологии`)
-      if ([...columns.values()].filter(item => item === kit).length > 1) throw new Error(`${sourceName}: комплектация «${text(grid[index]?.[column])}» повторяется`)
-    }
-    if (kind.house === 'dealer' && [...columns.values()].some(kit => kit !== 'start')) throw new Error(`${sourceName}: у дилера ожидается только комплектация «Старт»`)
-    const quote: Quote = { sourceName, house: {}, special: {}, dealerOptions: [] }
-    for (let row = index + 1; row < grid.length && !(grid[row] || []).some(cell => kitOf(cell)); row++) {
-      const name = text(grid[row]?.[0])
-      const label = name.toLowerCase().replace(/ё/g, 'е')
-      if (label === 'название проекта') break
-      const target = label === 'стоимость дома' ? quote.house : /^(?:наличные\s*\(\s*)?специальное предложение\s*\)?$/.test(label) ? quote.special : null
-      for (const [column, kit] of columns) {
-        const price = money(grid[row]?.[column])
-        if (!price) continue
-        if (target) target[kit] = price
-        else if (kind.house === 'dealer' && name) quote.dealerOptions.push({ name, price, kind: label.startsWith('сборка') ? 'assembly' : 'extra' })
-      }
-    }
-    if (!Object.keys(quote.house).length) throw new Error(`${sourceName}: нет стоимости дома`)
-    quotes.push(quote)
+function kitOf(value: unknown, kind: MarketingFileKind): ConfigurationKey | undefined {
+  const label = labelOf(value)
+  if (!label) return undefined
+  if (isDealerKind(kind.cashless)) {
+    return label === 'старт' || label === 'стартовая' ? 'kit' : undefined
   }
-  if (!quotes.length) throw new Error('В файле нет блоков «Название проекта»')
+  if (kind.modular) {
+    if (label === 'стандартная' || label === 'базовая') return 'low'
+    if (label === 'проектная' || label === 'расширенная') return 'middle'
+    if (label === 'под ключ') return 'high'
+    if (label === 'старт' || label === 'стартовая') return 'kit'
+    return undefined
+  }
+  if (label === 'стартовая' || label === 'старт') return 'low'
+  if (label === 'базовая' || label === 'стандартная' || label === 'теплый контур') return 'middle'
+  if (label === 'проектная' || label === 'расширенная' || label === 'жилой дом' || label === 'под ключ') return 'high'
+  return undefined
+}
+
+function kitColumns(row: unknown[] | undefined, kind: MarketingFileKind) {
+  const columns = new Map<number, ConfigurationKey>()
+  ;(row || []).forEach((cell, column) => {
+    const kit = kitOf(cell, kind)
+    if (!kit) return
+    columns.set(column, kit)
+  })
+  return columns
+}
+
+function paymentColumn(row: unknown[] | undefined) {
+  return (row || []).findIndex(cell => labelOf(cell) === 'оплата')
+}
+
+// Б/Н — безнал, наличные — нал. Колонка «Терраса / навес» в прайс комплектаций не входит.
+function paymentTarget(value: unknown): 'cashless' | 'cash' | null {
+  const label = labelOf(value).replace(/\s+/g, '')
+  if (!label) return null
+  if (label === 'б/н' || label === 'бн' || label.startsWith('безнал')) return 'cashless'
+  if (label.startsWith('налич')) return 'cash'
+  return null
+}
+
+function validateKits(sourceName: string, columns: Map<number, ConfigurationKey>, kind: MarketingFileKind, row: unknown[] | undefined) {
+  const allowed = new Set(priceConfigurationKeys(kind.modular))
+  for (const [column, kit] of columns) {
+    if (!allowed.has(kit)) throw new Error(`${sourceName}: комплектация «${text(row?.[column])}» не используется для этой технологии`)
+    if ([...columns.values()].filter(item => item === kit).length > 1) throw new Error(`${sourceName}: комплектация «${text(row?.[column])}» повторяется`)
+  }
+  if (isDealerKind(kind.cashless) && [...columns.values()].some(kit => kit !== 'kit')) throw new Error(`${sourceName}: у дилера ожидается только комплектация «Старт»`)
+}
+
+function finishQuotes(quotes: Quote[], kind: MarketingFileKind) {
+  if (!quotes.length) throw new Error('В файле нет блоков с ценами проектов')
   const groups = new Map<string, Quote[]>()
   for (const quote of quotes) {
     const key = priceNameKey(quote.sourceName)
@@ -93,11 +116,71 @@ export function parseMarketingGrid(grid: unknown[][], filename: string) {
     const winner = [...variants].sort((left, right) => score(right) - score(left) || variants.indexOf(right) - variants.indexOf(left))[0]
     const projectName = priceProjectName(key)
     choices.push({ projectName, sourceName: winner.sourceName, skipped: variants.filter(item => item !== winner).map(item => item.sourceName) })
-    for (const [configuration, price] of Object.entries(winner.house) as [ConfigurationKey, number][]) rows.push({ projectName, configuration, region: kind.house, price, ...(kind.house === 'dealer' ? { dealerOptions: winner.dealerOptions } : {}) })
-    for (const [configuration, price] of Object.entries(winner.special) as [ConfigurationKey, number][]) rows.push({ projectName, configuration, region: kind.special, price })
+    for (const [configuration, price] of Object.entries(winner.cashless) as [ConfigurationKey, number][]) {
+      rows.push({ projectName, configuration, region: kind.cashless, price, ...(isDealerKind(kind.cashless) ? { dealerOptions: winner.dealerOptions } : {}) })
+    }
+    for (const [configuration, price] of Object.entries(winner.cash) as [ConfigurationKey, number][]) {
+      rows.push({ projectName, configuration, region: kind.cash, price })
+    }
   }
   choices.sort((left, right) => left.projectName.localeCompare(right.projectName, 'ru'))
   return { choices, rows }
+}
+
+export function parseMarketingGrid(grid: unknown[][], filename: string) {
+  const kind = marketingFileKind(filename)
+  const quotes: Quote[] = []
+  for (let index = 0; index < grid.length; index++) {
+    const columns = kitColumns(grid[index], kind)
+    if (!columns.size) continue
+    const payCol = paymentColumn(grid[index])
+    // Новый формат: название проекта и комплектации в одной строке, рядом колонка «Оплата».
+    if (payCol >= 0) {
+      const sourceName = text(grid[index]?.[0])
+      if (!sourceName || kitOf(sourceName, kind) || labelOf(sourceName) === 'оплата') throw new Error(`Строка ${index + 1}: нет названия проекта`)
+      validateKits(sourceName, columns, kind, grid[index])
+      const quote: Quote = { sourceName, cashless: {}, cash: {}, dealerOptions: [] }
+      for (let row = index + 1; row < grid.length && !kitColumns(grid[row], kind).size; row++) {
+        const name = text(grid[row]?.[0])
+        const label = labelOf(name)
+        if (!name) continue
+        if (label === 'название проекта') break
+        const targetKey = paymentTarget(grid[row]?.[payCol])
+        const target = targetKey === 'cashless' ? quote.cashless : targetKey === 'cash' ? quote.cash : label === 'стоимость дома' ? quote.cashless : /^(?:наличные\s*\(\s*)?специальное предложение\s*\)?$/.test(label) ? quote.cash : null
+        if (!target && !(isDealerKind(kind.cashless) && name)) continue
+        for (const [column, kit] of columns) {
+          const price = money(grid[row]?.[column])
+          if (!price) continue
+          if (target) target[kit] = price
+          else if (isDealerKind(kind.cashless)) quote.dealerOptions.push({ name, price, kind: label.startsWith('сборка') ? 'assembly' : 'extra' })
+        }
+      }
+      if (!Object.keys(quote.cashless).length) throw new Error(`${sourceName}: нет стоимости дома`)
+      quotes.push(quote)
+      continue
+    }
+    // Прежний формат: строка комплектаций, название проекта в тех же колонках выше.
+    if (index === 0) continue
+    const sourceName = [...columns.keys()].map(column => text(grid[index - 1]?.[column])).find(value => value && !kitOf(value, kind))
+    if (!sourceName) throw new Error(`Строка ${index + 1}: нет названия проекта`)
+    validateKits(sourceName, columns, kind, grid[index])
+    const quote: Quote = { sourceName, cashless: {}, cash: {}, dealerOptions: [] }
+    for (let row = index + 1; row < grid.length && !kitColumns(grid[row], kind).size; row++) {
+      const name = text(grid[row]?.[0])
+      const label = labelOf(name)
+      if (label === 'название проекта') break
+      const target = label === 'стоимость дома' ? quote.cashless : /^(?:наличные\s*\(\s*)?специальное предложение\s*\)?$/.test(label) ? quote.cash : null
+      for (const [column, kit] of columns) {
+        const price = money(grid[row]?.[column])
+        if (!price) continue
+        if (target) target[kit] = price
+        else if (isDealerKind(kind.cashless) && name) quote.dealerOptions.push({ name, price, kind: label.startsWith('сборка') ? 'assembly' : 'extra' })
+      }
+    }
+    if (!Object.keys(quote.cashless).length) throw new Error(`${sourceName}: нет стоимости дома`)
+    quotes.push(quote)
+  }
+  return finishQuotes(quotes, kind)
 }
 
 export type MarketingIssue = { projectName: string; kind: 'technology' | 'duplicate'; detail: string }

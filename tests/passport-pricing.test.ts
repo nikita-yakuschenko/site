@@ -16,7 +16,7 @@ test('ordinary prices are displayed without specials; mortgage uses standard, no
   const result = passportPricing(input, 'panel', 'nn')
   assert.equal(result.standardMortgageBasePrice, 2_000_000)
   assert.deepEqual(result.tiers.map(tier => [tier.key, tier.regularPrice, tier.specialPrice, tier.displayedPrice, tier.special]),
-    [['start', 1_000_000, null, 1_000_000, false], ['standard', 2_000_000, null, 2_000_000, false], ['project', 500_000, null, 500_000, false]])
+    [['low', 1_000_000, null, 1_000_000, false], ['middle', 2_000_000, null, 2_000_000, false], ['high', 500_000, null, 500_000, false]])
   assert.equal(result.monthlyMortgagePayment, calculateMortgage({ programId: 'family39', region: 'nn', propertyPrice: 2_000_000,
     downPayment: 400_000, termYears: 30 }).monthlyPayment)
   assert.ok(result.tiers.every(tier => tier.priceLabel.includes('руб.')))
@@ -47,8 +47,8 @@ test('loan caps suppress payment instead of presenting capped amount as a valid 
 
 test('modular keys and frame naming use existing technology definitions', () => {
   for (const [badge, technology, keys, names] of [
-    ['Модульный', 'modular', ['standard', 'project', 'turnkey'], ['Стандартная', 'Проектная', 'Под ключ']],
-    ['Каркасный', 'frame', ['start', 'standard', 'project'], ['Стартовая', 'Стандартная', 'Расширенная']],
+    ['Модульный', 'modular', ['low', 'middle', 'high'], ['Стандартная', 'Проектная', 'Под ключ']],
+    ['Каркасный', 'frame', ['low', 'middle', 'high'], ['Стартовая', 'Теплый контур', 'Жилой дом']],
   ] as const) {
     const input = configurationTiers(keys.map(key => ({ key, price: 1_000_000, regionalPrices: { nn: 1_000_000 } })), badge)!
     assert.deepEqual(passportPricing(input, technology, 'nn').tiers.map(tier => tier.name), names)
@@ -69,7 +69,7 @@ function mockFetch(overrides: Record<string, unknown> = {}, calls: string[] = []
     assert.equal((init?.headers as Record<string, string>).Authorization, 'Bearer local-test-key')
     const payloads: Record<string, unknown> = {
       '/api/projects/catalog': { items: [project] }, '/api/projects/plans': { variants: plans },
-      '/api/projects/configurations': { technologyBadge: 'Панельно-каркасный', configurations: ['start', 'standard', 'project'].map(key => ({ key, price: 1_000_000, regionalPrices: { nn: 1_000_000, msk: 2_000_000 } })) },
+      '/api/projects/configurations': { technologyBadge: 'Панельно-каркасный', configurations: ['low', 'middle', 'high'].map(key => ({ key, price: 1_000_000, regionalPrices: { nn: 1_000_000, msk: 2_000_000 } })) },
       '/api/globals/lead-delivery/messengers': { telegram: { enabled: false }, max: { enabled: true, href: 'https://max.ru/local-test' }, whatsapp: { enabled: false } },
       ...overrides,
     }
@@ -104,7 +104,7 @@ test('structured resolver snapshot preserves floor rooms, three tiers, region an
 test('frame comparison uses the actual ten elements and documented regulation, without unrelated systems', async () => {
   const data = await resolvePassportData('test-house', 'nn', { ...options, fetch: mockFetch({
     '/api/projects/catalog': { items: [{ ...project, technology: 'frame', technologyBadge: 'Каркасный' }] },
-    '/api/projects/configurations': { technologyBadge: 'Каркасный', configurations: ['start', 'standard', 'project'].map(key => ({ key, price: 1_000_000 })) },
+    '/api/projects/configurations': { technologyBadge: 'Каркасный', configurations: ['low', 'middle', 'high'].map(key => ({ key, price: 1_000_000 })) },
   }) })
   assert.equal(data.project.technology, 'frame')
   assert.equal(data.project.technologyLabel, 'Каркасный')

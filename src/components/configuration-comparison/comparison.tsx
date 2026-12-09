@@ -133,10 +133,16 @@ function Value({ value }: { value: SpecificationValue }) {
     notApplicable: "Не применяется",
     requiresVerification: "Уточняется",
   }[value.status];
-  const showExplanation =
-    value.status === "included" &&
-    value.completionLevel !== "structural" &&
-    Boolean(value.displayValue);
+  // Описание комплектации показываем под «Входит», а не только в иконке «i».
+  const details =
+    value.status === "included" && value.completionLevel !== "structural"
+      ? [
+          ...(value.displayValue ? [value.displayValue] : []),
+          ...value.technicalDetails.filter(
+            (item) => item && item !== value.displayValue,
+          ),
+        ]
+      : [];
   return (
     <div className="comparison-value" data-status={value.status}>
       <div className="comparison-value-content">
@@ -144,9 +150,11 @@ function Value({ value }: { value: SpecificationValue }) {
           <StatusIcon size={18} aria-hidden="true" />
           <span>{statusLabel}</span>
         </span>
-        {showExplanation && (
+        {details.length > 0 && (
           <ul className="comparison-value-details">
-            <li>{text(value.displayValue)}</li>
+            {details.map((item) => (
+              <li key={item}>{text(item)}</li>
+            ))}
           </ul>
         )}
       </div>
@@ -621,10 +629,9 @@ function ComparisonBody({
             <TabsTrigger key={id} value={id}>
               {tiers.find((t) => t.id === id)?.name ??
                 {
-                  start: "Стартовая",
-                  standard: "Стандартная",
-                  project: "Проектная",
-                  turnkey: "Под ключ",
+                  low: "Стартовая",
+                  middle: "Стандартная",
+                  high: "Проектная",
                 }[id]}
             </TabsTrigger>
           ))}

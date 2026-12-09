@@ -1,6 +1,7 @@
 /** Preview by default. Apply exact workbook prices with --apply; keep price history. */
 import fs from 'node:fs'
 import path from 'node:path'
+if (fs.existsSync('.env')) process.loadEnvFile('.env')
 process.env.CMS_SEED = '0'
 process.env.PAYLOAD_DB_PUSH = 'false'
 process.env.CMS_MAINTENANCE = '1'

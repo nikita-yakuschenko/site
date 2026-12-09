@@ -135,7 +135,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const readyHome = project.readyHome
 
   const tiers = readyHome ? null : configurations ?? []
-  const standardPrice = tiers?.find(tier => tier.id === 'standard')?.price ?? null
+  const standardPrice = tiers?.find(tier => tier.id === 'middle')?.price ?? null
 
 
   return (

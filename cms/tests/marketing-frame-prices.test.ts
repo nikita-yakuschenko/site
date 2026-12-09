@@ -19,12 +19,12 @@ test('November frame workbook reads three kits and cash specials, excluding add-
   sheet.getCell('G4').value = { formula: 'G3', result: 1972000 }
   const parsed = await parseMarketingWorkbook(filename, Buffer.from(await workbook.xlsx.writeBuffer()))
   assert.deepEqual(parsed.rows.map(row => [row.configuration, row.region, row.price]), [
-    ['start','nn',1264000],['standard','nn',1972000],['project','nn',2160000],
-    ['start','special',1264000],['standard','special',1972000],['project','special',2160000],
+    ['low','cashless-nn',1264000],['middle','cashless-nn',1972000],['high','cashless-nn',2160000],
+    ['low','cash-nn',1264000],['middle','cash-nn',1972000],['high','cash-nn',2160000],
   ])
   assert.equal(parsed.choices.length, 1)
-  assert.deepEqual(marketingFileKind(filename), { technology: 'frame', modular: false, house: 'nn', special: 'special' })
-  assert.equal(marketingFileKind(filename.replace('НН','МСК')).special, 'special-msk')
+  assert.deepEqual(marketingFileKind(filename), { technology: 'frame', modular: false, siteRegion: 'nn', cashless: 'cashless-nn', cash: 'cash-nn' })
+  assert.equal(marketingFileKind(filename.replace('НН','МСК')).cash, 'cash-msk')
 })
 test('matching separates frame copies from archived panel and modular namesakes', () => {
   const parsed = parseMarketingGrid(grid, filename)
@@ -42,6 +42,7 @@ test('matching separates frame copies from archived panel and modular namesakes'
 })
 test('filenames require one technology and region and preserve older file support', () => {
   assert.equal(marketingFileKind('Цены НН Каркасные.xlsx').technology,'frame')
+  assert.equal(marketingFileKind('4. Цены Маркетинг Декабрь МСК КД (Каркасные дома).xlsx').technology,'frame')
   assert.equal(marketingFileKind('Цены НН Панельно-каркасные.xlsx').technology,'panel')
   assert.equal(marketingFileKind('41. НН. МД. Маркетинг.Октябрь 2026.xlsx').technology,'modular')
   assert.throws(()=>marketingFileKind('Цены НН ПКД Ручная стройка.xlsx'))

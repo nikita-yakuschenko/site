@@ -54,7 +54,7 @@ export type ProjectTier = {
 
 export const PROJECT_TIERS: readonly ProjectTier[] = [
   {
-    id: "start",
+    id: "low",
     name: "Стартовая",
     nameAcc: "стартовую",
     lead: "Основа дома. Силовой каркас с утеплением из сухой строганой доски. Изготавливаем на своём производстве.",
@@ -107,7 +107,7 @@ export const PROJECT_TIERS: readonly ProjectTier[] = [
     ],
   },
   {
-    id: "standard",
+    id: "middle",
     name: "Стандартная",
     nameAcc: "стандартную",
     lead: "Завершённый образ дома. Силовой каркас, кровля, окна и входные двери, наружная отделка.",
@@ -161,7 +161,7 @@ export const PROJECT_TIERS: readonly ProjectTier[] = [
     ],
   },
   {
-    id: "project",
+    id: "high",
     name: "Проектная",
     nameAcc: "проектную",
     lead: "Архитектура дома выполнена согласно проекту: большие окна, терраса и внутренняя отделка стен.",
@@ -206,15 +206,23 @@ export const PROJECT_TIERS: readonly ProjectTier[] = [
   },
 ];
 
-export const TURNKEY_TIER: ProjectTier = {
-  id: 'turnkey', name: 'Под ключ', nameAcc: 'комплектацию под ключ', factor: 0, mortgage: true,
+const TURNKEY_TIER: ProjectTier = {
+  id: 'high', name: 'Под ключ', nameAcc: 'комплектацию под ключ', factor: 0, mortgage: true,
   lead: 'Чистовая отделка стен, потолков и пола, в ванной — керамогранит, подключены инженерные коммуникации и электрика. Вам остаётся только выбрать мебель.',
   includes: ['Силовой каркас', 'Кровля', 'Окна по проекту; входные двери', 'Наружная отделка', 'Чистовая отделка стен и потолков: имитация бруса из доски камерной сушки', 'Чистовой настил пола — ламинат', 'Отделка стен и пола ванной комнаты керамогранитом', 'Электрика, водоснабжение, канализация, вентиляция и отопление', 'Терраса', 'Доставка и сборка'],
   details: [],
 };
 
-export const tierDefinitions = [...PROJECT_TIERS, TURNKEY_TIER];
-export const tierDefinitionsForTechnology = (technology: CatalogTechnology) => technology === 'frame' ? FRAME_TIERS : tierDefinitions;
+// Modular public ladder reuses panel middle/high content under low/middle keys, then turnkey as high.
+export const MODULAR_TIERS: readonly ProjectTier[] = [
+  { ...PROJECT_TIERS[1]!, id: 'low', name: 'Стандартная', nameAcc: 'стандартную', mortgage: true },
+  { ...PROJECT_TIERS[2]!, id: 'middle', name: 'Проектная', nameAcc: 'проектную', mortgage: true },
+  TURNKEY_TIER,
+];
+
+export const tierDefinitions = PROJECT_TIERS;
+export const tierDefinitionsForTechnology = (technology: CatalogTechnology) =>
+  technology === 'frame' ? FRAME_TIERS : technology === 'modular' ? MODULAR_TIERS : PROJECT_TIERS;
 
 // Одна базовая цена комплектации: и на экране, и в ипотечном расчёте.
 export type PricedTier = ProjectTier & { price: number; regionalPrices?: Partial<Record<'nn' | 'msk', number>>; specialPrice?: number; regionalSpecialPrices?: Partial<Record<'nn' | 'msk', number>> };
@@ -229,10 +237,10 @@ export function tiersForRegion(tiers: readonly PricedTier[], region: 'nn' | 'msk
 /** Цена комплектации округляется до тысяч: до рубля её всё равно считает
  *  инженер после выезда, а «2 419 950 ₽» обещает несуществующую точность. */
 export function tiersForProject(project: CatalogProject): PricedTier[] | null {
-  if (project.technology === 'frame') return FRAME_TIERS.map(tier => ({ ...tier, price: tier.id === 'standard' ? project.priceAmount ?? 0 : 0, ...(tier.id === 'standard' && project.regionalPrices ? { regionalPrices: project.regionalPrices } : {}) }));
+  if (project.technology === 'frame') return FRAME_TIERS.map(tier => ({ ...tier, price: tier.id === 'middle' ? project.priceAmount ?? 0 : 0, ...(tier.id === 'middle' && project.regionalPrices ? { regionalPrices: project.regionalPrices } : {}) }));
   const base = project.priceAmount;
   if (!base) return null;
-  return configurationKeys(project.technology === 'modular').map(key => tierDefinitions.find(tier => tier.id === key)!).map((tier) => ({
+  return configurationKeys(project.technology === 'modular').map(key => tierDefinitionsForTechnology(project.technology).find(tier => tier.id === key)!).map((tier) => ({
     ...tier,
     price: Math.round((base * tier.factor) / 1000) * 1000,
   }));

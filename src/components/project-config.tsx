@@ -45,7 +45,7 @@ const configText = (text: string) => nbspText(nbspText(text.replace(/(?:согл
 
 function IncludesTitle({ text }: { text: string }) {
   const formatted = configText(text);
-  const match = /(стартовой|стандартной|проектной|расширенной)/i.exec(formatted);
+  const match = /(стартовой|стандартной|проектной|расширенной|тёплому контуру|теплому контуру)/i.exec(formatted);
   if (!match) return formatted;
   return <>{formatted.slice(0, match.index)}<span className="project-config__tier-base">{match[0]}</span>{formatted.slice(match.index + match[0].length)}</>;
 }
@@ -111,14 +111,14 @@ export function ProjectConfig({ project, configurations, previewTier, onPreviewT
     ...item,
     lead: project.technology === 'panel' && /внутренн|гипсокартон/i.test(item.lead) ? 'Окна согласно архитектурному проекту.' : item.lead,
     includes: item.includes.filter(line =>
-      !(item.id === 'project' && /двер/i.test(line)) &&
+      !(item.id === 'high' && /двер/i.test(line)) &&
       !(project.technology === 'panel' && /внутренн|гипсокартон|отделк[а-яё]*\s+(?:стен|потол|сануз)|чистов/i.test(line)),
     ),
   }));
 
   if (!tiers?.length) return null;
-  const hasStartingTier = tiers.some(item => item.id === 'start');
-  const tier = tiers.find((item) => item.id === tierId) ?? tiers.find(item => item.id === 'standard') ?? tiers[0]!;
+  const hasStartingTier = tiers.some(item => item.id === 'low' && /стартов/i.test(item.name));
+  const tier = tiers.find((item) => item.id === tierId) ?? tiers.find(item => item.id === 'middle') ?? tiers[0]!;
 
   /* Та же модель, что в калькуляторе и hero: семейная 3,9% на 30 лет. */
   const monthly =
@@ -157,15 +157,15 @@ export function ProjectConfig({ project, configurations, previewTier, onPreviewT
                     {displayedTierPrice(item) > 0 ? configText(formatRub(displayedTierPrice(item))) : 'Цена уточняется'}
                   </span>
                   <span className="project-config__tier-includes-title">
-                    {item.includesTitle ? <IncludesTitle text={item.includesTitle} /> : item.id === 'project' ? <><span className="project-config__tier-base">Стандартная</span> комплектация дополняется:</>
-                      : item.id === 'turnkey' ? <><span className="project-config__tier-base">Проектная</span> комплектация дополняется:</>
-                      : item.id === 'standard' && hasStartingTier ? <><span className="project-config__tier-base">Стартовая</span> комплектация дополняется:</>
-                      : item.id === 'standard' ? configText('Всё необходимое для начала:') : configText('Надёжная основа для вашего дома:')}
+                    {item.includesTitle ? <IncludesTitle text={item.includesTitle} /> : item.id === 'high' && hasStartingTier ? <><span className="project-config__tier-base">Стандартная</span> комплектация дополняется:</>
+                      : item.id === 'high' ? <><span className="project-config__tier-base">Проектная</span> комплектация дополняется:</>
+                      : item.id === 'middle' && hasStartingTier ? <><span className="project-config__tier-base">Стартовая</span> комплектация дополняется:</>
+                      : item.id === 'middle' ? configText('Всё необходимое для начала:') : configText('Надёжная основа для вашего дома:')}
                   </span>
                   <span className="project-config__tier-list">
                     {item.includes.map((line) => (
                       <span key={line} className="project-config__tier-included">
-                        {item.id === 'project' || item.id === 'turnkey' || item.id === 'standard' && hasStartingTier
+                        {item.id === 'high' || item.id === 'middle' && hasStartingTier
                           ? <IconPlus size={14} stroke={2.4} aria-hidden="true" />
                           : <IconCheck size={14} stroke={2.4} aria-hidden="true" />}
                         <span>{configText(line)}</span>

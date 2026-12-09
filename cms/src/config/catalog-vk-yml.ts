@@ -63,16 +63,16 @@ export function vkOfferPictures(project: Project, mediaOrigin: string) {
   return [...ordered.filter(href => href !== plan), plan]
 }
 
-export function catalogVkYml(projects: Project[], prices: ProjectPrice[], now = new Date(), mediaOrigin = defaultOrigin, priceKind: PriceKind = 'nn') {
-  const origin = priceKind === 'msk' ? `https://${MOSCOW_SITE_HOST}` : defaultOrigin
-  if (priceKind !== 'nn' && priceKind !== 'msk') throw new Error('Фид ВКонтакте только для НН и МСК')
+export function catalogVkYml(projects: Project[], prices: ProjectPrice[], now = new Date(), mediaOrigin = defaultOrigin, priceKind: PriceKind = 'cashless-nn') {
+  const origin = priceKind === 'cashless-msk' ? `https://${MOSCOW_SITE_HOST}` : defaultOrigin
+  if (priceKind !== 'cashless-nn' && priceKind !== 'cashless-msk') throw new Error('Фид ВКонтакте только для безнала НН и МСК')
   const priceMap = new Map(prices.filter(row => row.configuration === summaryConfiguration(priceKind) && row.region === priceKind).map(row => [typeof row.project === 'number' ? row.project : row.project.id, row.price]))
   const ids = new Set<string>()
   let skipped = 0
   const offers = projects.flatMap(project => {
     if (project._status !== 'published') return []
-    // Цена как для ипотеки: стандартная комплектация выбранного региона.
-    const price = priceKind === 'nn' ? catalogPrice(project, priceMap.get(project.id)) : project.recordType === 'ready-home' ? null : priceMap.get(project.id)
+    // Цена как для ипотеки: средняя комплектация безнала выбранного региона.
+    const price = priceKind === 'cashless-nn' ? catalogPrice(project, priceMap.get(project.id)) : project.recordType === 'ready-home' ? null : priceMap.get(project.id)
     const category = project.technologyBadge === 'Модульный' ? 1 : project.technologyBadge === 'Панельно-каркасный' ? 2 : project.technologyBadge === 'Каркасный' ? 3 : null
     const pictures = vkOfferPictures(project, mediaOrigin)
     if (!project.name?.trim() || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.slug) || !category || !price || !Number.isFinite(price) || price <= 0 || !pictures.length) {

@@ -29,7 +29,7 @@ export function parsePriceRows(value: unknown): PriceInput[] {
     const key = `${priceIdentity({ projectSlug, projectId })}:${row.configuration}:${row.region}`
     if (seen.has(key)) throw new Error(`Строка ${index + 1}: повтор цены ${key}`)
     seen.add(key)
-    if (row.dealerOptions !== undefined && (row.region !== 'dealer' || row.configuration !== 'start')) throw new Error('Опции доступны только для дилерской цены «Старт»')
+    if (row.dealerOptions !== undefined && (row.region !== 'cashless-dealer' || row.configuration !== 'kit')) throw new Error('Опции доступны только для дилерской цены «Старт»')
     return { projectSlug, ...(projectId ? { projectId } : {}), ...(label ? { label } : {}), configuration: row.configuration, region: row.region, price: row.price, ...(row.dealerOptions !== undefined ? { dealerOptions: parseDealerOptions(row.dealerOptions) } : {}) }
   })
 }

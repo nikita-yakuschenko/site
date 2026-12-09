@@ -17,15 +17,15 @@ test('displayed configuration price is the same base price used for mortgage', (
   const msk = tiersForRegion(tiers, 'msk')[1]!
   assert.equal(msk.price, 6000000)
   assert.equal(displayedTierPrice(msk), 6000000)
-  assert.equal(tiers[2]!.id, 'project')
-  assert.equal(tiers[2]!.name, 'Расширенная')
+  assert.equal(tiers[2]!.id, 'high')
+  assert.equal(tiers[2]!.name, 'Жилой дом')
   assert.equal(configurationTiers(normalizeConfigurations([], 'Модульный'), 'Модульный')![1]!.name, 'Проектная')
 })
 
 test('configuration API publishes customer special prices separately and excludes both dealer prices', async () => {
   const previous = process.env.CMS_SITE_API_KEY
   process.env.CMS_SITE_API_KEY = 'special-prices-test-key-000000000000'
-  const prices = [['nn', 5000000], ['msk', 6000000], ['special', 4000000], ['special-msk', 4800000], ['dealer', 111111], ['special-dealer', 222222]].map(([region, price]) => ({ configuration: 'standard', region, price }))
+  const prices = [['cashless-nn', 5000000], ['cashless-msk', 6000000], ['cash-nn', 4000000], ['cash-msk', 4800000], ['cashless-dealer', 111111], ['cash-dealer', 222222]].map(([region, price]) => ({ configuration: 'middle', region, price }))
   try {
     const response = await projectConfigurationsEndpoint.handler({
       url: 'https://cms.example/api/projects/configurations?slug=house',
@@ -34,7 +34,7 @@ test('configuration API publishes customer special prices separately and exclude
     } as unknown as PayloadRequest)
     assert.equal(response.status, 200)
     const body = await response.json()
-    const standard = body.configurations.find((row: { key: string }) => row.key === 'standard')
+    const standard = body.configurations.find((row: { key: string }) => row.key === 'middle')
     assert.deepEqual(standard.regionalPrices, { nn: 5000000, msk: 6000000 })
     assert.deepEqual(standard.specialPrices, { nn: 4000000, msk: 4800000 })
     assert.doesNotMatch(JSON.stringify(body), /dealer|111111|222222/)

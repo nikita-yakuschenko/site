@@ -12,7 +12,7 @@ import type { CatalogProject } from '../../../lib/catalog/types'
 const project: CatalogProject = { id: 'configuration-preview', slug: 'configuration-preview', name: 'Проект дома', area: '', areaValue: 0, floors: '', floorsValue: 1, bedrooms: '', bathrooms: '', priceLabel: 'Цена уточняется', priceAmount: null, imageUrl: '', technologyBadge: 'Панельно-каркасный', technology: 'panel', series: 'panel', href: '#', description: '', about: [], exteriors: [], interiors: [], floorPlans: [], options: [] }
 export default function ConfigurationPreviewPage() {
   const [draft, setDraft] = useState<{ templates: ConfigurationTemplatesData; variant: 'panel' | 'modular' | 'frame' } | null>(null)
-  const [tier, setTier] = useState('standard')
+  const [tier, setTier] = useState('middle')
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.source !== window.parent || !['http://localhost:3001', 'http://127.0.0.1:3001', 'https://cms.avgst.ru'].includes(event.origin) || event.data?.type !== 'avgst:preview-configurations') return

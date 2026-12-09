@@ -277,7 +277,7 @@ function sections(
   }));
 }
 
-// Independent PANEL matrix: start / standard / project. Never derived from the modular values.
+// Independent PANEL matrix: low / middle / high. Never derived from the modular values.
 const panelValues: Values = {
   wall: [
     included("Утеплённый каркас", "Доска 45×140 мм, сухая, строганная", "structural"),
@@ -349,7 +349,7 @@ const panelValues: Values = {
   assembly: [included(), included(), included()],
 };
 
-// Independent MODULAR matrix: standard / project / turnkey.
+// Independent MODULAR matrix: low / middle / high.
 const modularValues: Values = {
   wall: [
     included("Утеплённый каркас", "Доска 45×140 мм, сухая, строганная", "structural"),
@@ -469,8 +469,8 @@ const modularValues: Values = {
   ],
   assembly: [included(), included(), included()],
 };
-const panelIds = ["start", "standard", "project"] as const;
-const modularIds = ["standard", "project", "turnkey"] as const;
+const panelIds = ["low", "middle", "high"] as const;
+const modularIds = ["low", "middle", "high"] as const;
 export const panelMatrix: TechnicalMatrix = {
   buildingTechnology: "panel",
   label: "Панельно-каркасный дом",

@@ -7,8 +7,8 @@ import { collectionHref } from '../../../src/lib/catalog/collection'
 const defaultOrigin = `https://${PRIMARY_SITE_HOST}`
 const xml = (value: unknown) => String(value).replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!)
 
-export function catalogYml(projects: Project[], prices: ProjectPrice[], now = new Date(), mediaOrigin = defaultOrigin, priceKind: PriceKind = 'nn') {
-  const origin = priceKind === 'msk' || priceKind === 'special-msk' ? `https://${MOSCOW_SITE_HOST}` : defaultOrigin
+export function catalogYml(projects: Project[], prices: ProjectPrice[], now = new Date(), mediaOrigin = defaultOrigin, priceKind: PriceKind = 'cashless-nn') {
+  const origin = priceKind.endsWith('-msk') ? `https://${MOSCOW_SITE_HOST}` : defaultOrigin
   const priceMap = new Map(prices.filter(row => row.configuration === summaryConfiguration(priceKind) && row.region === priceKind).map(row => [typeof row.project === 'number' ? row.project : row.project.id, row.price]))
   const ids = new Set<string>()
   const collections = [
@@ -21,8 +21,8 @@ export function catalogYml(projects: Project[], prices: ProjectPrice[], now = ne
   let skipped = 0
   const offers = projects.flatMap(project => {
     if (project._status !== 'published') return []
-    // Only the NN feed has a legacy project price and ready-home sale price.
-    const price = priceKind === 'nn' ? catalogPrice(project, priceMap.get(project.id)) : project.recordType === 'ready-home' ? null : priceMap.get(project.id)
+    // Only the NN cashless feed has a legacy project price and ready-home sale price.
+    const price = priceKind === 'cashless-nn' ? catalogPrice(project, priceMap.get(project.id)) : project.recordType === 'ready-home' ? null : priceMap.get(project.id)
     const category = project.technologyBadge === 'Модульный' ? 1 : project.technologyBadge === 'Панельно-каркасный' ? 2 : project.technologyBadge === 'Каркасный' ? 3 : null
     const image = typeof project.desktopImage === 'object' && project.desktopImage ? project.desktopImage.url : project.imageUrl
     let picture: URL | undefined

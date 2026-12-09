@@ -1,20 +1,35 @@
-// На сайт уходят только публичные типы. Спеццены и дилер остаются в панели.
+// Ключ прайса = способ оплаты + география. На сайт уходят только безнал НН/МСК.
 // Порядок значений совпадает с enum в базе. Экран проекта показывает другой порядок.
 export const priceKinds = [
-  { value: 'msk', label: 'Москва', public: true },
-  { value: 'nn', label: 'Нижний Новгород', public: true },
-  { value: 'special', label: 'Спеццена НН', public: false },
-  { value: 'special-msk', label: 'Спеццена МСК', public: false },
-  { value: 'dealer', label: 'Дилер', public: false },
-  { value: 'special-dealer', label: 'Спеццена дилер', public: false },
+  { value: 'cashless-msk', label: 'Безнал МСК', public: true },
+  { value: 'cashless-nn', label: 'Безнал НН', public: true },
+  { value: 'cash-nn', label: 'Нал НН', public: false },
+  { value: 'cash-msk', label: 'Нал МСК', public: false },
+  { value: 'cashless-dealer', label: 'Безнал дилер', public: false },
+  { value: 'cash-dealer', label: 'Нал дилер', public: false },
 ] as const
 
 export type PriceKind = (typeof priceKinds)[number]['value']
-const priceKindFormOrder = ['nn', 'special', 'msk', 'special-msk', 'dealer', 'special-dealer'] as const satisfies readonly PriceKind[]
+export type SitePriceRegion = 'nn' | 'msk'
+
+const priceKindFormOrder = ['cashless-nn', 'cash-nn', 'cashless-msk', 'cash-msk', 'cashless-dealer', 'cash-dealer'] as const satisfies readonly PriceKind[]
 export const priceKindsInForm = priceKindFormOrder.map(value => priceKinds.find(kind => kind.value === value)!)
 
 export const isPriceKind = (value: unknown): value is PriceKind => priceKinds.some(kind => kind.value === value)
 export const isPublicPriceKind = (value: unknown) => priceKinds.some(kind => kind.value === value && kind.public)
 
-// В сводной таблице городские цены — стандартная комплектация. У дилера в файле одна колонка «Старт».
-export const summaryConfiguration = (kind: PriceKind) => kind === 'dealer' || kind === 'special-dealer' ? 'start' : 'standard'
+export const cashlessKind = (region: SitePriceRegion): PriceKind => region === 'msk' ? 'cashless-msk' : 'cashless-nn'
+export const cashKind = (region: SitePriceRegion): PriceKind => region === 'msk' ? 'cash-msk' : 'cash-nn'
+
+export function siteRegionOf(kind: PriceKind): SitePriceRegion | 'dealer' {
+  if (kind.endsWith('-msk')) return 'msk'
+  if (kind.endsWith('-dealer')) return 'dealer'
+  return 'nn'
+}
+
+export const isCashlessKind = (kind: PriceKind) => kind.startsWith('cashless-')
+export const isCashKind = (kind: PriceKind) => kind.startsWith('cash-')
+export const isDealerKind = (kind: PriceKind) => kind.endsWith('-dealer')
+
+// В сводной таблице городские цены — средняя комплектация. У дилера в файле одна колонка «Старт».
+export const summaryConfiguration = (kind: PriceKind) => isDealerKind(kind) ? 'kit' : 'middle'

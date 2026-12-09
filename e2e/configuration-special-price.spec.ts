@@ -42,11 +42,11 @@ for (const width of [1440, 390]) test(`frame rename and separate gift items at $
   await page.goto('/cms-preview/configurations')
   await page.waitForFunction(() => (window as unknown as { configurationReady?: boolean }).configurationReady)
   const templates = defaultConfigurationTemplates()
-  templates.frame.project!.gifts = [{ text: 'Клееные элементы дома' }, { text: 'Утепление перекрытий, пола и крыши 200 мм' }, { text: 'Покраска дома финскими морозостойкими красками' }]
+  templates.frame.high!.gifts = [{ text: 'Клееные элементы дома' }, { text: 'Утепление перекрытий, пола и крыши 200 мм' }, { text: 'Покраска дома финскими морозостойкими красками' }]
   await page.evaluate(templates => window.dispatchEvent(new MessageEvent('message', { origin: 'http://localhost:3001', source: window, data: { type: 'avgst:preview-configurations', variant: 'frame', templates } })), templates)
   const card = page.locator('.project-config__tier').nth(2)
   await expect(page.locator('.project-config__tiers')).toHaveCSS('display', 'grid')
-  await expect(card.locator('.project-config__tier-name')).toHaveText('Расширенная')
+  await expect(card.locator('.project-config__tier-name')).toHaveText('Жилой дом')
   await expect(card.locator('[role="listitem"]')).toHaveCount(3)
   await expect(card.locator('[role="listitem"]').nth(1)).toHaveText('Утепление перекрытий, пола и крыши 200 мм')
   await page.locator('section[data-cms-block="ProjectConfig"]').screenshot({ path: `output/configuration-gifts-${width}.png` })

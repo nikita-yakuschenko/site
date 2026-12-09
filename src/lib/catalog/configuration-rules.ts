@@ -1,13 +1,41 @@
-export const configurationNames = { start: 'Стартовая', standard: 'Стандартная', project: 'Проектная', turnkey: 'Под ключ' } as const
-export type ConfigurationKey = keyof typeof configurationNames
-export function configurationName(key: ConfigurationKey, technology: unknown) {
-  return key === 'project' && (technology === 'frame' || typeof technology === 'string' && /^каркасн/i.test(technology)) ? 'Расширенная' : configurationNames[key]
+export const configurationKeysList = ['kit', 'low', 'middle', 'high'] as const
+export type ConfigurationKey = (typeof configurationKeysList)[number]
+export const publicConfigurationKeys = ['low', 'middle', 'high'] as const
+export type PublicConfigurationKey = (typeof publicConfigurationKeys)[number]
+
+// Fallback labels when technology is unknown. Real UI uses configurationName().
+export const configurationNames: Record<ConfigurationKey, string> = {
+  kit: 'Старт',
+  low: 'Младшая',
+  middle: 'Средняя',
+  high: 'Старшая',
 }
-export const configurationKeys = (modular: boolean): ConfigurationKey[] => modular ? ['standard', 'project', 'turnkey'] : ['start', 'standard', 'project']
-// Стартовая у модульного дома хранится в прайсе и не входит в публичные комплектации.
-export const priceConfigurationKeys = (modular: boolean): ConfigurationKey[] => modular ? ['start', 'standard', 'project', 'turnkey'] : configurationKeys(false)
-export const isModularTechnology = (badge: unknown) => typeof badge === 'string' && /модул/i.test(badge)
-export const mortgageAllowed = (key: string) => key !== 'start'
+
+const panelNames: Record<PublicConfigurationKey, string> = { low: 'Стартовая', middle: 'Стандартная', high: 'Проектная' }
+const frameNames: Record<PublicConfigurationKey, string> = { low: 'Стартовая', middle: 'Теплый контур', high: 'Жилой дом' }
+const modularNames: Record<PublicConfigurationKey, string> = { low: 'Стандартная', middle: 'Проектная', high: 'Под ключ' }
+
+export const isModularTechnology = (badge: unknown) =>
+  badge === 'modular' || (typeof badge === 'string' && /модул/i.test(badge))
+
+export const isFrameTechnology = (badge: unknown) =>
+  badge === 'frame' || (typeof badge === 'string' && /^каркасн/i.test(badge))
+
+export function configurationName(key: ConfigurationKey, technology: unknown) {
+  if (key === 'kit') return configurationNames.kit
+  if (isFrameTechnology(technology)) return frameNames[key]
+  if (isModularTechnology(technology)) return modularNames[key]
+  return panelNames[key]
+}
+
+// Public ladder is the same three steps for every technology.
+export const configurationKeys = (_modular = false): PublicConfigurationKey[] => [...publicConfigurationKeys]
+
+// kit is priced for dealers and the hidden modular starter.
+export const priceConfigurationKeys = (_modular = false): ConfigurationKey[] => [...configurationKeysList]
+
+// Starter kit and the panel/frame low tier stay outside mortgage.
+export const mortgageAllowed = (key: ConfigurationKey, modular = false) => key !== 'kit' && !(key === 'low' && !modular)
 
 export function validConfigurationKeys(rows: unknown, modular: boolean): boolean {
   if (!Array.isArray(rows)) return false

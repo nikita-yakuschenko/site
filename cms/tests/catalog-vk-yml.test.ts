@@ -27,7 +27,7 @@ const p = (overrides: Partial<Project> = {}) => ({
   ...overrides,
 } as Project)
 
-const price = { project: 1, configuration: 'standard', region: 'nn', price: 2864000 } as ProjectPrice
+const price = { project: 1, configuration: 'middle', region: 'cashless-nn', price: 2864000 } as ProjectPrice
 
 test('vk pictures: main, up to three facades, up to three interiors, plan last', () => {
   assert.deepEqual(vkOfferPictures(p(), 'https://cms.avgst.ru'), [
@@ -43,7 +43,7 @@ test('vk pictures: main, up to three facades, up to three interiors, plan last',
 })
 
 test('vk yml keeps mortgage standard price, at most two params and no html leftovers', () => {
-  const result = catalogVkYml([p({ searchDescription: 'Дом <b>тёплый</b> & уютный' })], [price], new Date('2026-11-16T10:00:00Z'), 'https://cms.avgst.ru', 'nn')
+  const result = catalogVkYml([p({ searchDescription: 'Дом <b>тёплый</b> & уютный' })], [price], new Date('2026-11-16T10:00:00Z'), 'https://cms.avgst.ru', 'cashless-nn')
   assert.equal(result.count, 1)
   assert.match(result.xml, /<price>2864000<\/price>/)
   assert.match(result.xml, /Дом тёплый &amp; уютный/)
@@ -59,11 +59,11 @@ test('vk feed url and endpoint only for nn/msk', async () => {
   process.env.CMS_YML_FEED_TOKEN = 'feed-token-for-tests-32chars-min!!'
   process.env.CMS_PUBLIC_URL = 'https://cms.avgst.ru'
   try {
-    assert.ok(ymlFeedUrl('nn', 'vk')?.includes('channel=vk'))
-    assert.equal(ymlFeedUrl('dealer', 'vk'), null)
+    assert.ok(ymlFeedUrl('cashless-nn', 'vk')?.includes('channel=vk'))
+    assert.equal(ymlFeedUrl('cashless-dealer', 'vk'), null)
     const calls: Record<string, unknown>[] = []
     const req = {
-      url: 'http://cms.test/api/projects/yml?kind=nn&channel=vk&token=feed-token-for-tests-32chars-min!!',
+      url: 'http://cms.test/api/projects/yml?kind=cashless-nn&channel=vk&token=feed-token-for-tests-32chars-min!!',
       payload: {
         find: async (args: Record<string, unknown>) => {
           calls.push(args)
@@ -81,7 +81,7 @@ test('vk feed url and endpoint only for nn/msk', async () => {
     assert.ok(calls.some(call => call.collection === 'projects' && call.depth === 2))
     const denied = await projectYmlFeedEndpoint.handler({
       ...req,
-      url: 'http://cms.test/api/projects/yml?kind=dealer&channel=vk&token=feed-token-for-tests-32chars-min!!',
+      url: 'http://cms.test/api/projects/yml?kind=cashless-dealer&channel=vk&token=feed-token-for-tests-32chars-min!!',
     } as unknown as PayloadRequest)
     assert.equal(denied.status, 400)
   } finally {
@@ -93,7 +93,7 @@ test('vk feed url and endpoint only for nn/msk', async () => {
 })
 
 test('VK Moscow feed uses Moscow links and keeps CMS media', () => {
-  const result = catalogVkYml([p()], [{ ...price, region: 'msk' }], new Date(), 'https://cms.avgst.ru', 'msk')
+  const result = catalogVkYml([p()], [{ ...price, region: 'cashless-msk' }], new Date(), 'https://cms.avgst.ru', 'cashless-msk')
   assert.equal(result.count, 1)
   assert.ok(result.xml.includes('<url>https://msk.avgst.ru</url>'))
   assert.ok(result.xml.includes('<url>https://msk.avgst.ru/catalog/barnhouse-76</url>'))

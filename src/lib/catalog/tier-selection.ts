@@ -1,6 +1,6 @@
 /** Выбор комплектации общий для карточки проекта и ипотечного расчёта. */
 const TIER_KEY = "avgst:project-tier";
-export const DEFAULT_TIER = "standard";
+export const DEFAULT_TIER = "middle";
 
 const listeners = new Set<() => void>();
 let fallback: string | null = null;

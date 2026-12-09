@@ -22,7 +22,7 @@ export function passportPricing(tiers: readonly PricedTier[], technology: Catalo
     const displayedPrice = tier.price
     /* Hero и CTA считают семейную 3,9% от той же базовой цены комплектации. */
     const program = getMortgageProgram('family39')
-    const mortgage = mortgageAllowed(key) && tier.mortgage !== false ? calculateMortgage({
+    const mortgage = mortgageAllowed(key, technology === 'modular') && tier.mortgage !== false ? calculateMortgage({
       programId: program.id, region, propertyPrice: tier.price,
       downPayment: tier.price * program.minDownPaymentPercent, termYears: program.maxTermYears,
     }) : null
@@ -31,7 +31,7 @@ export function passportPricing(tiers: readonly PricedTier[], technology: Catalo
     return { mortgagePaymentLabel: payment === null ? null : `${formatRub(payment)}/мес.`, key, name: tier.name, priceLabel: formatRub(displayedPrice),
       special: false, regularPrice: tier.price, specialPrice: null, displayedPrice }
   }) as PassportPricing['tiers']
-  const standardMortgageBasePrice = normalized.find(tier => tier.key === 'standard')!.regularPrice
+  const standardMortgageBasePrice = normalized.find(tier => tier.key === 'middle')!.regularPrice
   const program = getMortgageProgram('family39')
   const result = calculateMortgage({ programId: program.id, region, propertyPrice: standardMortgageBasePrice,
     downPayment: standardMortgageBasePrice * program.minDownPaymentPercent, termYears: program.maxTermYears })

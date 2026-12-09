@@ -35,3 +35,10 @@ test('прочие формы называются заголовком форм
   assert.equal(title('promo-form', {}, {}, 'Запись на просмотр'), 'Новая заявка с сайта: Запись на просмотр')
   assert.ok(!title('project-configuration', { project: 'А', tier: 'Б' }).includes('—'))
 })
+
+test('сегмент сайта ставит [NN] или [MSK] в начало названия', () => {
+  assert.equal(title('contacts-question', { region: 'nn' }), '[NN] Новая заявка с сайта: Задать вопрос')
+  assert.equal(title('contacts-question', { region: 'msk' }), '[MSK] Новая заявка с сайта: Задать вопрос')
+  assert.equal(title('mortgage-calculator', { region: 'msk', program: 'family' }), '[MSK] Консультация по ипотеке - Семейная ипотека')
+  assert.equal(title('project-passport', { region: 'nn', projectName: 'Сканди 106' }), '[NN] Посетитель направил запрос на получение паспорта проекта Сканди 106')
+})

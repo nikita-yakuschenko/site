@@ -11,7 +11,7 @@ import type { CatalogProject } from '../../src/lib/catalog/types'
 test('catalog API keeps base regional prices for display and never exposes dealers', async () => {
   const previous = process.env.CMS_SITE_API_KEY
   process.env.CMS_SITE_API_KEY = 'catalog-special-test-00000000000000'
-  const prices = [['nn', 5000000], ['msk', 6000000], ['special', 4000000], ['special-msk', 4800000], ['dealer', 111111], ['special-dealer', 222222]].map(([region, price]) => ({ project: 1, configuration: 'standard', region, price }))
+  const prices = [['cashless-nn', 5000000], ['cashless-msk', 6000000], ['cash-nn', 4000000], ['cash-msk', 4800000], ['cashless-dealer', 111111], ['cash-dealer', 222222]].map(([region, price]) => ({ project: 1, configuration: 'middle', region, price }))
   try {
     const response = await projectCatalogEndpoint.handler({ url: 'https://cms.example/api/projects/catalog', headers: new Headers({ authorization: `Bearer ${process.env.CMS_SITE_API_KEY}` }), payload: { find: async ({ collection }: { collection: string }) => ({ docs: collection === 'projects' ? [{ id: 1, slug: 'house', name: 'House', recordType: 'project', technologyBadge: 'Каркасный', areaValue: 100, floorsValue: 1, bedrooms: 2, bathrooms: 1 }] : prices }) } } as unknown as PayloadRequest)
     assert.equal(response.status, 200)

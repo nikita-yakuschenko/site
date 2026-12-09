@@ -11,7 +11,7 @@ import { IconComponents, IconForms, IconPencil, IconSearch, IconX } from '@table
 import { mediaDocumentId } from './media-id'
 import { ProjectImageUpload } from './ProjectImageUpload'
 import { projectBlockParts } from '../../config/project-block-parts'
-import { configurationKeys, configurationNames } from '../../../../src/lib/catalog/configuration-rules'
+import { configurationKeys, configurationName } from '../../../../src/lib/catalog/configuration-rules'
 
 // The card header already names the part. Inside, the person edits the words the site shows.
 const partFields: Record<string, { name: 'text' | 'textMore' | 'href'; label: string; rows?: number; bare?: boolean }[]> = {
@@ -509,7 +509,7 @@ export function PageBlockComposition({ path }: UIFieldClientProps) {
         const project = response.ok ? (await response.json()).docs?.[0] : null
         if (project) editURL = `/collections/projects/${project.id}#block-${projectBlock.section}`
       }
-      const configurationParts = data.key === 'ProjectConfig' ? [false, true].flatMap(modular => configurationKeys(modular).map(key => ({ key: `ProjectConfig.${modular ? 'modular' : 'panel'}.${key}`, title: `${modular ? 'Модульные' : 'Панельно-каркасные'}: ${configurationNames[key]}` }))) : null
+      const configurationParts = data.key === 'ProjectConfig' ? [false, true].flatMap(modular => configurationKeys(modular).map(key => ({ key: `ProjectConfig.${modular ? 'modular' : 'panel'}.${key}`, title: `${modular ? 'Модульные' : 'Панельно-каркасные'}: ${configurationName(key, modular ? 'modular' : 'panel')}` }))) : null
       if (!controller.signal.aborted) setRecord({ recordKey, structureOnly: data.defaults?.structureOnly === true, editURL, programme, parts: projectBlock?.parts || configurationParts || data.parts || [] })
     }).catch(() => {})
     return () => controller.abort()

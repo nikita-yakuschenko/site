@@ -1,11 +1,11 @@
-import { configurationKeys, isModularTechnology, type ConfigurationKey } from './configuration-rules'
+import { configurationKeys, isModularTechnology, type PublicConfigurationKey } from './configuration-rules'
 import { technologyFromBadge, type CatalogTechnology } from './types'
 import { tierDefinitionsForTechnology, type TierDetail } from './tiers'
 
 type TextRow = { text: string }
 export type TemplateContent = { includesTitle?: string | null; lead?: string | null; includes?: TextRow[] | null; gifts?: TextRow[] | null; details?: { title: string; lead?: string | null; items?: TextRow[] | null; groups?: { title: string; items?: TextRow[] | null }[] | null }[] | null }
-export type ConfigurationTemplatesData = Partial<Record<CatalogTechnology, Partial<Record<ConfigurationKey, TemplateContent>> | null>>
-export type SharedConfigurationContent = { key: ConfigurationKey; includesTitle?: string; lead: string; includes: string[]; gifts: string[]; details: TierDetail[] }
+export type ConfigurationTemplatesData = Partial<Record<CatalogTechnology, Partial<Record<PublicConfigurationKey, TemplateContent>> | null>>
+export type SharedConfigurationContent = { key: PublicConfigurationKey; includesTitle?: string; lead: string; includes: string[]; gifts: string[]; details: TierDetail[] }
 export function defaultConfigurationTemplates() {
   const variant = (technology: CatalogTechnology) => Object.fromEntries(configurationKeys(technology === 'modular').map(key => {
     const tier = tierDefinitionsForTechnology(technology).find(tier => tier.id === key)!

@@ -44,7 +44,7 @@ test('CMS сохраняет отдельную каркасную технол�
     assert.equal(countCollectionProjects(items, 'frame'), 1)
     assert.equal(countCollectionProjects(items, 'panel'), 1)
     assert.equal(isProjectHeroData({ ...items[0], bedrooms: 2, bathrooms: 1, mobileImageUrl: null }), true)
-    assert.deepEqual(normalizeConfigurations([], 'Каркасный').map(row => row.key), ['start', 'standard', 'project'])
+    assert.deepEqual(normalizeConfigurations([], 'Каркасный').map(row => row.key), ['low', 'middle', 'high'])
 
     const feed = catalogYml(records, [])
     assert.equal(feed.count, 3)

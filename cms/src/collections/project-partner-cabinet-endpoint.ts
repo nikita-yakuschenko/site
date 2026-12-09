@@ -37,7 +37,7 @@ export const projectPartnerCabinetEndpoint: Endpoint = {
       ? `${String(lengthM).replace('.', ',')}×${String(widthM).replace('.', ',')} м`
       : null
     const prices = await req.payload.find({ collection: 'project-prices', limit: 1, depth: 0, req, overrideAccess: true,
-      where: { and: [{ project: { equals: record.id } }, { region: { equals: 'dealer' } }, { configuration: { equals: 'start' } }] } })
+      where: { and: [{ project: { equals: record.id } }, { region: { equals: 'cashless-dealer' } }, { configuration: { equals: 'kit' } }] } })
     const dealer = prices.docs[0]
     const dealerPrice = dealer?.price
     const document = (kind: string, title: string, url: unknown, note: unknown) => ({ kind, title, url: text(url), note: text(note) })

@@ -55,7 +55,7 @@ async function run(payload: Payload) {
     const rows = page.kind === 'redirect' ? [] : ['technicalHeader', 'mainHeader'].flatMap(key => componentRow(refs, key))
     const content = page.route === '/'
       ? siteIndex.homeBlocks.filter(block => block.blockType !== 'advantagesBar').flatMap(block => componentRow(refs, block.blockType, block))
-      : page.components.flatMap(key => componentRow(refs, key, key === 'MortgageCalculator' && page.route === '/catalog/[slug]' ? { showMatches: false, initialProgramId: 'family39', recordType: 'project', priceSource: 'configurations.standard.price', mortgageEligibilitySource: 'configurations.mortgage' } : undefined))
+      : page.components.flatMap(key => componentRow(refs, key, key === 'MortgageCalculator' && page.route === '/catalog/[slug]' ? { showMatches: false, initialProgramId: 'family39', recordType: 'project', priceSource: 'configurations.middle.price', mortgageEligibilitySource: 'configurations.mortgage' } : undefined))
     const footer = page.kind === 'redirect' ? [] : componentRow(refs, 'footer')
     await payload.create({
       collection: 'pages',
@@ -261,9 +261,9 @@ async function createSample(payload: Payload, sample: { source: CatalogProject; 
   const file = (publicPath?: string | null) => publicPath ? uploaded.get(publicPath) : undefined
   const badge = source.technology === 'modular' ? 'Модульный' : 'Панельно-каркасный'
   const base = source.priceAmount || 5_000_000
-  const tierPrice = (key: string) => Math.round(base * ({ start: 0.82, standard: 1, project: 1.18, turnkey: 1.35 }[key] ?? 1) / 1000) * 1000
+  const tierPrice = (key: string) => Math.round(base * ({ kit: 0.78, low: 0.82, middle: 1, high: 1.18 }[key] ?? 1) / 1000) * 1000
   const configurations = normalizeConfigurations(
-    ['start', 'standard', 'project', 'turnkey'].map(key => ({ key, price: tierPrice(key) })),
+    ['low', 'middle', 'high'].map(key => ({ key, price: tierPrice(key) })),
     badge,
   )
   const plans = source.plans?.length
@@ -294,7 +294,7 @@ async function createSample(payload: Payload, sample: { source: CatalogProject; 
       floorsValue: source.floorsValue,
       bedrooms: Number(source.bedrooms),
       bathrooms: Number(source.bathrooms),
-      priceAmount: tierPrice('standard'),
+      priceAmount: tierPrice('middle'),
       imageUrl: hero?.url || source.imageUrl,
       mobileImageUrl: mobile?.url || source.mobileImageUrl || source.exteriors[1] || source.imageUrl,
       ...(hero ? { desktopImage: hero.id } : {}),
@@ -323,12 +323,12 @@ async function createSample(payload: Payload, sample: { source: CatalogProject; 
   })
   for (const configuration of project.configurations || []) {
     for (const kind of priceKinds) {
-      const factor = ({ msk: 1, nn: 0.94, special: 0.86, 'special-msk': 0.9, dealer: 0.78, 'special-dealer': 0.7 } as const)[kind.value]
+      const factor = ({ 'cashless-msk': 1, 'cashless-nn': 0.94, 'cash-nn': 0.86, 'cash-msk': 0.9, 'cashless-dealer': 0.78, 'cash-dealer': 0.7 } as const)[kind.value]
       await payload.create({
         collection: 'project-prices',
         overrideAccess: true,
         draft: false,
-        data: { lookupKey: `${project.id}:${configuration.key}:${kind.value}`, project: project.id, configuration: configuration.key, region: kind.value, price: Math.max(1000, Math.round((configuration.price || tierPrice('standard')) * factor / 1000) * 1000) },
+        data: { lookupKey: `${project.id}:${configuration.key}:${kind.value}`, project: project.id, configuration: configuration.key, region: kind.value, price: Math.max(1000, Math.round((configuration.price || tierPrice('middle')) * factor / 1000) * 1000) },
       })
     }
   }

@@ -16,6 +16,6 @@ export function configurationTiers(rows: ConfigurationData[], technologyBadge: s
     const base = tierDefinitionsForTechnology(technologyFromBadge(technologyBadge)).find(tier => tier.id === key)!
     // Content is shared by configuration type; only prices belong to a project.
     const content = shared?.find(template => template.key === key)
-    return { ...base, ...(content ? { lead: content.lead, includesTitle: content.includesTitle ?? base.includesTitle, includes: content.includes, gifts: content.gifts, details: content.details } : {}), name: base.name, price: row.regionalPrices?.nn ?? row.price, regionalPrices: row.regionalPrices, specialPrice: row.specialPrices?.nn, regionalSpecialPrices: row.specialPrices, mortgage: mortgageAllowed(key) }
+    return { ...base, ...(content ? { lead: content.lead, includesTitle: content.includesTitle ?? base.includesTitle, includes: content.includes, gifts: content.gifts, details: content.details } : {}), name: base.name, price: row.regionalPrices?.nn ?? row.price, regionalPrices: row.regionalPrices, specialPrice: row.specialPrices?.nn, regionalSpecialPrices: row.specialPrices, mortgage: mortgageAllowed(key, modular) }
   })
 }

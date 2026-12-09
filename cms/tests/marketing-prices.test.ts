@@ -21,8 +21,8 @@ test('a modular house keeps the layout with the higher package total', () => {
     ['Специальное предложение', null, null, null, null, 1293000, 1944000, 2472000, 3430000],
   ], '41. НН. МД. Маркетинг.Октябрь 2026.xlsx')
   assert.deepEqual(parsed.choices, [{ projectName: 'Барнхаус 46', sourceName: 'Барн 46 (2К)', skipped: ['Барн 46 (1К)'] }])
-  assert.equal(parsed.rows.find(row => row.configuration === 'standard' && row.region === 'nn')?.price, 2209000)
-  assert.equal(parsed.rows.find(row => row.configuration === 'start' && row.region === 'special')?.price, 1293000)
+  assert.equal(parsed.rows.find(row => row.configuration === 'low' && row.region === 'cashless-nn')?.price, 2209000)
+  assert.equal(parsed.rows.find(row => row.configuration === 'kit' && row.region === 'cash-nn')?.price, 1293000)
   assert.equal(parsed.rows.some(row => row.price === 388000), false)
 })
 
@@ -39,12 +39,12 @@ test('moscow panel file maps the base kit to the standard price', () => {
   ], '32. МСК. Маркетинг. Октябрь. ПКД с производства.xlsx')
   assert.equal(parsed.choices[0].sourceName, 'Барнхаус 115 (2 с/у)')
   assert.deepEqual(parsed.rows.map(row => [row.configuration, row.region, row.price]), [
-    ['start', 'msk', 1100000],
-    ['standard', 'msk', 2100000],
-    ['project', 'msk', 3100000],
-    ['start', 'special-msk', 990000],
-    ['standard', 'special-msk', 1900000],
-    ['project', 'special-msk', 2800000],
+    ['low', 'cashless-msk', 1100000],
+    ['middle', 'cashless-msk', 2100000],
+    ['high', 'cashless-msk', 3100000],
+    ['low', 'cash-msk', 990000],
+    ['middle', 'cash-msk', 1900000],
+    ['high', 'cash-msk', 2800000],
   ])
 })
 
@@ -57,8 +57,8 @@ test('a dealer file keeps the start price and the dealer special', () => {
     ['Сборка Нижний Новгород', null, null, null, null, 80000],
   ], '16. Дилер. ПКД. Маркетинг. Октябрь 2026.xlsx')
   assert.deepEqual(parsed.rows, [
-    { projectName: 'А-фрейм 52', configuration: 'start', region: 'dealer', price: 745000, dealerOptions: [{ name: 'Сборка Нижний Новгород', price: 80000, kind: 'assembly' }] },
-    { projectName: 'А-фрейм 52', configuration: 'start', region: 'special-dealer', price: 656000 },
+    { projectName: 'А-фрейм 52', configuration: 'kit', region: 'cashless-dealer', price: 745000, dealerOptions: [{ name: 'Сборка Нижний Новгород', price: 80000, kind: 'assembly' }] },
+    { projectName: 'А-фрейм 52', configuration: 'kit', region: 'cash-dealer', price: 656000 },
   ])
   assert.equal(marketingFileKind('16. Дилер. МД. Маркетинг. Октябрь 2026.xlsx').modular, true)
   assert.equal(priceNameKey('Барн 90 (23,8)'), 'барнхаус 90')
@@ -84,12 +84,12 @@ test('dealer options survive the import from the selected layout only', () => {
   const [row] = parsePriceRows(matched.rows)
   assert.equal(row.price, 915000)
   assert.deepEqual(row.dealerOptions, [{ name: 'Окна', price: 304000, kind: 'extra' }])
-  assert.throws(() => parsePriceRows([{ ...row, region: 'nn' }]), /дилерской цены/)
+  assert.throws(() => parsePriceRows([{ ...row, region: 'cashless-nn' }]), /дилерской цены/)
 })
 
 test('later price file replaces the same project price', () => {
-  const first: PriceInput[] = [{ projectSlug: 'barn-46', configuration: 'standard', region: 'nn', price: 100 }]
-  const second: PriceInput[] = [{ projectSlug: 'barn-46', configuration: 'standard', region: 'nn', price: 200 }, { projectSlug: 'barn-46', configuration: 'standard', region: 'msk', price: 300 }]
+  const first: PriceInput[] = [{ projectSlug: 'barn-46', configuration: 'middle', region: 'cashless-nn', price: 100 }]
+  const second: PriceInput[] = [{ projectSlug: 'barn-46', configuration: 'middle', region: 'cashless-nn', price: 200 }, { projectSlug: 'barn-46', configuration: 'middle', region: 'cashless-msk', price: 300 }]
   assert.deepEqual(mergePriceRows([first, second]), [second[0], second[1]])
 })
 
@@ -117,14 +117,43 @@ test('a draft without a slug still receives its prices', () => {
 })
 
 test('the price summary reads dealer prices from the only dealer kit', () => {
-  assert.equal(summaryConfiguration('dealer'), 'start')
-  assert.equal(summaryConfiguration('special-dealer'), 'start')
-  assert.equal(summaryConfiguration('nn'), 'standard')
-  assert.equal(summaryConfiguration('msk'), 'standard')
+  assert.equal(summaryConfiguration('cashless-dealer'), 'kit')
+  assert.equal(summaryConfiguration('cash-dealer'), 'kit')
+  assert.equal(summaryConfiguration('cashless-nn'), 'middle')
+  assert.equal(summaryConfiguration('cashless-msk'), 'middle')
 })
 
 test('modular start stays in the price list and off the public kits', () => {
-  assert.deepEqual(configurationKeys(true), ['standard', 'project', 'turnkey'])
-  assert.deepEqual(priceConfigurationKeys(true), ['start', 'standard', 'project', 'turnkey'])
-  assert.equal(priceConfigurationKeys(false).includes('turnkey'), false)
+  assert.deepEqual(configurationKeys(true), ['low', 'middle', 'high'])
+  assert.deepEqual(priceConfigurationKeys(true), ['kit', 'low', 'middle', 'high'])
+  assert.equal(priceConfigurationKeys(false).includes('kit'), true)
+})
+
+test('payment-column workbook maps cashless to region price and cash to special', () => {
+  const parsed = parseMarketingGrid([
+    ['А-фрейм 52', 'Оплата', 'Стартовая', 'Теплый контур', 'Жилой дом', 'Терраса / навес'],
+    ['Стоимость дома', 'Б/Н', 875000, 1555000, 1808000, 182000],
+    ['Стоимость дома', 'Наличный', 788000, 1399000, 1628000],
+    [],
+    ['А-фрейм 54', 'Оплата', 'Стартовая', 'Теплый контур', 'Жилой дом', 'Терраса / навес'],
+    ['Стоимость дома', 'Б/Н', 972000, 1662000, 1927000, 214000],
+    ['Стоимость дома', 'Наличный', 875000, 1496000, 1735000],
+  ], '4. Цены Маркетинг Декабрь НН КД (Каркасные дома).xlsx')
+  assert.deepEqual(marketingFileKind('4. Цены Маркетинг Декабрь НН КД (Каркасные дома).xlsx'), { technology: 'frame', modular: false, siteRegion: 'nn', cashless: 'cashless-nn', cash: 'cash-nn' })
+  assert.deepEqual(parsed.choices.map(choice => choice.projectName), ['А-фрейм 52', 'А-фрейм 54'])
+  assert.deepEqual(parsed.rows.map(row => [row.projectName, row.configuration, row.region, row.price]), [
+    ['А-фрейм 52', 'low', 'cashless-nn', 875000],
+    ['А-фрейм 52', 'middle', 'cashless-nn', 1555000],
+    ['А-фрейм 52', 'high', 'cashless-nn', 1808000],
+    ['А-фрейм 52', 'low', 'cash-nn', 788000],
+    ['А-фрейм 52', 'middle', 'cash-nn', 1399000],
+    ['А-фрейм 52', 'high', 'cash-nn', 1628000],
+    ['А-фрейм 54', 'low', 'cashless-nn', 972000],
+    ['А-фрейм 54', 'middle', 'cashless-nn', 1662000],
+    ['А-фрейм 54', 'high', 'cashless-nn', 1927000],
+    ['А-фрейм 54', 'low', 'cash-nn', 875000],
+    ['А-фрейм 54', 'middle', 'cash-nn', 1496000],
+    ['А-фрейм 54', 'high', 'cash-nn', 1735000],
+  ])
+  assert.equal(parsed.rows.some(row => row.price === 182000 || row.price === 214000), false)
 })

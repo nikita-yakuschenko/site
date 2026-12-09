@@ -18,3 +18,11 @@
 
 # Standalone WhatsApp dialog aliases. Existing tables and data are untouched.
 20261113_120000_whatsapp_dialogs
+
+# Coordinated cutover with the CMS/site contract: rename configuration keys and
+# price settlement keys, then load December KD prices and frame regulation copy.
+# Old images must not serve after this.
+20261209_120000_configuration_keys
+20261209_130000_price_settlement_keys
+20261209_140000_december_frame_prices
+20261209_150000_frame_regulation_copy

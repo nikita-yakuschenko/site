@@ -33,4 +33,8 @@ export const requiredMigrations = [
   '20261107_200000_partner_cabinet',
   '20261113_120000_whatsapp_dialogs',
   '20261123_130000_dealer_options',
+  '20261209_120000_configuration_keys',
+  '20261209_130000_price_settlement_keys',
+  '20261209_140000_december_frame_prices',
+  '20261209_150000_frame_regulation_copy',
 ]
