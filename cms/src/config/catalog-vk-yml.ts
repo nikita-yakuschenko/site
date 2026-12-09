@@ -64,9 +64,9 @@ export function vkOfferPictures(project: Project, mediaOrigin: string) {
   return [...ordered.filter(href => href !== plan), plan]
 }
 
-export function catalogVkYml(projects: Project[], prices: ProjectPrice[], now = new Date(), mediaOrigin = defaultOrigin, priceKind: PriceKind = 'cashless-nn') {
-  const origin = priceKind === 'cashless-msk' ? `https://${MOSCOW_SITE_HOST}` : defaultOrigin
-  if (priceKind !== 'cashless-nn' && priceKind !== 'cashless-msk') throw new Error('Фид ВКонтакте только для безнала НН и МСК')
+export function catalogVkYml(projects: Project[], prices: ProjectPrice[], now = new Date(), mediaOrigin = defaultOrigin, priceKind: PriceKind = 'cash-nn') {
+  const origin = priceKind === 'cash-msk' || priceKind === 'cashless-msk' ? `https://${MOSCOW_SITE_HOST}` : defaultOrigin
+  if (priceKind !== 'cash-nn' && priceKind !== 'cash-msk') throw new Error('Фид ВКонтакте только для нала НН и МСК')
   const priceMap = new Map<number, number>()
   for (const row of prices) {
     if (row.region !== priceKind) continue
@@ -79,8 +79,11 @@ export function catalogVkYml(projects: Project[], prices: ProjectPrice[], now = 
   let skipped = 0
   const offers = projects.flatMap(project => {
     if (project._status !== 'published') return []
-    // Цена как для ипотеки: безнал комплектации «от» (МД — low, остальное — middle).
-    const price = priceKind === 'cashless-nn' ? catalogPrice(project, priceMap.get(project.id)) : project.recordType === 'ready-home' ? null : priceMap.get(project.id)
+    // Как «цена от»: нал комплектации «от» (МД — low, КД/ПКД — middle).
+    const mapped = priceMap.get(project.id)
+    const price = project.recordType === 'ready-home'
+      ? (priceKind === 'cash-nn' ? catalogPrice(project, mapped) : null)
+      : mapped
     const category = project.technologyBadge === 'Модульный' ? 1 : project.technologyBadge === 'Панельно-каркасный' ? 2 : project.technologyBadge === 'Каркасный' ? 3 : null
     const pictures = vkOfferPictures(project, mediaOrigin)
     if (!project.name?.trim() || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.slug) || !category || !price || !Number.isFinite(price) || price <= 0 || !pictures.length) {

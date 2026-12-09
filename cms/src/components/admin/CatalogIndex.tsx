@@ -145,7 +145,7 @@ export function CatalogIndex({ siteUrl, projects, leads }: { siteUrl: string; pr
       if (!response.ok) throw new Error(body?.error || 'Не удалось получить типы цен')
       const options = body.options as { value: PriceKind; label: string; count: number; feedUrl: string | null; vkFeedUrl: string | null }[]
       setPriceOptions(options)
-      setSelectedPriceKind(options.find(option => option.value === 'cashless-nn')?.value ?? options[0]?.value ?? null)
+      setSelectedPriceKind(options.find(option => option.value === 'cash-nn')?.value ?? options[0]?.value ?? null)
     } catch (error) {
       setPriceOptionsError(error instanceof Error ? error.message : 'Не удалось получить типы цен')
     } finally {
@@ -165,7 +165,7 @@ export function CatalogIndex({ siteUrl, projects, leads }: { siteUrl: string; pr
       const url = URL.createObjectURL(await response.blob())
       const link = document.createElement('a')
       link.href = url
-      link.download = selectedPriceKind === 'cashless-nn' ? 'avgst-catalog.yml' : `avgst-catalog-${selectedPriceKind}.yml`
+      link.download = selectedPriceKind === 'cash-nn' ? 'avgst-catalog.yml' : `avgst-catalog-${selectedPriceKind}.yml`
       document.body.append(link)
       link.click()
       link.remove()
