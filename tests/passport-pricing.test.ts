@@ -58,7 +58,7 @@ test('modular keys and frame naming use existing technology definitions', () => 
 test('mortgage base uses cashless from-configuration: middle for frame/panel, low for modular', () => {
   assert.equal(passportPricing(tiers(), 'panel', 'nn').standardMortgageBasePrice, 2_000_000)
   const modular = configurationTiers(
-    ['low', 'middle', 'high'].map((key, index) => ({ key, price: (index + 1) * 1_000_000, regionalPrices: { nn: (index + 1) * 1_000_000 } })),
+    (['low', 'middle', 'high'] as const).map((key, index) => ({ key, price: (index + 1) * 1_000_000, regionalPrices: { nn: (index + 1) * 1_000_000 } })),
     'Модульный',
   )!
   assert.equal(passportPricing(modular, 'modular', 'nn').standardMortgageBasePrice, 1_000_000)

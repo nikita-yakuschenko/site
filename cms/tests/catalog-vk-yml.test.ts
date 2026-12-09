@@ -27,7 +27,7 @@ const p = (overrides: Partial<Project> = {}) => ({
   ...overrides,
 } as Project)
 
-const price = { project: 1, configuration: 'middle', region: 'cashless-nn', price: 2864000 } as ProjectPrice
+const price = { project: 1, configuration: 'low', region: 'cashless-nn', price: 2864000 } as ProjectPrice
 
 test('vk pictures: main, up to three facades, up to three interiors, plan last', () => {
   assert.deepEqual(vkOfferPictures(p(), 'https://cms.avgst.ru'), [

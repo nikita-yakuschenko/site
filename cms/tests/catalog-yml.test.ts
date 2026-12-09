@@ -6,10 +6,17 @@ import type { PayloadRequest } from 'payload'
 import { catalogYml } from '../src/config/catalog-yml'
 import { projectYmlEndpoint, projectYmlFeedEndpoint, ymlFeedUrl } from '../src/collections/project-yml-endpoint'
 const p = (overrides = {}) => ({ id: 1, name: 'Дом & <лес> "уют"', slug: 'house-1', _status: 'published', technologyBadge: 'Модульный', areaValue: 42, bedrooms: 0, bathrooms: 1, floorsValue: 1, imageUrl: '/house.jpg?a=1&b=2', priceAmount: 3000000, ...overrides }) as Project
-const price = { project: 1, configuration: 'middle', region: 'cashless-nn', price: 4500000 } as ProjectPrice
+const price = { project: 1, configuration: 'low', region: 'cashless-nn', price: 4500000 } as ProjectPrice
 
 test('125 offers parse as XML, IDs unique, prices positive, categories and links valid', () => {
-  const result = catalogYml(Array.from({ length: 125 }, (_, i) => p({ id: i + 1, slug: `house-${i + 1}`, technologyBadge: i % 2 ? 'Панельно-каркасный' : 'Модульный' })), [price], new Date('2026-10-20T10:05:00Z'))
+  const projects = Array.from({ length: 125 }, (_, i) => p({ id: i + 1, slug: `house-${i + 1}`, technologyBadge: i % 2 ? 'Панельно-каркасный' : 'Модульный' }))
+  const prices = projects.map(project => ({
+    project: project.id,
+    configuration: project.technologyBadge === 'Модульный' ? 'low' : 'middle',
+    region: 'cashless-nn',
+    price: 4500000,
+  } as ProjectPrice))
+  const result = catalogYml(projects, prices, new Date('2026-10-20T10:05:00Z'))
   assert.equal(result.count, 125)
   assert.match(result.xml, /date="2026-10-20 13:05"/)
   assert.match(result.xml, /<price>4500000</)
@@ -24,7 +31,9 @@ test('drafts excluded, invalid offers counted, optional values omitted, duplicat
   assert.throws(() => catalogYml([p(), p()], []), /идентификатор/)
 })
 test('standard price precedence and ready-home sale price match public catalogue', () => {
-  assert.match(catalogYml([p({ configurations: [{ key: 'low', price: 1 }, { key: 'middle', price: 200 }] })], []).xml, /<price>200</)
+  // Модульный «от» = low; для ПКД/КД остаётся middle.
+  assert.match(catalogYml([p({ configurations: [{ key: 'low', price: 1 }, { key: 'middle', price: 200 }] })], []).xml, /<price>1</)
+  assert.match(catalogYml([p({ technologyBadge: 'Каркасный', configurations: [{ key: 'low', price: 1 }, { key: 'middle', price: 200 }] })], []).xml, /<price>200</)
   assert.match(catalogYml([p({ recordType: 'ready-home', readyHome: { salePrice: 123 } })], [price]).xml, /<price>123</)
 })
 function request(user: unknown, blocked = false) {
