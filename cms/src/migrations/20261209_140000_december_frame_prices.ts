@@ -454,8 +454,8 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
              'g'
            ) = src.name_key
        AND project."record_type" = 'project'
-       AND project."technology_badge" ILIKE '%каркасн%'
-       AND project."technology_badge" NOT ILIKE '%панель%'
+       AND project."technology_badge"::text ILIKE '%каркасн%'
+       AND project."technology_badge"::text NOT ILIKE '%панель%'
     )
     INSERT INTO "project_prices" ("lookup_key", "project_id", "configuration", "region", "price", "updated_at", "created_at")
     SELECT
@@ -491,8 +491,8 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
                count(*)::int AS cnt
         FROM "projects" AS project
         WHERE project."record_type" = 'project'
-          AND project."technology_badge" ILIKE '%каркасн%'
-          AND project."technology_badge" NOT ILIKE '%панель%'
+          AND project."technology_badge"::text ILIKE '%каркасн%'
+          AND project."technology_badge"::text NOT ILIKE '%панель%'
           AND regexp_replace(
                 replace(lower(trim(regexp_replace(project."name", '\\s*\\([^)]*\\)\\s*$', ''))), 'ё', 'е'),
                 '\\s+',
@@ -511,8 +511,8 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
       FROM "project_prices" AS price
       JOIN "projects" AS project ON project.id = price."project_id"
       WHERE project."record_type" = 'project'
-        AND project."technology_badge" ILIKE '%каркасн%'
-        AND project."technology_badge" NOT ILIKE '%панель%'
+        AND project."technology_badge"::text ILIKE '%каркасн%'
+        AND project."technology_badge"::text NOT ILIKE '%панель%'
         AND price."region"::text IN ('cashless-nn', 'cash-nn', 'cashless-msk', 'cash-msk')
         AND price."configuration"::text IN ('low', 'middle', 'high')
         AND regexp_replace(

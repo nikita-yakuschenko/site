@@ -17,7 +17,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
     UPDATE "project_prices" AS price
     SET
       "configuration" = CASE
-        WHEN project."technology_badge" ILIKE '%модул%' THEN CASE price."configuration"
+        WHEN project."technology_badge"::text ILIKE '%модул%' THEN CASE price."configuration"
           WHEN 'start' THEN 'kit'
           WHEN 'standard' THEN 'low'
           WHEN 'project' THEN 'middle'
@@ -40,7 +40,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
     UPDATE "projects_configurations" AS row
     SET
       "key" = CASE
-        WHEN project."technology_badge" ILIKE '%модул%' THEN CASE row."key"
+        WHEN project."technology_badge"::text ILIKE '%модул%' THEN CASE row."key"
           WHEN 'standard' THEN 'low'
           WHEN 'project' THEN 'middle'
           WHEN 'turnkey' THEN 'high'
@@ -54,13 +54,13 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
         ELSE row."key"
       END,
       "name" = CASE
-        WHEN project."technology_badge" ILIKE '%модул%' THEN CASE
+        WHEN project."technology_badge"::text ILIKE '%модул%' THEN CASE
           WHEN row."key" IN ('standard', 'low') OR (row."key" = 'start') THEN 'Стандартная'
           WHEN row."key" IN ('project', 'middle') THEN 'Проектная'
           WHEN row."key" IN ('turnkey', 'high') THEN 'Под ключ'
           ELSE row."name"
         END
-        WHEN project."technology_badge" ILIKE 'каркасн%' THEN CASE
+        WHEN project."technology_badge"::text ILIKE 'каркасн%' THEN CASE
           WHEN row."key" IN ('start', 'low') THEN 'Стартовая'
           WHEN row."key" IN ('standard', 'middle') THEN 'Теплый контур'
           WHEN row."key" IN ('project', 'high') THEN 'Жилой дом'
@@ -78,7 +78,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 
     UPDATE "_projects_v_version_configurations" AS row
     SET "key" = CASE
-      WHEN version."version_technology_badge" ILIKE '%модул%' THEN CASE row."key"
+      WHEN version."version_technology_badge"::text ILIKE '%модул%' THEN CASE row."key"
         WHEN 'standard' THEN 'low'
         WHEN 'project' THEN 'middle'
         WHEN 'turnkey' THEN 'high'
@@ -158,7 +158,7 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
 
     UPDATE "project_prices" AS price
     SET "configuration" = CASE
-      WHEN project."technology_badge" ILIKE '%модул%' THEN CASE price."configuration"
+      WHEN project."technology_badge"::text ILIKE '%модул%' THEN CASE price."configuration"
         WHEN 'kit' THEN 'start'
         WHEN 'low' THEN 'standard'
         WHEN 'middle' THEN 'project'
@@ -179,7 +179,7 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
 
     UPDATE "projects_configurations" AS row
     SET "key" = CASE
-      WHEN project."technology_badge" ILIKE '%модул%' THEN CASE row."key"
+      WHEN project."technology_badge"::text ILIKE '%модул%' THEN CASE row."key"
         WHEN 'low' THEN 'standard'
         WHEN 'middle' THEN 'project'
         WHEN 'high' THEN 'turnkey'
@@ -197,7 +197,7 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
 
     UPDATE "_projects_v_version_configurations" AS row
     SET "key" = CASE
-      WHEN version."version_technology_badge" ILIKE '%модул%' THEN CASE row."key"
+      WHEN version."version_technology_badge"::text ILIKE '%модул%' THEN CASE row."key"
         WHEN 'low' THEN 'standard'
         WHEN 'middle' THEN 'project'
         WHEN 'high' THEN 'turnkey'
