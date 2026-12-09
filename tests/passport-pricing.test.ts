@@ -22,12 +22,13 @@ test('ordinary prices are displayed without specials; mortgage uses standard, no
   assert.ok(result.tiers.every(tier => tier.priceLabel.includes('руб.')))
 })
 
-test('legacy special prices are ignored; display and mortgage use the same base price', () => {
+test('passport shows cash on tiers and keeps cashless for mortgage base', () => {
   const input = tiers().map(tier => ({ ...tier, regionalSpecialPrices: { nn: 123_000, msk: 456_000 } }))
   const nn = passportPricing(input, 'panel', 'nn')
   const msk = passportPricing(input, 'panel', 'msk')
   assert.deepEqual([nn.standardMortgageBasePrice, msk.standardMortgageBasePrice], [2_000_000, 4_000_000])
-  assert.deepEqual([nn.tiers[1].displayedPrice, msk.tiers[1].displayedPrice], [2_000_000, 4_000_000])
+  assert.deepEqual([nn.tiers[1].displayedPrice, msk.tiers[1].displayedPrice], [123_000, 456_000])
+  assert.deepEqual([nn.tiers[1].regularPrice, msk.tiers[1].regularPrice], [2_000_000, 4_000_000])
   assert.equal(nn.tiers[1].special, false)
   assert.equal(nn.tiers[1].specialPrice, null)
 })

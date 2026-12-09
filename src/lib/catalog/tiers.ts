@@ -224,14 +224,22 @@ export const tierDefinitions = PROJECT_TIERS;
 export const tierDefinitionsForTechnology = (technology: CatalogTechnology) =>
   technology === 'frame' ? FRAME_TIERS : technology === 'modular' ? MODULAR_TIERS : PROJECT_TIERS;
 
-// Одна базовая цена комплектации: и на экране, и в ипотечном расчёте.
+// price / regionalPrices = безнал (ипотека). specialPrice / regionalSpecialPrices = нал (экран комплектаций).
 export type PricedTier = ProjectTier & { price: number; regionalPrices?: Partial<Record<'nn' | 'msk', number>>; specialPrice?: number; regionalSpecialPrices?: Partial<Record<'nn' | 'msk', number>> };
 
 export const hasSpecialTierPrice = (_tier: PricedTier) => false;
-export const displayedTierPrice = (tier: PricedTier) => typeof tier.price === 'number' && Number.isFinite(tier.price) && tier.price > 0 ? tier.price : 0;
+export const mortgageTierPrice = (tier: PricedTier) => typeof tier.price === 'number' && Number.isFinite(tier.price) && tier.price > 0 ? tier.price : 0
+export const displayedTierPrice = (tier: PricedTier) => {
+  const cash = typeof tier.specialPrice === 'number' && Number.isFinite(tier.specialPrice) && tier.specialPrice > 0 ? tier.specialPrice : 0
+  return cash > 0 ? cash : mortgageTierPrice(tier)
+}
 
 export function tiersForRegion(tiers: readonly PricedTier[], region: 'nn' | 'msk'): PricedTier[] {
-  return tiers.map(tier => ({ ...tier, price: tier.regionalPrices ? tier.regionalPrices[region] ?? 0 : tier.price, specialPrice: tier.regionalSpecialPrices ? tier.regionalSpecialPrices[region] : tier.specialPrice }));
+  return tiers.map(tier => ({
+    ...tier,
+    price: tier.regionalPrices ? tier.regionalPrices[region] ?? 0 : tier.price,
+    specialPrice: tier.regionalSpecialPrices ? tier.regionalSpecialPrices[region] : tier.specialPrice,
+  }))
 }
 
 /** Цена комплектации округляется до тысяч: до рубля её всё равно считает

@@ -1,5 +1,5 @@
 import { catalogFromConfiguration, configurationKeys, mortgageAllowed, type ConfigurationKey } from '../catalog/configuration-rules'
-import { tiersForRegion, type PricedTier } from '../catalog/tiers'
+import { displayedTierPrice, mortgageTierPrice, tiersForRegion, type PricedTier } from '../catalog/tiers'
 import type { CatalogTechnology } from '../catalog/types'
 import { formatRub } from '../locale'
 import { calculateMortgage, monthlyPaymentForProject } from '../mortgage/calc'
@@ -16,20 +16,21 @@ export function passportPricing(tiers: readonly PricedTier[], technology: Catalo
   const regional = tiersForRegion(tiers, region)
   const normalized = keys.map((key: ConfigurationKey): PassportTier => {
     const tier = regional.find(item => item.id === key)!
-    if (!tier.name?.trim() || !Number.isSafeInteger(tier.price) || tier.price <= 0) {
+    const cashless = mortgageTierPrice(tier)
+    if (!tier.name?.trim() || !Number.isSafeInteger(cashless) || cashless <= 0) {
       throw new PassportDataError('price', `Missing ordinary ${region} price or name for ${key}`)
     }
-    const displayedPrice = tier.price
-    /* Hero и CTA считают семейную 3,9% от той же базовой цены комплектации. */
+    const displayedPrice = displayedTierPrice(tier)
+    /* Ипотека — от безнала; на экране комплектации — нал. */
     const program = getMortgageProgram('family39')
     const mortgage = mortgageAllowed(key, technology === 'modular') && tier.mortgage !== false ? calculateMortgage({
-      programId: program.id, region, propertyPrice: tier.price,
-      downPayment: tier.price * program.minDownPaymentPercent, termYears: program.maxTermYears,
+      programId: program.id, region, propertyPrice: cashless,
+      downPayment: cashless * program.minDownPaymentPercent, termYears: program.maxTermYears,
     }) : null
     const payment = mortgage && !mortgage.errors.length && !mortgage.cappedByMaxLoan && mortgage.monthlyPayment > 0
-      ? monthlyPaymentForProject({ propertyPrice: tier.price, programId: program.id, region }) : null
+      ? monthlyPaymentForProject({ propertyPrice: cashless, programId: program.id, region }) : null
     return { mortgagePaymentLabel: payment === null ? null : `${formatRub(payment)}/мес.`, key, name: tier.name, priceLabel: formatRub(displayedPrice),
-      special: false, regularPrice: tier.price, specialPrice: null, displayedPrice }
+      special: false, regularPrice: cashless, specialPrice: null, displayedPrice }
   }) as PassportPricing['tiers']
   const fromKey = catalogFromConfiguration(technology === 'modular')
   const standardMortgageBasePrice = normalized.find(tier => tier.key === fromKey)!.regularPrice

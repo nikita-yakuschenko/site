@@ -50,7 +50,7 @@ import {
   type TechnicalMatrix,
 } from "./model/types";
 import type { CatalogProject } from "../../lib/catalog/types";
-import { displayedTierPrice, hasSpecialTierPrice, type PricedTier } from "../../lib/catalog/tiers";
+import { displayedTierPrice, hasSpecialTierPrice, mortgageTierPrice, type PricedTier } from "../../lib/catalog/tiers";
 import { formatRub, RUB_UNIT } from "../../lib/locale";
 import { copy, nbspText } from "../../lib/copy";
 import { monthlyPaymentForProject } from "../../lib/mortgage";
@@ -809,9 +809,10 @@ function ComparisonBody({
           <div className="comparison-mobile-sheets">
             {matrix.packageIds.map((id, index) => {
               const tier = tiers.find((item) => item.id === id);
-              const monthly = tier?.mortgage && tier.price > 0
+              const mortgagePrice = tier ? mortgageTierPrice(tier) : 0
+              const monthly = tier?.mortgage && mortgagePrice > 0
                 ? monthlyPaymentForProject({
-                    propertyPrice: tier.price,
+                    propertyPrice: mortgagePrice,
                     region,
                     programId: "family39",
                   })

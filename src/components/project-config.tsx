@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { copy, nbspText } from "../lib/copy";
 import { formatRub, RUB_UNIT } from "../lib/locale";
 import { monthlyPaymentForProject } from "../lib/mortgage";
-import { displayedTierPrice, hasSpecialTierPrice, tiersForProject, tiersForRegion, type PricedTier } from "../lib/catalog/tiers";
+import { displayedTierPrice, hasSpecialTierPrice, mortgageTierPrice, tiersForProject, tiersForRegion, type PricedTier } from "../lib/catalog/tiers";
 import {
   defaultTierForTechnology,
   DEFAULT_TIER,
@@ -121,11 +121,12 @@ export function ProjectConfig({ project, configurations, previewTier, onPreviewT
   const hasStartingTier = tiers.some(item => item.id === 'low' && /стартов/i.test(item.name));
   const tier = tiers.find((item) => item.id === tierId) ?? tiers.find(item => item.id === 'middle') ?? tiers[0]!;
 
-  /* Та же модель, что в калькуляторе и hero: семейная 3,9% на 30 лет. */
+  /* На экране — cash; платёж и калькулятор считают от cashless. */
+  const mortgagePrice = mortgageTierPrice(tier)
   const monthly =
-    tier.mortgage && tier.price > 0
+    tier.mortgage && mortgagePrice > 0
       ? monthlyPaymentForProject({
-          propertyPrice: tier.price,
+          propertyPrice: mortgagePrice,
           region,
           programId: "family39",
         })
@@ -227,8 +228,8 @@ export function ProjectConfig({ project, configurations, previewTier, onPreviewT
               meta={{
                 project: project.name,
                 tier: tier.name,
-                price: tier.price,
-                specialPrice: displayedTierPrice(tier),
+                price: displayedTierPrice(tier),
+                mortgagePrice,
               }}
             />
           </aside>
@@ -255,8 +256,9 @@ function ConfigurationTierCard({ item, project, region, selected, onSelect, chil
   const quoteRef = useRef<HTMLButtonElement>(null);
   const previousHeight = useRef<number | null>(null);
   const animationRef = useRef<Animation | null>(null);
-  const monthly = item.mortgage && item.price > 0 ? monthlyPaymentForProject({
-    propertyPrice: item.price, region, programId: "family39",
+  const mortgagePrice = mortgageTierPrice(item)
+  const monthly = item.mortgage && mortgagePrice > 0 ? monthlyPaymentForProject({
+    propertyPrice: mortgagePrice, region, programId: "family39",
   }) : null;
   const [detailsOpen, setDetailsOpen] = useState(false);
   const described = packageCanBeDescribed(project.technology, item.id);
@@ -323,7 +325,7 @@ function ConfigurationTierCard({ item, project, region, selected, onSelect, chil
         : project.technology === 'frame' ? <p className="project-config__total-pay project-config__total-pay--plain" aria-hidden="true">{'\u00a0'}<span>{'\u00a0'}</span></p>
         : <p className="project-config__total-pay project-config__total-pay--plain">{configText(copy.configDelivery)}<span>{configText(copy.configDeliveryNote)}</span></p>}
       <LeadForm active={open} siteId={SITE.id} formId="project-configuration" projectExternalId={project.id} variant="card" compact heading={copy.getQuote} submitLabel={copy.getQuote}
-        meta={{ project: project.name, tier: item.name, price: item.price, specialPrice: displayedTierPrice(item) }} />
+        meta={{ project: project.name, tier: item.name, price: displayedTierPrice(item), mortgagePrice }} />
     </div>}
     {described && isDescribedPackage(item.id) && (
       <PackageDescriptionDialog

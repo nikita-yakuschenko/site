@@ -7,16 +7,21 @@ import { configurationTiers } from '../../src/lib/catalog/project-configurations
 import { displayedTierPrice, tiersForRegion } from '../../src/lib/catalog/tiers'
 import { monthlyPaymentForProject } from '../../src/lib/mortgage'
 
-test('displayed configuration price is the same base price used for mortgage', () => {
-  const data = normalizeConfigurations([], 'Каркасный').map(row => ({ ...row, price: 5000000, regionalPrices: { nn: 5000000, msk: 6000000 }, specialPrices: { nn: 4000000 } }))
+test('configuration UI shows cash; mortgage uses cashless', () => {
+  const data = normalizeConfigurations([], 'Каркасный').map(row => ({
+    ...row, price: 5000000,
+    regionalPrices: { nn: 5000000, msk: 6000000 },
+    specialPrices: { nn: 4000000, msk: 4800000 },
+  }))
   const tiers = configurationTiers(data, 'Каркасный')!
   const nn = tiersForRegion(tiers, 'nn')[1]!
   assert.equal(nn.price, 5000000)
-  assert.equal(displayedTierPrice(nn), 5000000)
-  assert.equal(monthlyPaymentForProject({ propertyPrice: nn.price, region: 'nn' }), monthlyPaymentForProject({ propertyPrice: displayedTierPrice(nn), region: 'nn' }))
+  assert.equal(displayedTierPrice(nn), 4000000)
+  assert.equal(monthlyPaymentForProject({ propertyPrice: nn.price, region: 'nn' }), monthlyPaymentForProject({ propertyPrice: 5000000, region: 'nn' }))
+  assert.notEqual(displayedTierPrice(nn), nn.price)
   const msk = tiersForRegion(tiers, 'msk')[1]!
   assert.equal(msk.price, 6000000)
-  assert.equal(displayedTierPrice(msk), 6000000)
+  assert.equal(displayedTierPrice(msk), 4800000)
   assert.equal(tiers[2]!.id, 'high')
   assert.equal(tiers[2]!.name, 'Жилой дом')
   assert.equal(configurationTiers(normalizeConfigurations([], 'Модульный'), 'Модульный')![1]!.name, 'Проектная')
