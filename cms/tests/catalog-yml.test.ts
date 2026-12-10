@@ -120,13 +120,13 @@ test('offer description uses CMS text, escapes XML and falls back to actual spec
   assert.doesNotMatch(fallback, /Санузлов:/)
 })
 
-function feedRequest(url: string) {
+function feedRequest(url: string, rows: ProjectPrice[] = [price]) {
   const calls: Record<string, unknown>[] = []
   const req = {
     url,
     user: null,
     payload: {
-      find: async (args: Record<string, unknown>) => { calls.push(args); return { docs: args.collection === 'projects' ? [p()] : [price] } },
+      find: async (args: Record<string, unknown>) => { calls.push(args); return { docs: args.collection === 'projects' ? [p()] : rows } },
       logger: { error: () => {} },
     },
   } as unknown as PayloadRequest
@@ -215,4 +215,69 @@ test('direct feed picks cash low for modular and cash middle for frame', () => {
     ],
   )
   assert.match(frame.xml, /<price>1399000<\/price>/)
+})
+
+test('saved regional links and canonical cash links export the same offers for both channels', async () => {
+  const previous = process.env.CMS_YML_FEED_TOKEN
+  const token = 'feed-token-for-tests-32chars-min!!'
+  process.env.CMS_YML_FEED_TOKEN = token
+  try {
+    for (const channel of ['direct', 'vk'] as const) {
+      for (const region of ['nn', 'msk'] as const) {
+        const url = new URL('https://cms.test/api/projects/yml')
+        url.searchParams.set('token', token)
+        if (channel === 'vk') url.searchParams.set('channel', channel)
+        const cash = region === 'nn' ? 4500000 : 4900000
+        const rows: ProjectPrice[] = [
+          { ...price, region: `cash-${region}`, price: cash },
+          { ...price, region: `cashless-${region}`, price: 6000000 },
+        ]
+        let savedOffers = ''
+        for (const kind of [region, `cash-${region}`]) {
+          url.searchParams.set('kind', kind)
+          const { req, calls } = feedRequest(url.href, rows)
+          const response = await projectYmlFeedEndpoint.handler(req)
+          assert.equal(response.status, 200, `${channel}/${kind}`)
+          assert.equal(response.headers.get('X-Export-Count'), '1')
+          assert.deepEqual(calls[1].where, {
+            and: [{ region: { equals: `cash-${region}` } }, { configuration: { in: ['kit', 'low', 'middle'] } }],
+          })
+          const body = await response.text()
+          const host = region === 'msk' ? 'msk.avgst.ru' : 'avgst.ru'
+          assert.ok(body.includes(`<url>https://${host}/catalog/house-1</url>`))
+          assert.ok(body.includes(`<price>${cash}</price>`))
+          assert.doesNotMatch(body, /<price>6000000<\/price>/)
+          const offers = body.match(/<offers>[\s\S]*?<\/offers>/)?.[0]
+          assert.ok(offers)
+          assert.match(offers, /<offer id="1"/)
+          if (kind === region) savedOffers = offers
+          else assert.equal(offers, savedOffers)
+        }
+      }
+    }
+  } finally {
+    if (previous === undefined) delete process.env.CMS_YML_FEED_TOKEN
+    else process.env.CMS_YML_FEED_TOKEN = previous
+  }
+})
+
+test('advertising links are not generated or served for non-advertising price kinds', async () => {
+  const previous = process.env.CMS_YML_FEED_TOKEN
+  const token = 'feed-token-for-tests-32chars-min!!'
+  process.env.CMS_YML_FEED_TOKEN = token
+  try {
+    for (const channel of ['direct', 'vk'] as const) {
+      for (const kind of ['cashless-nn', 'cashless-msk', 'cashless-dealer', 'cash-dealer'] as const) {
+        assert.equal(ymlFeedUrl(kind, channel), null)
+        const url = new URL('https://cms.test/api/projects/yml')
+        url.search = new URLSearchParams({ kind, channel, token }).toString()
+        const { req, calls } = feedRequest(url.href)
+        assert.equal((await projectYmlFeedEndpoint.handler(req)).status, 400)
+        assert.equal(calls.length, 0)
+      }
+    }
+  } finally {
+    if (previous === undefined) delete process.env.CMS_YML_FEED_TOKEN
+    else process.env.CMS_YML_FEED_TOKEN = previous
+  }
 })
