@@ -120,13 +120,13 @@ test('offer description uses CMS text, escapes XML and falls back to actual spec
   assert.doesNotMatch(fallback, /Санузлов:/)
 })
 
-function feedRequest(url: string) {
+function feedRequest(url: string, rows: ProjectPrice[] = [price]) {
   const calls: Record<string, unknown>[] = []
   const req = {
     url,
     user: null,
     payload: {
-      find: async (args: Record<string, unknown>) => { calls.push(args); return { docs: args.collection === 'projects' ? [p()] : [price] } },
+      find: async (args: Record<string, unknown>) => { calls.push(args); return { docs: args.collection === 'projects' ? [p()] : rows } },
       logger: { error: () => {} },
     },
   } as unknown as PayloadRequest
@@ -228,18 +228,14 @@ test('saved regional links and canonical cash links export the same offers for b
         url.searchParams.set('token', token)
         if (channel === 'vk') url.searchParams.set('channel', channel)
         const cash = region === 'nn' ? 4500000 : 4900000
-        const rows = [
+        const rows: ProjectPrice[] = [
           { ...price, region: `cash-${region}`, price: cash },
           { ...price, region: `cashless-${region}`, price: 6000000 },
         ]
         let savedOffers = ''
         for (const kind of [region, `cash-${region}`]) {
           url.searchParams.set('kind', kind)
-          const { req, calls } = feedRequest(url.href)
-          req.payload.find = (async (args: Record<string, unknown>) => {
-            calls.push(args)
-            return { docs: args.collection === 'projects' ? [p()] : rows }
-          }) as typeof req.payload.find
+          const { req, calls } = feedRequest(url.href, rows)
           const response = await projectYmlFeedEndpoint.handler(req)
           assert.equal(response.status, 200, `${channel}/${kind}`)
           assert.equal(response.headers.get('X-Export-Count'), '1')
