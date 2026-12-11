@@ -1,4 +1,5 @@
 import { CMSStaticBlock } from './cms-static-content'
+import './mortgage-page.css'
 import { IconArrowUpRight } from "@tabler/icons-react";
 import { Fragment, type ReactNode } from "react";
 import Image from "next/image";

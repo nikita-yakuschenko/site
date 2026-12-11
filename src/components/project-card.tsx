@@ -14,7 +14,7 @@ import {
 import { shareProject } from '../lib/share'
 import { trackMetricaAction } from '../lib/metrica-form-goals'
 import { recordCardShare, recordSessionView } from '../lib/project-view'
-import { resizedSrc, resizedSrcSet } from '../lib/media'
+import { optimizedSrc, optimizedSrcSet } from '../lib/media'
 import type { CatalogProject } from '../lib/catalog/types'
 import { catalogDisplayPrice } from '../lib/catalog/display-price'
 
@@ -49,8 +49,8 @@ export function ProjectCard({ project, showPrice = true, locationLabel, priority
             <span className="card__empty">{copy.noPhoto}</span>
           ) : (
             <img
-              src={resizedSrc(project.imageUrl, 640)}
-              srcSet={resizedSrcSet(project.imageUrl, [384, 640, 828])}
+              src={optimizedSrc(project.imageUrl, 640)}
+              srcSet={optimizedSrcSet(project.imageUrl, [384, 640, 828])}
               sizes="(max-width: 699px) calc(100vw - 32px), (max-width: 1099px) 50vw, 360px"
               alt=""
               loading={priority ? 'eager' : 'lazy'}

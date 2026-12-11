@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { isHeroImage } from "../lib/catalog/project-hero-data";
 import { copy } from "../lib/copy";
+import { optimizedSrc } from "../lib/media";
 import { PhotoLightbox } from "./photo-lightbox";
 import type { CatalogProject } from "../lib/catalog/types";
 
@@ -85,7 +86,8 @@ export function ProjectExteriors({ project, images, connected = false }: { proje
                 onClick={() => setOpen(index)}
               >
                 <Image
-                  src={src}
+                  src={optimizedSrc(src)}
+                  unoptimized={src.startsWith('/')}
                   alt=""
                   width={1600}
                   height={1000}
@@ -151,7 +153,8 @@ export function ProjectInteriors({ project, images, connected = false }: { proje
                 onClick={() => setOpen(index)}
               >
                 <Image
-                  src={src}
+                  src={optimizedSrc(src)}
+                  unoptimized={src.startsWith('/')}
                   alt=""
                   width={1400}
                   height={900}

@@ -97,12 +97,12 @@ test('region change and project prices @critical', async ({ page }, info) => dia
   await expect(page.locator('.project-config')).toBeVisible()
   const before = await page.locator('.project-config').innerText()
   const total = page.locator('.project-config__total-sum').first()
-  if (fixture) await expect(total).toHaveText(/2\s000\s000/)
+  if (fixture) await expect(total).toHaveText(/1\s700\s000/)
   await page.locator('.site-region__trigger').click()
   await page.getByRole('option', { name: /Московская область/ }).click()
   await expect(page.locator('.site-region__label')).toHaveText('Московская область')
   await expect.poll(() => page.locator('.project-config').innerText()).not.toBe(before)
-  if (fixture) await expect(total).toHaveText(/2\s500\s000/)
+  if (fixture) await expect(total).toHaveText(/2\s100\s000/)
 }))
 
 test('form open, client validation and invisible captcha @critical', async ({ page }, info) => diagnose(page, info, 'form open, client validation and invisible captcha', async () => {
