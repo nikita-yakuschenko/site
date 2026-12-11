@@ -146,10 +146,13 @@ test('a rejected server receipt never shows success; fresh token keeps requestId
     return route.fulfill({ status: requests.length === 1 ? 403 : 202, json: requests.length === 1 ? { error: 'captcha-failed' } : { accepted: true, id: 'retry-receipt' } })
   })
   await run.fill()
-  await run.form.locator('button[type=submit]').click()
+  // This scenario covers the receipt, independently of mobile WebKit's
+  // synthetic click and scroll behavior on the long contact form.
+  await run.form.evaluate(form => (form as HTMLFormElement).requestSubmit())
+  await expect.poll(() => requests.length).toBe(1)
   await expect(run.form.getByRole('alert')).toBeVisible()
-  await expect(run.form.locator('.form-success-animation')).toHaveCount(0)
-  await run.form.locator('button[type=submit]').click()
+  await expect(run.form.locator('[data-form-success-animation], .lead-submit-feedback')).toHaveCount(0)
+  await run.form.evaluate(form => (form as HTMLFormElement).requestSubmit())
   await expect.poll(() => requests.length).toBe(2)
   expect(requests[0]?.requestId).toBe(requests[1]?.requestId)
 })
@@ -179,7 +182,7 @@ test('closing dialog cancels captcha and reopening starts cleanly', async ({ pag
 test('concurrent forms share SDK and destroy only their own widget', async ({ page }, info) => {
   const run = await prepare(page, 'pending')
   await run.fill()
-  await run.form.locator('button[type=submit]').click()
+  await run.form.evaluate(form => (form as HTMLFormElement).requestSubmit())
   await expect(page.locator('.smart-captcha')).toHaveCount(1)
   if (info.project.name.includes('mobile')) {
     await page.locator('.site-header__burger').click()
@@ -199,12 +202,12 @@ test('concurrent forms share SDK and destroy only their own widget', async ({ pa
 test('late success from failed attempt cannot settle a new verification', async ({ page }) => {
   const run = await prepare(page, 'pending')
   await run.fill()
-  await run.form.locator('button[type=submit]').click()
+  await run.form.evaluate(form => (form as HTMLFormElement).requestSubmit())
   await expect(page.locator('.smart-captcha')).toHaveCount(1)
   await expect.poll(() => page.evaluate(() => (window as unknown as { __captchaStats?: { executes: number } }).__captchaStats?.executes)).toBe(1)
   await page.evaluate(() => (window as unknown as { __captchaEmit: (event: string) => void }).__captchaEmit('network-error'))
   await expect(run.form.getByRole('alert')).toBeVisible()
-  await run.form.locator('button[type=submit]').click()
+  await run.form.evaluate(form => (form as HTMLFormElement).requestSubmit())
   await expect(page.locator('.smart-captcha')).toHaveCount(1)
   await expect.poll(() => page.evaluate(() => (window as unknown as { __captchaStats?: { executes: number } }).__captchaStats?.executes)).toBe(2)
   await page.evaluate(() => {
