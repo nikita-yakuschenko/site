@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { MORTGAGE_REGIONS, mortgageRegionGroup, mortgageRegionLabel, searchMortgageRegions } from '../src/components/mortgage-regions';
+import { isItMortgageRegionEligible, MORTGAGE_REGIONS, mortgageRegionGroup, mortgageRegionLabel, searchMortgageRegions } from '../src/components/mortgage-regions';
 import { getMortgageProgram, subsidizedLimit } from '../src/lib/mortgage/programs';
 
 test('region search uses word prefixes and all four capital regions get capital limits', () => {
@@ -55,3 +55,43 @@ test(`region selection works without changing house price: ${route}`, async ({ p
 
 
 }
+
+test('IT mortgage excludes only the two federal cities', () => {
+  expect(MORTGAGE_REGIONS.filter(name => !isItMortgageRegionEligible(name))).toEqual(['Москва', 'Санкт-Петербург']);
+});
+
+test('the IT quote is unavailable in both cities but works in their oblasts', async ({ page }) => {
+  await page.goto('/family-mortgage');
+  const calc = page.locator('#mortgage-calc');
+  const picker = calc.getByRole('button', { name: 'Показать регионы' });
+  const result = calc.locator('.mortgage-calc__result');
+  const notice = result.getByText('ИТ-ипотека недоступна для строительства', { exact: false });
+  const payment = result.locator('.mortgage-calc__hero-num');
+  const it = calc.getByRole('button', { name: /^IT\s/ });
+  const select = async (name: string) => {
+    await picker.click();
+    await calc.getByRole('option', { name, exact: true }).click();
+    await expect(calc.getByRole('combobox', { name: 'Регион строительства' })).toHaveValue(name);
+  };
+
+  // Same city is still valid for non-IT programs; test switching program after selection.
+  await select('Москва');
+  await expect(payment).toBeVisible();
+  await it.click();
+  await expect(notice).toBeVisible();
+  await expect(payment).toHaveCount(0);
+  await expect(result.getByRole('button', { name: 'Рассчитать ипотеку' })).toHaveCount(0);
+
+  await select('Московская область');
+  await expect(notice).toHaveCount(0);
+  await expect(payment).toBeVisible();
+
+  await select('Санкт-Петербург');
+  await expect(notice).toBeVisible();
+  await expect(payment).toHaveCount(0);
+  await expect(result.getByRole('button', { name: 'Рассчитать ипотеку' })).toHaveCount(0);
+
+  await select('Ленинградская область');
+  await expect(notice).toHaveCount(0);
+  await expect(payment).toBeVisible();
+});
