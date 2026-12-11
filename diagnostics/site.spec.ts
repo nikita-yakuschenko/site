@@ -123,7 +123,9 @@ test('form open, client validation and invisible captcha @critical', async ({ pa
   expect((await config.json()).configured).toBe(true)
   await expect(page.locator('.smart-captcha')).toHaveCount(0)
   // Invalid fields prevent the captcha challenge and any lead submission.
-  await form.locator('button[type=submit]').click()
+  const submitButton = form.locator('button[type=submit]')
+  if (info.project.use.hasTouch) await submitButton.tap()
+  else await submitButton.click()
   await expect(form.locator('input[name=name]')).toHaveAttribute('aria-invalid', 'true')
   await expect(page.locator('.smart-captcha')).toHaveCount(0)
   await dialog.getByRole('button', { name: /Закрыть/ }).first().click()
