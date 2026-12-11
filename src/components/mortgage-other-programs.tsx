@@ -2,7 +2,7 @@ import { IconArrowUpRight } from "@tabler/icons-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { nbspText } from "../lib/copy";
+import { copy, nbspText } from "../lib/copy";
 import { mortgageHref, type MortgageProgramId } from "../lib/mortgage";
 
 /**
@@ -46,7 +46,7 @@ const PROGRAM_CARDS: readonly {
     id: "it",
     className: "mortgage-program--it",
     title: "IT-ипотека",
-    rate: "6%",
+    rate: copy.itMortgage.headingRate,
     image: "/persons/it.png",
     imageW: 904,
     imageH: 975,

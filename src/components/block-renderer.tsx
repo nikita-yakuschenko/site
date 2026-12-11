@@ -189,7 +189,7 @@ function MortgageShowcase({ block }: { block: LayoutBlock }) {
         {/* Семейной в ряду нет: ей посвящён баннер выше. */}
         <div className="mortgage-showcase__programs" data-cms-block="mortgageShowcase.programs">
           <a className="mortgage-program mortgage-program--it" href="/it-mortgage">
-            <span>IT-ипотека</span><strong>6%</strong><small>Для специалистов <span>IT-компаний</span></small>
+            <span>IT-ипотека</span><strong>{copy.itMortgage.headingRate}</strong><small>Для специалистов <span>IT-компаний</span></small>
             <Image className="mortgage-program__art" src={optimizedSrc('/persons/it.png')} unoptimized alt="" width={904} height={975} sizes="160px" quality={90} />
             <span className="series-bento__go" aria-hidden="true">
               <IconArrowUpRight size={18} stroke={2} />
