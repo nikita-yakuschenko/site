@@ -45,7 +45,7 @@ export function MortgagePageContent({
      сочинять правила государственных программ вместо заказчика нельзя. */
   return (<CMSStaticBlock cmsBlockKey="MortgageProgramPage" scope={`/${programId === "market" ? "basic" : programId === "rural" ? "agro" : programId}-mortgage`}>{(
     <>
-      <MortgageHero content={content} />
+      <MortgageHero content={content} programId={programId} />
       <MortgageCalculator
         projects={projects}
         initialProgramId={programId === "family" ? "family39" : programId}
@@ -63,7 +63,8 @@ export function MortgagePageContent({
   )}</CMSStaticBlock>);
 }
 
-function MortgageHero({ content }: { content: MortgageContent }) {
+function MortgageHero({ content, programId }: { content: MortgageContent; programId: MortgageProgramId }) {
+    const isItMortgage = programId === "it";
     return (
       <PageHero data-cms-content-connected
         headingId="mortgage-hero-title"
@@ -93,8 +94,8 @@ function MortgageHero({ content }: { content: MortgageContent }) {
         variant={content.heroCutout ? "cutout" : "family"}
         actions={
           <>
-            <ScrollTo className="btn btn-yellow" target="mortgage-calc">
-              {copy.mortgageCalcCta}
+            <ScrollTo className="btn btn-yellow" target={isItMortgage ? "contacts" : "mortgage-calc"}>
+              {isItMortgage ? "Оставить заявку" : copy.mortgageCalcCta}
               <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
             </ScrollTo>
             <Link className="page-hero__more" href="/catalog">

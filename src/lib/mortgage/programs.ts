@@ -66,7 +66,7 @@ export const MORTGAGE_PROGRAMS: readonly MortgageProgram[] = [
   {
     id: "it",
     label: "IT",
-    rate: 0.06,
+    rate: 0.039,
     minDownPaymentPercent: 0.2,
     minTermYears: 1,
     maxTermYears: 30,

@@ -54,12 +54,24 @@ test("family budget respects down payment, total cap and market split", () => {
 });
 
 test("other programs ignore children and keep fixed rates and terms", () => {
+  const expectedRates = { it: .039, rural: .03, market: .16 };
   for (const programId of ["it", "rural", "market"] as const) {
     const input = { programId, region: "nn" as const, propertyPrice: 8e6, downPayment: 2e6, termYears: 30 };
     expect(calculateMortgage({ ...input, childrenCount: 1 })).toEqual(calculateMortgage({ ...input, childrenCount: 3 }));
     const result = calculateMortgage(input);
     expect(result.subsidyMonths).toBeNull();
     expect(result.totalPayment).toBeCloseTo(result.monthlyPayment * result.termMonths, 4);
-    expect(result.monthlyPayment).toBeCloseTo(annuityPayment(6e6, getMortgageProgram(programId).rate, result.termMonths), 6);
+    expect(result.parts[0]!.annualRate).toBe(expectedRates[programId]);
+    expect(result.monthlyPayment).toBeCloseTo(annuityPayment(6e6, expectedRates[programId], result.termMonths), 6);
   }
+});
+
+test("IT combined mortgage uses 3.9% up to the subsidized limit", () => {
+  const result = calculateMortgage({ programId: "it", region: "nn", propertyPrice: 15e6, downPayment: 3e6, termYears: 20 });
+  const expectedPayment = annuityPayment(9e6, .039, 240) + annuityPayment(3e6, .16, 240);
+  expect(result.errors).toEqual([]);
+  expect(result.parts.map(({ principal, annualRate }) => [principal, annualRate])).toEqual([[9e6, .039], [3e6, .16]]);
+  expect(result.monthlyPayment).toBeCloseTo(expectedPayment, 6);
+  expect(result.totalPayment).toBeCloseTo(expectedPayment * 240, 4);
+  expect(result.overpayment).toBeCloseTo(expectedPayment * 240 - 12e6, 4);
 });
