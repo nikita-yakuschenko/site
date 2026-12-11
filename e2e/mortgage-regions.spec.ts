@@ -27,7 +27,7 @@ test('region search uses word prefixes and all four capital regions get capital 
 });
 
 for (const route of ['/family-mortgage']) {
-test(`region selection works without changing house price: ${route}`, async ({ page }) => {
+test(`region selection preserves house price and the fixed 3.9% payment: ${route}`, async ({ page }) => {
   await page.goto(route);
   const calc = page.locator('#mortgage-calc');
   const region = calc.getByRole('combobox', { name: 'Регион строительства' });
@@ -45,7 +45,8 @@ test(`region selection works without changing house price: ${route}`, async ({ p
   await region.fill('Лен');
   await region.press('Enter');
   await expect(region).toHaveValue('Ленинградская область');
-  await expect(calc.locator(".mortgage-calc__hero-num")).not.toHaveText(initialPayment);
+  // The initial partner program has one fixed rate and this loan fits both regional limits.
+  await expect(calc.locator(".mortgage-calc__hero-num")).toHaveText(initialPayment);
   await expect(price).toHaveValue(initialPrice);
   await region.fill('неттакогорегиона');
   await expect(page.getByRole('status').filter({ hasText: 'Регион не найден' })).toBeVisible();
