@@ -88,7 +88,7 @@ test('catalog filters and favorites @critical', async ({ page }, info) => diagno
   }
 }))
 
-test('region change and project prices @critical', async ({ page }, info) => diagnose(page, info, 'region change and project prices', async () => {
+test('region change and project prices @critical', async ({ page }, info) => diagnose(page, info, 'region change and project prices', async expectRegionChange => {
   await functionalConsent(page, String(info.project.use.baseURL))
   const projects = await publishedProjects(page)
   expect(projects.length).toBeGreaterThan(0)
@@ -97,11 +97,28 @@ test('region change and project prices @critical', async ({ page }, info) => dia
   await expect(page.locator('.project-config')).toBeVisible()
   const before = await page.locator('.project-config').innerText()
   const total = page.locator('.project-config__total-sum').first()
+  const numericTotal = async () => {
+    const digits = (await total.innerText()).replace(/\D/g, '')
+    expect(digits, 'A numeric project total is required').not.toBe('')
+    const amount = Number(digits)
+    expect(amount).toBeGreaterThan(0)
+    return amount
+  }
+  const priceBefore = await numericTotal()
+  const card = new URL(page.url())
   if (fixture) await expect(total).toHaveText(/1\s700\s000/)
   await page.locator('.site-region__trigger').click()
+  if (!fixture) expectRegionChange()
+  beginNavigation(page)
   await page.getByRole('option', { name: /Московская область/ }).click()
+  if (!fixture) {
+    await page.waitForURL(url => url.origin === 'https://msk.avgst.ru' && url.pathname === card.pathname
+      && url.search === card.search && url.hash === card.hash, { waitUntil: 'domcontentloaded' })
+    await applicationReady(page)
+  }
   await expect(page.locator('.site-region__label')).toHaveText('Московская область')
   await expect.poll(() => page.locator('.project-config').innerText()).not.toBe(before)
+  await expect.poll(numericTotal).not.toBe(priceBefore)
   if (fixture) await expect(total).toHaveText(/2\s100\s000/)
 }))
 

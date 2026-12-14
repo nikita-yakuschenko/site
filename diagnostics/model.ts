@@ -34,11 +34,42 @@ export function captchaProviderSource(location: string) {
   } catch { return false }
 }
 
-export function runtimeSeverity(category: string, hydration: boolean, location: string, origin: string): Finding['severity'] {
+export function applicationSource(location: string, origins: string | readonly string[]): Finding['source'] {
+  try {
+    const url = new URL(location)
+    if (!['http:', 'https:'].includes(url.protocol)) return 'unknown'
+    return (typeof origins === 'string' ? [origins] : origins).includes(url.origin) ? 'application' : 'third-party'
+  } catch { return 'unknown' }
+}
+
+/** Declared at the region click, never a general regional-domain allowlist. */
+export function regionNavigation(cardUrl: string) {
+  const card = new URL(cardUrl)
+  if (card.origin !== 'https://avgst.ru' || card.username || card.password || !/^\/catalog\/[a-z0-9-]+$/.test(card.pathname))
+    throw new Error('Region navigation requires a production project card')
+  const origin = 'https://msk.avgst.ru'
+  const final = new URL(card.pathname + card.search + card.hash, origin).href
+  const finalRequest = new URL(final)
+  finalRequest.hash = ''
+  const endpoint = new URL('/api/site-region', origin)
+  endpoint.searchParams.set('returnTo', card.pathname + card.search + card.hash)
+  let endpointRequested = false
+  let finalRequested = false
+  return {
+    origin,
+    request(raw: string) {
+      if (raw === endpoint.href && !endpointRequested) { endpointRequested = true; return true }
+      if (raw === finalRequest.href && endpointRequested && !finalRequested) { finalRequested = true; return true }
+      return false
+    },
+    navigation: (raw: string) => (endpointRequested && raw === endpoint.href) || (finalRequested && raw === final),
+  }
+}
+
+export function runtimeSeverity(category: string, hydration: boolean, location: string, origin: string | readonly string[]): Finding['severity'] {
   if (['scenario-failure', 'origin-escape', 'runtime-image-optimizer'].includes(category)) return 'critical'
   if (captchaProviderSource(location)) return 'warning'
-  let application = false
-  try { application = new URL(location).origin === origin } catch { /* Unknown remains critical for hydration. */ }
+  const application = applicationSource(location, origin) === 'application'
   if (hydration || (application && ['exception', 'console-error', 'script-failure', 'http-5xx'].includes(category))) return 'critical'
   if (['console-warning', 'console-error', 'navigation-fetch-cancelled'].includes(category) || (/^https?:/.test(location) && !application)) return 'warning'
   return 'info'
@@ -50,10 +81,10 @@ export const cancelledImageConsole = (browser: string, message: string, elapsedS
   browser.startsWith('firefox') && message.includes('Image corrupt or truncated.') &&
   elapsedSinceCancellation !== undefined && Math.abs(elapsedSinceCancellation) <= 500
 
-export function webkitNavigationFetch(message: string, stack: string, browser: string, navigating: boolean, origin: string) {
+export function webkitNavigationFetch(message: string, stack: string, browser: string, navigating: boolean, origin: string | readonly string[]) {
   if (!navigating || !browser.startsWith('webkit') || !/due to access control checks\.$/.test(message)) return false
   const url = stack.match(/^Fetch API cannot load (https?:\/\/\S+) due to access control checks\./)?.[1]
-  return Boolean(url && new URL(url).origin === origin)
+  return Boolean(url && applicationSource(url, origin) === 'application')
 }
 
 export function groupFindings(runs: DiagnosticRun[]) {
