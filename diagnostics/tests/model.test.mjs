@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { captchaProviderSource, cancelledImageConsole, groupFindings, navigationCancellation, runtimeSeverity, scenarioKey, webkitNavigationFetch } from '../model.ts'
+import { applicationSource, captchaProviderSource, cancelledImageConsole, groupFindings, navigationCancellation, regionNavigation, runtimeSeverity, scenarioKey, webkitNavigationFetch } from '../model.ts'
 
 test('frequency counts scenario runs, preserves browser/device profiles and repeated events', () => {
   const finding = { scenario: 'form', browser: 'webkit', fingerprint: 'same', severity: 'critical' }
@@ -57,4 +57,85 @@ test('provider recovery is visible, app hydration and functional failures remain
   assert.equal(runtimeSeverity('exception', true, 'https://smartcaptcha.cloud.yandex.ru/react.js', origin), 'warning')
   assert.equal(runtimeSeverity('scenario-failure', false, 'https://smartcaptcha.cloud.yandex.ru/react.js', origin), 'critical')
   assert.equal(runtimeSeverity('exception', true, origin + '/captcha.js', origin), 'critical')
+})
+
+const card = 'https://avgst.ru/catalog/barnhouse-73?variant=frame#price'
+const endpoint = 'https://msk.avgst.ru/api/site-region?returnTo=%2Fcatalog%2Fbarnhouse-73%3Fvariant%3Dframe%23price'
+const finalRequest = 'https://msk.avgst.ru/catalog/barnhouse-73?variant=frame'
+const final = finalRequest + '#price'
+
+test('declared region navigation accepts only the endpoint then the exact project address', () => {
+  const policy = regionNavigation(card)
+  assert.equal(policy.navigation(final), false)
+  assert.equal(policy.request(finalRequest), false)
+  const plain = regionNavigation('https://avgst.ru/catalog/barnhouse-73')
+  assert.equal(plain.request('https://msk.avgst.ru/api/site-region?returnTo=%2Fcatalog%2Fbarnhouse-73'), true)
+  assert.equal(plain.request('https://msk.avgst.ru/catalog/barnhouse-73'), true)
+  assert.equal(plain.navigation('https://msk.avgst.ru/catalog/barnhouse-73'), true)
+  assert.equal(policy.request(endpoint), true)
+  assert.equal(policy.navigation(endpoint), true)
+  assert.equal(policy.navigation(final), false)
+  assert.equal(policy.request(finalRequest), true)
+  assert.equal(policy.navigation(final), true)
+  assert.equal(policy.request(endpoint), false)
+  assert.equal(policy.request(finalRequest), false)
+})
+
+test('region navigation rejects other domains, protocols, ports, paths and return targets', () => {
+  for (const wrong of [
+    endpoint.replace('msk.avgst.ru', 'evil.test'),
+    endpoint.replace('msk.avgst.ru', 'msk.avgst.ru.evil.test'),
+    endpoint.replace('https:', 'http:'),
+    endpoint.replace('https:', 'ftp:'),
+    endpoint.replace('https://', 'https://user:password@'),
+    endpoint.replace('msk.avgst.ru', 'msk.avgst.ru:444'),
+    endpoint.replace('/api/site-region', '/api/other'),
+    endpoint.replace('barnhouse-73', 'barnhouse-74'),
+    endpoint + '&extra=1',
+  ]) {
+    const policy = regionNavigation(card)
+    assert.equal(policy.request(wrong), false, wrong)
+    assert.equal(policy.navigation(wrong), false, wrong)
+    assert.equal(policy.request(finalRequest), false, 'An undeclared endpoint must not unlock the card')
+    assert.equal(runtimeSeverity('origin-escape', false, wrong, ['https://avgst.ru', policy.origin]), 'critical')
+  }
+  for (const wrong of [
+    final.replace('msk.avgst.ru', 'evil.test'),
+    final.replace('https:', 'http:'),
+    final.replace('msk.avgst.ru', 'msk.avgst.ru:444'),
+    final.replace('barnhouse-73', 'barnhouse-74'),
+    final.replace('?variant=frame', ''),
+    final.replace('#price', '#other'),
+    card,
+  ]) {
+    const policy = regionNavigation(card)
+    policy.request(endpoint)
+    policy.request(finalRequest)
+    assert.equal(policy.navigation(wrong), false, wrong)
+    assert.equal(policy.request(wrong), false, wrong)
+  }
+  for (const wrong of [finalRequest.replace('barnhouse-73', 'barnhouse-74'), finalRequest.replace('?variant=frame', ''), finalRequest + '&extra=1']) {
+    const policy = regionNavigation(card)
+    policy.request(endpoint)
+    assert.equal(policy.request(wrong), false, wrong)
+  }
+  for (const wrong of ['http://127.0.0.1:3000/catalog/barnhouse-73', 'https://avgst.ru/catalog', 'https://msk.avgst.ru/catalog/barnhouse-73'])
+    assert.throws(() => regionNavigation(wrong), /production project card/)
+})
+
+test('regional runtime errors are application-critical only in the declared action', () => {
+  const origins = ['https://avgst.ru', regionNavigation(card).origin]
+  for (const category of ['exception', 'console-error', 'http-5xx', 'script-failure']) {
+    assert.equal(applicationSource(final, origins), 'application')
+    assert.equal(runtimeSeverity(category, false, final, origins), 'critical')
+    assert.equal(applicationSource(final, origins[0]), 'third-party')
+    assert.equal(runtimeSeverity(category, false, final, origins[0]), 'warning')
+  }
+  assert.equal(runtimeSeverity('origin-escape', false, final, origins[0]), 'critical')
+  assert.equal(applicationSource('https://msk.avgst.ru:444/error.js', origins), 'third-party')
+  assert.equal(applicationSource('not a URL', origins), 'unknown')
+  const message = 'Fetch API cannot load https://msk.avgst.ru/api/config due to access control checks.'
+  assert.equal(webkitNavigationFetch(message, message, 'webkit-mobile', true, origins), true)
+  assert.equal(webkitNavigationFetch(message, message, 'webkit-mobile', false, origins), false)
+  assert.equal(webkitNavigationFetch(message, message, 'webkit-mobile', true, origins[0]), false)
 })

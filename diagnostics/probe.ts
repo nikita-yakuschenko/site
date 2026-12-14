@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import type { Page, Request, TestInfo } from '@playwright/test'
-import { captchaProviderSource, cancelledImageConsole, expectedCMSImageOptimization, navigationCancellation, runtimeSeverity, scenarioKey, webkitNavigationFetch, type Finding } from './model'
+import { applicationSource, captchaProviderSource, cancelledImageConsole, expectedCMSImageOptimization, navigationCancellation, regionNavigation, runtimeSeverity, scenarioKey, webkitNavigationFetch, type Finding } from './model'
 
 export type { Finding } from './model'
 
@@ -23,9 +23,11 @@ function reactHydration(text: string) {
 const navigationIntents = new WeakMap<Page, () => void>()
 export function beginNavigation(page: Page) { navigationIntents.get(page)?.() }
 
-export async function diagnose(page: Page, info: TestInfo, scenario: string, action: () => Promise<void>) {
+export async function diagnose(page: Page, info: TestInfo, scenario: string, action: (expectRegionChange: () => void) => Promise<void>) {
   const findings: Finding[] = []
   const origin = new URL(info.project.use.baseURL || 'https://avgst.ru').origin
+  let region: ReturnType<typeof regionNavigation> | undefined
+  const applicationOrigins = () => region ? [origin, region.origin] : [origin]
   let navigating = false
   let documentGeneration = 0
   const requestDocuments = new WeakMap<Request, number>()
@@ -36,6 +38,8 @@ export async function diagnose(page: Page, info: TestInfo, scenario: string, act
   const imageMessages: { finding: Finding; url: string; at: number }[] = []
   page.on('request', request => {
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+      if (region && !region.request(request.url()))
+        add('origin-escape', `Unexpected document request: ${safeUrl(request.url())}`, '', origin)
       navigating = true
       documentGeneration++
     }
@@ -43,14 +47,13 @@ export async function diagnose(page: Page, info: TestInfo, scenario: string, act
   })
   page.on('domcontentloaded', () => { navigating = false })
   page.on('framenavigated', frame => {
-    if (frame === page.mainFrame() && /^https?:/.test(frame.url()) && new URL(frame.url()).origin !== origin)
+    if (frame === page.mainFrame() && (region ? !region.navigation(frame.url()) : /^https?:/.test(frame.url()) && new URL(frame.url()).origin !== origin))
       add('origin-escape', `Scenario left ${origin}: ${safeUrl(frame.url())}`, '', origin)
   })
   const add = (category: string, message: string, stack = '', location = page.url()) => {
-    const source = !/^https?:/.test(location) ? 'unknown'
-      : new URL(location).origin === origin ? 'application' : 'third-party'
+    const source = applicationSource(location, applicationOrigins())
     const provider = captchaProviderSource(location)
-    const severity = runtimeSeverity(category, reactHydration(message + stack), location, origin)
+    const severity = runtimeSeverity(category, reactHydration(message + stack), location, applicationOrigins())
     const cleanMessage = scrub(message)
     const finding: Finding = {
       url: safeUrl(page.url()), scenario: scenarioKey(scenario), browser: info.project.name,
@@ -82,7 +85,7 @@ export async function diagnose(page: Page, info: TestInfo, scenario: string, act
     const frameUrl = error.stack?.match(/\bat\s+[^\n]*?\((https?:\/\/[^)]+)\)/)?.[1]
       || error.stack?.match(/\bat\s+(https?:\/\/[^\s)]+)/)?.[1]
       || error.message.match(/\(error: (https?:\/\/[^)]+)\)/)?.[1]
-    const category = webkitNavigationFetch(error.message, error.stack || '', info.project.name, navigating, origin)
+    const category = webkitNavigationFetch(error.message, error.stack || '', info.project.name, navigating, applicationOrigins())
       ? 'navigation-fetch-cancelled' : 'exception'
     add(category, error.message, error.stack || '', frameUrl || page.url())
   })
@@ -115,7 +118,11 @@ export async function diagnose(page: Page, info: TestInfo, scenario: string, act
       `${response.status()} ${safeUrl(response.url())}`, '', response.url())
   })
   let actionError: unknown
-  try { await action() } catch (error) {
+  try { await action(() => {
+    if (process.env.DIAG_TARGET !== 'production' || origin !== 'https://avgst.ru' || region)
+      throw new Error('Region change is only allowed once in a production scenario')
+    region = regionNavigation(page.url())
+  }) } catch (error) {
     actionError = error
     add('scenario-failure', error instanceof Error ? error.message : String(error),
       error instanceof Error ? error.stack || '' : '')
