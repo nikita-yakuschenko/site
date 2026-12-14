@@ -44,6 +44,23 @@ export function recordCMSFailure(operation: CMSOperation, reason: Failure, conte
   console.warn(JSON.stringify({ event: 'cms.request', operation, outcome: reason, status, requestId: requestId(context.requestId), route: routeTemplate(context.route), buildId: process.env.APP_BUILD_ID || 'unknown' }))
 }
 
+export type ConfigurationOutcome = 'missing-key' | 'non-OK' | 'timeout' | 'network' | 'JSON' | 'transform' | 'empty' | 'success'
+
+/** Closed fields only: never serialize upstream errors, headers, bodies or URLs. */
+export function recordConfigurationOutcome(slug: string, id: string | undefined, outcome: ConfigurationOutcome, status: number | null, durationMs: number, inputEmpty: boolean | null) {
+  const buildId = process.env.APP_BUILD_ID || ''
+  try {
+    console[outcome === 'success' ? 'info' : 'warn'](JSON.stringify({
+      event: 'cms.request', operation: 'catalog.configurations', requestId: requestId(id), route: '/catalog/[slug]',
+      slug: slug.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ? slug : 'unknown',
+      status: status !== null && Number.isInteger(status) && status >= 100 && status <= 599 ? status : null,
+      durationMs: Number.isFinite(durationMs) ? Math.round(Math.min(60000, Math.max(0, durationMs)) * 10) / 10 : 0,
+      outcome, resultKind: outcome === 'success' ? 'tiers' : 'fallback-null', inputEmpty,
+      buildId: /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(buildId) ? buildId : 'unknown',
+    }))
+  } catch { /* Telemetry must not change the resolver's return value. */ }
+}
+
 /** Timings include fetch + JSON decoding; cachePolicy is configured policy, not an inferred HIT. */
 export async function requestCMSJSON<T>(operation: CMSOperation, url: string, init: CMSRequestInit, decode: (data: unknown) => T, context: Context = {}): Promise<T> {
   const started = performance.now()
