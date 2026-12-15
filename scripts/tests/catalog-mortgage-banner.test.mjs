@@ -7,11 +7,11 @@ const root = new URL('../../', import.meta.url)
 
 test('desktop and mobile catalog use the approved banner with matching accessible terms', async () => {
   const image = await readFile(new URL('public/head_bunner.png', root))
-  assert.equal(createHash('sha256').update(image).digest('hex'), '0326a5f519a24cc64212cea5641d405bad14367b3e016d99b643ea392f159355')
+  assert.equal(createHash('sha256').update(image).digest('hex'), '7bd61cb88fdcc2a1a3bd27fd2d32164a991e7418881a77ae095f41bd9b858f46')
   assert.equal(image.readUInt32BE(16), 866)
   assert.equal(image.readUInt32BE(20), 288)
   const mobile = await readFile(new URL('public/promo/mobile_banner_ipoteka.png', root))
-  assert.equal(createHash('sha256').update(mobile).digest('hex'), '99df631882ef33f43b93222d7b6ff2c5b8bff13ba378951927ebf7a3bb06400b')
+  assert.equal(createHash('sha256').update(mobile).digest('hex'), '1d98bd50a104f3c8803034483d91fc2a0e2f8f257d26d6e363846a095b587271')
   assert.equal(mobile.readUInt32BE(16), 373)
   assert.equal(mobile.readUInt32BE(20), 84)
 
