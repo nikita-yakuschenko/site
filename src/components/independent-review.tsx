@@ -1,11 +1,12 @@
 "use client";
-import { CMSContentBlock } from './cms-content'
+import { CMSContentBlock, useCMSBlock } from './cms-content'
 
 import { Fragment, useState } from "react";
 import { PersonCard } from "./person-card";
 import { PhotoLocationBadge } from "./photo-tile";
 import { copy, nbspText } from "../lib/copy";
 import { optimizedSrc } from "../lib/media";
+import { independentReviewPosterFields, independentReviewPosterKey, isStockReviewPoster, legacyReviewPosterKey } from "../lib/independent-review-posters";
 import { VideoLightbox, reviewEmbedSrc } from "./video-lightbox";
 
 type ReviewVideo = (typeof copy.independentReview.videos)[number];
@@ -23,8 +24,17 @@ export function IndependentReview({
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const current: ReviewVideo = data.videos[active] ?? data.videos[0];
+  const { key, parts } = useCMSBlock("independentReview");
+  const posterFields = independentReviewPosterFields(key);
+  const posterKey = independentReviewPosterKey(key, current);
+  const savedPoster = parts.find(part => part.key === posterKey);
+  const legacyPoster = parts.find(part => part.key === legacyReviewPosterKey(key));
+  const replacement = savedPoster?.image ?? (
+    !savedPoster && isStockReviewPoster(legacyPoster?.originalImage, current.poster) ? legacyPoster?.image : undefined
+  );
+  const usesStockPoster = !replacement || isStockReviewPoster(replacement, current.poster);
 
-  return (<CMSContentBlock cmsBlockKey="independentReview">{(
+  return (<CMSContentBlock cmsBlockKey="independentReview" additionalFields={posterFields}>{(
     <section
       className="section independent-review"
       data-cms-block="independentReview"
@@ -65,12 +75,13 @@ export function IndependentReview({
             aria-label={`Смотреть: ${current.title}. ${current.place} ${current.duration}`}
           >
             <img
-              src={optimizedSrc(current.poster, 828, 60)}
+              data-cms-content-connected
+              src={optimizedSrc(usesStockPoster ? current.poster : replacement, 828, 60)}
               alt=""
               loading="lazy"
               decoding="async"
               style={
-                "posterFocus" in current
+                usesStockPoster && "posterFocus" in current
                   ? { objectPosition: current.posterFocus }
                   : undefined
               }
