@@ -10,6 +10,7 @@ const xml = (value: unknown) => String(value).replace(/[^\u0009\u000A\u000D\u002
 
 export function catalogYml(projects: Project[], prices: ProjectPrice[], now = new Date(), mediaOrigin = defaultOrigin, priceKind: PriceKind = 'cash-nn') {
   const origin = priceKind.endsWith('-msk') ? `https://${MOSCOW_SITE_HOST}` : defaultOrigin
+  const salesNotes = priceKind.startsWith('cash-') ? '      <sales_notes>Цена при оплате наличными</sales_notes>\n' : ''
   const priceMap = new Map<number, number>()
   for (const row of prices) {
     if (row.region !== priceKind) continue
@@ -58,7 +59,7 @@ export function catalogYml(projects: Project[], prices: ProjectPrice[], now = ne
       if (!collectionPictures.has(collectionId)) collectionPictures.set(collectionId, picture.href)
     }
     const param = (name: string, value: unknown, unit = '') => value == null || value === '' ? '' : `      <param name="${name}"${unit ? ` unit="${unit}"` : ''}>${xml(value)}</param>\n`
-    return [`    <offer id="${xml(id)}" available="true">\n      <url>${origin}/catalog/${xml(project.slug)}</url>\n      <price>${price}</price>\n      <currencyId>RUR</currencyId>\n      <categoryId>${category}</categoryId>\n      <picture>${xml(picture.href)}</picture>\n      <name>${xml(project.name)}</name>\n      <vendor>Авангард Строй</vendor>\n      <vendorCode>AVGST${project.slug.replaceAll('-', '').toUpperCase()}</vendorCode>\n      <description>${xml(description)}</description>\n${param('Площадь', project.areaValue, 'м²')}${param('Количество спален', project.bedrooms)}${param('Количество санузлов', project.bathrooms)}${param('Количество этажей', project.floorsValue)}${param('Тип дома', project.technologyBadge)}${collectionIds.map(collectionId => `      <collectionId>${collectionId}</collectionId>\n`).join('')}    </offer>`]
+    return [`    <offer id="${xml(id)}" available="true">\n      <url>${origin}/catalog/${xml(project.slug)}</url>\n      <price>${price}</price>\n      <currencyId>RUR</currencyId>\n      <categoryId>${category}</categoryId>\n      <picture>${xml(picture.href)}</picture>\n      <name>${xml(project.name)}</name>\n      <vendor>Авангард Строй</vendor>\n      <vendorCode>AVGST${project.slug.replaceAll('-', '').toUpperCase()}</vendorCode>\n      <description>${xml(description)}</description>\n${salesNotes}      <country_of_origin>Россия</country_of_origin>\n${param('Площадь', project.areaValue, 'м²')}${param('Количество спален', project.bedrooms)}${param('Количество санузлов', project.bathrooms)}${param('Количество этажей', project.floorsValue)}${param('Тип дома', project.technologyBadge)}${collectionIds.map(collectionId => `      <collectionId>${collectionId}</collectionId>\n`).join('')}    </offer>`]
   })
   const collectionXml = collections.filter(collection => collectionPictures.has(collection.id)).map(collection =>
     `      <collection id="${collection.id}">\n        <url>${xml(new URL(collection.href, origin).href)}</url>\n        <picture>${xml(collectionPictures.get(collection.id))}</picture>\n        <name>${xml(collection.name)}</name>\n        <description>${xml(collection.description)}</description>\n      </collection>`
