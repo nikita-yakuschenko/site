@@ -276,8 +276,8 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
               <div className="passport-concept__mortgage-new"><span>3,9%</span><small>на 30 лет</small></div>
             </div>
             <ul className="passport-concept__mortgage-facts">
-              <li>Получите одобрение до 11 декабря</li>
-              <li>Осталось <span className="passport-concept__mortgage-slots">2 из 11</span> мест</li>
+              <li>Получите одобрение до {isCatalogBanner ? '31' : '11'} декабря</li>
+              {!isCatalogBanner && <li>Осталось <span className="passport-concept__mortgage-slots">2 из 11</span> мест</li>}
             </ul>
             <form className="passport-concept__mortgage-form" data-status={status} onSubmit={sendMortgage} aria-busy={status === 'sending'}>
               <FloatingField label={copy.phone}>
