@@ -5,13 +5,15 @@ import { priceImportEndpoint } from './price-import-endpoint'
 import { marketingPricePreviewEndpoint } from './marketing-price-endpoint'
 import { priceKinds } from '../config/price-kinds'
 import { nextPriceHistory } from '../config/price-history'
+import { notifySiteRevalidate } from '../config/revalidate'
 
 export const ProjectPrices: CollectionConfig = {
   slug: 'project-prices', labels: { singular: 'Цена проекта', plural: 'Прайс' },
   admin: { useAsTitle: 'lookupKey', defaultColumns: ['project', 'configuration', 'region', 'price', 'updatedAt'] },
   access: { read: authenticated, create: contentWriter, update: contentWriter, delete: contentManager },
   endpoints: [priceImportEndpoint, marketingPricePreviewEndpoint],
-  hooks: { beforeValidate: [async ({ data, originalDoc, req }) => {
+  hooks: { afterChange: [() => { notifySiteRevalidate(['prices']) }], afterDelete: [() => { notifySiteRevalidate(['prices']) }],
+    beforeValidate: [async ({ data, originalDoc, req }) => {
     if (!data) return data
     const row = { ...originalDoc, ...data }
     const projectID = typeof row.project === 'object' ? row.project.id : row.project

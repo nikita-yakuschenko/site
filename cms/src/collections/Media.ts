@@ -1,6 +1,7 @@
 import type { Access, CollectionBeforeOperationHook, CollectionConfig, Endpoint, PayloadRequest } from 'payload'
 import { authenticated, contentManager, contentWriter } from '../access/staff'
 import { mediaFitResponse } from '../config/media-fit'
+import { notifySiteRevalidate } from '../config/revalidate'
 
 // Имя файла без расширения. Пустые название и alt не должны блокировать сохранение.
 function labelFromFilename(filename?: string | null) {
@@ -116,6 +117,8 @@ export function createMedia({ directory, uploadsEnabled }: { directory: string; 
     },
     hooks: {
       beforeOperation: [restrictPublicMediaList],
+      afterChange: [() => { notifySiteRevalidate(['projects', 'blocks', 'stories']) }],
+      afterDelete: [() => { notifySiteRevalidate(['projects', 'blocks', 'stories']) }],
       beforeValidate: [({ data, req }) => {
         if (!data) return data
         const label = labelFromFilename(typeof data.filename === 'string' ? data.filename : req.file?.name)

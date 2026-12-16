@@ -12,9 +12,12 @@ import { acceptLead } from '../config/lead-intake'
 import { enqueue, settings as automationSettings } from '../automation/store'
 import { resolveLeadClassification } from '../config/lead-classification'
 import { leadClassificationEndpoint } from './lead-classification-endpoint'
+import { notifySiteRevalidate } from '../config/revalidate'
 
 export const LeadDelivery: GlobalConfig = {
   slug: 'lead-delivery', label: 'Отправка заявок', access: { read: superAdmin, update: superAdmin },
+  // Глобал не удаляется, поэтому только afterChange.
+  hooks: { afterChange: [() => { notifySiteRevalidate(['settings']) }] },
   fields: [
     { name: 'mode', label: 'Способ отправки', type: 'select', required: true, defaultValue: 'disabled', options: [{ value: 'disabled', label: 'Отключено' }, { value: 'test', label: 'Тестовый обработчик' }, { value: 'webhook', label: 'API / вебхук' }, { value: 'roistat', label: 'Roistat (универсальный вебхук)' }], admin: { description: 'Сделку в Битрикс24 создаёт Roistat. Адрес вебхука и счётчики задаются в интеграциях.' } },
     { name: 'deliveryEnabled', label: 'Передача включена', type: 'checkbox', defaultValue: true, admin: { hidden: true } },

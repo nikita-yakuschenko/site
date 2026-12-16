@@ -23,6 +23,7 @@ import { projectReactionsEndpoint, projectReactionsWriteEndpoint, projectViewsEn
 import { normalizeConfigurations } from '../config/project-configurations'
 import { catalogFromConfiguration, configurationKeys, isModularTechnology } from '../../../src/lib/catalog/configuration-rules'
 import { claimProductCode } from './record-id'
+import { notifySiteRevalidate } from '../config/revalidate'
 
 const legacyImageDescription = 'legacy: URL, оставлен только для значений, не перенесённых на imageMedia; новые данные пишутся в imageMedia. Удаляется после шага Б.'
 const imageFields: Field[] = [
@@ -48,7 +49,7 @@ export const Projects: CollectionConfig = {
   versions: { drafts: true, maxPerDoc: 20 },
   access: { read: authenticated, create: contentWriter, update: contentWriter, delete: contentManager },
   endpoints: [projectCopyEndpoint, ...projectOrderEndpoints, projectHeroEndpoint, projectExteriorsEndpoint, projectInteriorsEndpoint, projectBuiltEndpoint, projectNextStepsEndpoint, projectPlansEndpoint, projectConfigurationsEndpoint, projectCatalogEndpoint, projectPartnerCabinetEndpoint, projectYmlOptionsEndpoint, projectYmlEndpoint, projectYmlFeedEndpoint, projectReactionsEndpoint, projectReactionsWriteEndpoint, projectViewsEndpoint],
-  hooks: { afterChange: [({ doc }) => { clearPublicMediaCache(); return doc }], afterDelete: [({ doc }) => { clearPublicMediaCache(); return doc }], beforeDelete: [async ({ id, req }) => {
+  hooks: { afterChange: [({ doc }) => { clearPublicMediaCache(); notifySiteRevalidate(['projects']); return doc }], afterDelete: [({ doc }) => { clearPublicMediaCache(); notifySiteRevalidate(['projects']); return doc }], beforeDelete: [async ({ id, req }) => {
     // Price rows require a project, so they go first
     await req.payload.delete({ collection: 'project-prices', where: { project: { equals: id } }, req, overrideAccess: true })
   }], beforeValidate: [async ({ data, operation, req }) => {
