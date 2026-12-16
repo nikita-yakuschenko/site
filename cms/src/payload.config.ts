@@ -95,7 +95,14 @@ export default buildConfig({
   sharp,
   upload: { limits: { fileSize: 100 * 1024 * 1024 } },
   db: postgresAdapter({
-    pool: { connectionString: environment.databaseURL, connectionTimeoutMillis: 5000, max: 10 },
+    pool: {
+      connectionString: environment.databaseURL,
+      // 30 с: под перегрузкой БД медленный ответ лучше быстрой ошибки соединения
+      connectionTimeoutMillis: environment.dbPoolConnectTimeoutMs,
+      max: environment.dbPoolMax,
+      idleTimeoutMillis: environment.dbPoolIdleTimeoutMs,
+      keepAlive: true,
+    },
     push: !environment.production && process.env.PAYLOAD_DB_PUSH === 'true',
     disableCreateDatabase: true,
     migrationDir: path.resolve(root, 'migrations'),
@@ -104,6 +111,7 @@ export default buildConfig({
   typescript: { outputFile: path.resolve(root, 'payload-types.ts') },
   logger: { options: { level: 'warn', redact: ['password', 'token', 'secret', 'connectionString', 'req.headers.authorization', 'req.headers.cookie'] } },
   onInit: async (payload) => {
+    payload.db.pool.on('error', (error) => payload.logger.error({ err: error }, 'Ошибка простаивающего соединения БД'))
     if (process.env.CMS_MAINTENANCE === '1') return
     const prepareContent = process.env.NEXT_PHASE !== 'phase-production-build' && process.env.npm_lifecycle_event !== 'build' && !process.env.DATABASE_URL?.includes('://build:build@')
     if (prepareContent) {

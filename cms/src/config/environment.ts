@@ -1,3 +1,8 @@
+function positiveInt(value: string | undefined, fallback: number) {
+  const parsed = Number(value)
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
+}
+
 export function readEnvironment(env: NodeJS.ProcessEnv = process.env) {
   const databaseURL = env.DATABASE_URL
   const secret = env.PAYLOAD_SECRET
@@ -19,5 +24,8 @@ export function readEnvironment(env: NodeJS.ProcessEnv = process.env) {
     databaseURL, secret, publicURL: url.origin, production,
     mediaDir: env.CMS_MEDIA_DIR || './media',
     uploadsEnabled: !production || (env.CMS_MEDIA_PERSISTENT === 'true' && Boolean(env.CMS_MEDIA_DIR?.startsWith('/'))),
+    dbPoolMax: positiveInt(env.CMS_DB_POOL_MAX, 20),
+    dbPoolConnectTimeoutMs: positiveInt(env.CMS_DB_POOL_CONNECT_TIMEOUT_MS, 30000),
+    dbPoolIdleTimeoutMs: positiveInt(env.CMS_DB_POOL_IDLE_TIMEOUT_MS, 30000),
   }
 }
