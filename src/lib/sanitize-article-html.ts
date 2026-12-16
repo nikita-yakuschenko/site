@@ -42,8 +42,11 @@ type HtmlNode = {
 }
 
 function safeUrl(value: string, allowContact: boolean) {
-  const url = value.trim()
-  if (url.startsWith('/') && !url.startsWith('//')) return true
+  // Браузеры нормализуют "\" в "/" для http(s), поэтому "/\evil.com" — это
+  // "//evil.com", то есть чужой хост. Проверяем уже нормализованное значение.
+  const url = value.trim().replace(/\\/g, '/')
+  if (url.startsWith('//')) return false
+  if (url.startsWith('/')) return true
   if (allowContact && url.startsWith('#')) return true
   try {
     const parsed = new URL(url)

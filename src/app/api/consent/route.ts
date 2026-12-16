@@ -21,8 +21,9 @@ export async function POST(request: Request) {
   let body: Body;
   try {
     body = (await readJsonLimited(request, 8192)) as Body;
-  } catch {
-    return NextResponse.json({ error: "bad-json" }, { status: 400 });
+  } catch (error) {
+    // Тело больше лимита — это 413, а не 400: статус несёт RequestLimitError.
+    return requestFailure(error);
   }
 
   const action = body.action;

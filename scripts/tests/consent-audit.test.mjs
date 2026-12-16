@@ -5,6 +5,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { appendConsentAuditEvent, consentAuditEvent } from '../../src/lib/consent-audit.ts'
+import { POST as consent } from '../../src/app/api/consent/route.ts'
 
 const hash = (address, secret) => createHmac('sha256', secret).update(address).digest('hex')
 
@@ -29,4 +30,35 @@ test('consent audit stores only the HMAC of the last-hop address', async t => {
 test('consent audit omits the hash when there is no usable address', () => {
   const request = new Request('https://avgst.ru/api/consent', { headers: { 'x-forwarded-for': 'not-an-ip' } })
   assert.equal(consentAuditEvent(request, {}, 'necessary_only', 'test-secret').ipHash, undefined)
+})
+
+function passRateLimit(t) {
+  const key = process.env.CMS_SITE_API_KEY
+  const original = globalThis.fetch
+  process.env.CMS_SITE_API_KEY = 'test-rate-limit-key'
+  globalThis.fetch = async () => new Response('{}', { status: 200 })
+  t.after(() => {
+    globalThis.fetch = original
+    if (key === undefined) delete process.env.CMS_SITE_API_KEY
+    else process.env.CMS_SITE_API_KEY = key
+  })
+}
+
+test('consent returns 413 for an oversized body and 400 for invalid JSON', async t => {
+  passRateLimit(t)
+  const oversized = await consent(new Request('https://avgst.ru/api/consent', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: 'x'.repeat(64 * 1024),
+  }))
+  assert.equal(oversized.status, 413)
+  assert.deepEqual(await oversized.json(), { error: 'request-too-large' })
+
+  const invalid = await consent(new Request('https://avgst.ru/api/consent', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{"action":',
+  }))
+  assert.equal(invalid.status, 400)
+  assert.deepEqual(await invalid.json(), { error: 'invalid-json' })
 })

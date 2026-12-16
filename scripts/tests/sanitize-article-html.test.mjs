@@ -30,6 +30,9 @@ test('article HTML removes unsafe attributes regardless of case and encoding', (
   assert.equal(sanitizeArticleHtml('<img SRC="https://ok.test/a.webp" ONERROR="alert(1)">'), '<img SRC="https://ok.test/a.webp">')
   assert.equal(sanitizeArticleHtml('<img src="data:text/html;base64,PHNjcmlwdD4=">'), '<img>')
   assert.equal(sanitizeArticleHtml('<a href="//evil.test/x">x</a>'), '<a>x</a>')
+  // Браузер читает "\" как "/": "/\evil.test" — это "//evil.test", то есть чужой хост.
+  assert.equal(sanitizeArticleHtml('<a href="/\\evil.test/x">x</a>'), '<a>x</a>')
+  assert.equal(sanitizeArticleHtml('<img src="/\\evil.test/pixel.png">'), '<img>')
   assert.equal(sanitizeArticleHtml('<a href="java&#x73;cript:alert(1)">x</a>'), '<a>x</a>')
   assert.equal(sanitizeArticleHtml('<p style="background:url(javascript:alert(1))">ok</p>'), '<p>ok</p>')
 })
