@@ -92,7 +92,7 @@ test('health is a minimal DB-independent liveness response', async () => {
   const response = GET()
   assert.equal(response.status, 200)
   assert.equal(response.headers.get('Cache-Control'), 'no-store')
-  assert.deepEqual(await response.json(), { status: 'ok', revision: process.env.CMS_REVISION ?? 'unknown' })
+  assert.deepEqual(await response.json(), { status: 'ok' })
 })
 
 test('anonymous media access is limited to images referenced by connected public blocks', async () => {
