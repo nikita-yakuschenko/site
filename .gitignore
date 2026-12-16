@@ -18,7 +18,8 @@ next-env.d.ts
 .idea/
 .claude/
 public/media/factory-video.mp4
-data/
+data/*
+!data/journal.sqlite
 sessions/
 !src/data/
 !src/data/manufacture-frames*.json
