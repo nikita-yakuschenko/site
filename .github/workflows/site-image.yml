@@ -22,8 +22,10 @@ permissions:
   contents: read
   packages: write
 
+# One gate for every production release and the scheduled browser audit: a later run waits,
+# never cancels, so a deploy is not interrupted by the audit and the audit by a deploy.
 concurrency:
-  group: site-release-main
+  group: production-release-gate
   cancel-in-progress: false
 
 jobs:

@@ -1,0 +1,43 @@
+# Temporary verification harness for the production release gate. Removed before merge.
+name: Gate verify audit
+
+on:
+  pull_request:
+    types: [labeled]
+
+jobs:
+  wait-for-releases:
+    if: github.event.label.name == 'gate-verify-audit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Wait for running and queued release runs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          while :; do
+            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" --jq '[.workflow_runs[]
+              | select(.path == ".github/workflows/gate-verify-release.yml")
+              | select(.status == "in_progress" or .status == "queued" or .status == "waiting")] | length')
+            echo "release runs in progress or queued: $busy"
+            [ "$busy" -eq 0 ] && break
+            sleep 15
+          done
+
+  audit:
+    needs: wait-for-releases
+    if: github.event.label.name == 'gate-verify-audit'
+    concurrency:
+      group: production-release-gate-verify
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Hold the gate like the scheduled audit does
+        run: |
+          echo "role=audit run=${{ github.run_id }} started=$(date -u +%H:%M:%S)"
+          sleep 60
+          echo "role=audit run=${{ github.run_id }} finished=$(date -u +%H:%M:%S)"

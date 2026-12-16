@@ -1,0 +1,22 @@
+# Temporary verification harness for the production release gate. Removed before merge.
+name: Gate verify release
+
+on:
+  pull_request:
+    types: [labeled]
+
+concurrency:
+  group: production-release-gate-verify
+  cancel-in-progress: false
+
+jobs:
+  hold:
+    if: github.event.label.name == 'gate-verify-release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Occupy the gate like a release run does
+        run: |
+          echo "role=release run=${{ github.run_id }} started=$(date -u +%H:%M:%S)"
+          sleep 90
+          echo "role=release run=${{ github.run_id }} finished=$(date -u +%H:%M:%S)"

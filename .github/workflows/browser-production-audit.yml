@@ -9,7 +9,35 @@ permissions:
   contents: read
 
 jobs:
+  # A pending run in a concurrency group is replaced by the next arrival, so the audit must not
+  # queue behind a release: it waits here, outside the gate, until the gate is free.
+  wait-for-releases:
+    name: Wait until releases finish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Wait for running and queued release runs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          while :; do
+            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" --jq '[.workflow_runs[]
+              | select(.path == ".github/workflows/site-image.yml" or .path == ".github/workflows/cms-image.yml")
+              | select(.status == "in_progress" or .status == "queued" or .status == "waiting")] | length')
+            echo "release runs in progress or queued: $busy"
+            [ "$busy" -eq 0 ] && break
+            sleep 30
+          done
   browser-audit:
+    needs: wait-for-releases
+    # The audit holds the same production gate for its whole run: a release triggered while the
+    # audit runs waits instead of restarting the site under test.
+    concurrency:
+      group: production-release-gate
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
