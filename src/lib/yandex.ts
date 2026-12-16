@@ -1,5 +1,6 @@
 import { unstable_rethrow } from 'next/navigation'
 import { readCMSJSON } from './cms/request'
+import { cmsReadTimeout } from './cms/budget'
 import { decodeObject } from '../server/cms-request'
 import type { TrafficRegion } from './region-traffic'
 import type { CmsTag } from './cms/tags'
@@ -28,7 +29,7 @@ export async function activeMetricaCounterId(siteRegion: TrafficRegion | null) {
   try {
     const data = await readCMSJSON('settings.metrica', `${cmsOrigin()}/api/globals/lead-delivery/metrica`, {
       next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(cmsReadTimeout('settings.metrica', 3000)),
     }, decodeObject)
     if (data.enabled === false) return 0
     if (siteRegion === 'msk') return moscowMetricaCounterId
@@ -46,7 +47,7 @@ export async function activeMapsApiKey() {
   try {
     const data = await readCMSJSON('settings.maps', `${cmsOrigin()}/api/globals/lead-delivery/maps-key`, {
       next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(cmsReadTimeout('settings.maps', 3000)),
     }, decodeObject)
     if (data.enabled === false) return ''
     const key = typeof data.key === 'string' ? data.key.trim() : ''

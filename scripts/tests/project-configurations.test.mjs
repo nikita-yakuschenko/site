@@ -19,7 +19,7 @@ function setup(t) {
   delete process.env.BROWSER_DIAGNOSTICS_FIXTURE_CATALOG
   delete process.env.CMS_REQUEST_LOGS
   console.info = console.warn = value => records.push(value)
-  AbortSignal.timeout = ms => { assert.equal(ms, 5000); return new AbortController().signal }
+  AbortSignal.timeout = ms => { assert.equal(ms, 2500); return new AbortController().signal }
   globalThis.fetch = async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200, json: async () => valid } }
   t.after(() => {
     globalThis.fetch = fetch; console.info = info; console.warn = warn; AbortSignal.timeout = timeout

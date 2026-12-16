@@ -1,5 +1,6 @@
 import { unstable_rethrow } from 'next/navigation'
 import { readCMSJSON } from './cms/request'
+import { cmsReadTimeout } from './cms/budget'
 import { decodeObject } from '../server/cms-request'
 import { fallbackMessengerLinks, type MessengerLinks } from './messengers'
 import type { CmsTag } from './cms/tags'
@@ -20,7 +21,7 @@ export async function activeMessengerLinks(): Promise<MessengerLinks> {
   try {
     const data = await readCMSJSON('settings.messengers', `${cmsOrigin()}/api/globals/lead-delivery/messengers`, {
       next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(cmsReadTimeout('settings.messengers', 3000)),
     }, decodeObject)
     return {
       max: hrefOf(data.max, fallback.max),

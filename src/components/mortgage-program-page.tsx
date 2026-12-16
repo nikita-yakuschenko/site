@@ -3,6 +3,8 @@ import { IconChevronRight } from "@tabler/icons-react";
 import { MortgagePageContent } from "./mortgage-page";
 import { SiteChrome } from "./site-chrome";
 import { CmsCatalogProvider } from "../lib/catalog/cms-provider";
+import { isCMSUnavailable } from "../server/cms-request";
+import { unstable_rethrow } from "next/navigation";
 import { copy, footerAboutFor } from "../lib/copy";
 import { mortgageTitle, type MortgageProgramId } from "../lib/mortgage";
 import { SITE } from "../lib/site";
@@ -22,7 +24,11 @@ export async function MortgageProgramPage({
 }: {
   programId: MortgageProgramId;
 }) {
-  const { items } = await catalog.list({ siteCode: SITE.code });
+  const { items } = await catalog.list({ siteCode: SITE.code }).catch(error => {
+    unstable_rethrow(error);
+    if (!isCMSUnavailable(error)) throw error;
+    return { items: [], rest: [] };
+  });
 
   return (
     <SiteChrome

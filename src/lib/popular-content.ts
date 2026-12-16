@@ -1,11 +1,14 @@
 import 'server-only'
 import { cache } from 'react'
 import { connection } from 'next/server'
+import { unstable_rethrow } from 'next/navigation'
 import type { LayoutBlock } from '../components/block-renderer'
 import { catalogOrder } from './catalog/order'
 import type { CatalogProject } from './catalog/types'
 import type { CmsCatalogProvider } from './catalog/cms-provider'
+import { isCMSUnavailable } from '../server/cms-request'
 import type { CmsTag } from './cms/tags'
+import { cmsReadTimeout } from './cms/budget'
 
 type Part = { key?: string; text?: string; href?: string }
 
@@ -15,7 +18,7 @@ const readParts = cache(async (key: string): Promise<Part[] | null> => {
   if (!apiKey) return null
   try {
     const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
-    const response = await fetch(`${origin}/api/blocks/content?key=${encodeURIComponent(key)}`, { headers: { Authorization: `Bearer ${apiKey}` }, next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] }, signal: AbortSignal.timeout(5000) })
+    const response = await fetch(`${origin}/api/blocks/content?key=${encodeURIComponent(key)}`, { headers: { Authorization: `Bearer ${apiKey}` }, next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] }, signal: AbortSignal.timeout(cmsReadTimeout('content', 3000)) })
     if (!response.ok) return null
     const data = await response.json()
     return Array.isArray(data.parts) ? data.parts : null
@@ -35,7 +38,11 @@ export async function applyPopularProjects(blocks: readonly LayoutBlock[], catal
   const heading = parts?.find(part => part.key === 'popularProjects.heading')?.text
   const button = parts?.find(part => part.key === 'popularProjects.button')?.text
   const next = blocks.map(block => block.blockType === 'popularProjects' ? { ...block, ...(heading ? { heading } : {}), ...(button ? { catalogLabel: button } : {}) } : block)
-  const { items } = await catalog.list({ siteCode })
+  const { items } = await catalog.list({ siteCode }).catch(error => {
+    unstable_rethrow(error)
+    if (!isCMSUnavailable(error)) throw error
+    return { items: [], rest: [] }
+  })
   const chosen = (parts || []).filter(part => /^popularProjects\.slot\.\d+$/.test(part.key || '') && part.href)
   const projects = chosen.map(part => items.find(item => item.cmsId === part.href)).filter((item): item is CatalogProject => Boolean(item))
   return { blocks: next, projects: projects.length ? projects : stablePopular(items, 6) }

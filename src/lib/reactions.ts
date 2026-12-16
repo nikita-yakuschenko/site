@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto'
+import { cmsReadTimeout } from './cms/budget'
 
 export const VOTER_COOKIE = 'avgst_voter'
 export const VOTER_MAX_AGE = 60 * 60 * 24 * 365
@@ -39,7 +40,7 @@ export async function readProjectReactions(slug: string, voterId?: string): Prom
     const response = await fetch(`${origin}/api/projects/reactions?${query}`, {
       headers: { Authorization: `Bearer ${key}` },
       cache: 'no-store',
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(cmsReadTimeout('reactions', 2500)),
     })
     if (!response.ok) return empty
     const data = await response.json() as Partial<ReactionCounts>
