@@ -245,6 +245,18 @@ async function ensureSampleProjects(payload: Payload) {
   return `Тестовых проектов +${created.length}.`
 }
 
+// New rows store the relation only. The legacy text URL stays empty so the import
+// cannot reintroduce a stale link after a file is replaced.
+export function sampleProjectMedia(source: CatalogProject, file: (publicPath?: string | null) => { id: number } | undefined) {
+  return {
+    floorPlans: source.floorPlans.map(image => ({ imageMedia: file(image)?.id ?? null })),
+    about: [
+      { title: 'О проекте', text: source.description, imageMedia: file(source.imageUrl)?.id ?? null },
+      { title: 'Как его строят', text: 'Домокомплект изготавливается на производстве и собирается на участке.', imageMedia: file(source.exteriors[1])?.id ?? null },
+    ],
+  }
+}
+
 async function createSample(payload: Payload, sample: { source: CatalogProject; importKey: string; slug: string; name: string; series: 'panel' | 'modular' }) {
   const source = sample.source
   const paths = [...new Set([
@@ -304,7 +316,7 @@ async function createSample(payload: Payload, sample: { source: CatalogProject; 
       configurations,
       exteriors: source.exteriors.map(image => photoRow(image, file(image))),
       interiors: source.interiors.map(image => photoRow(image, file(image))),
-      floorPlans: source.floorPlans.map(image => ({ image: file(image)?.url || image })),
+      ...sampleProjectMedia(source, file),
       plans,
       built: [
         ...builtPhotos.map(photo => ({ type: 'photo' as const, caption: photo.caption || null, ...photoRow(photo.image, file(photo.image)) })),
@@ -313,10 +325,6 @@ async function createSample(payload: Payload, sample: { source: CatalogProject; 
       options: [
         { key: 'terrace', name: 'Терраса', price: 180000, defaultSelected: false },
         { key: 'canopy', name: 'Навес', price: 95000, defaultSelected: true },
-      ],
-      about: [
-        { title: 'О проекте', text: source.description, image: hero?.url || source.imageUrl },
-        { title: 'Как его строят', text: 'Домокомплект изготавливается на производстве и собирается на участке.', image: file(source.exteriors[1])?.url || source.exteriors[1] || source.imageUrl },
       ],
       _status: 'published',
     },

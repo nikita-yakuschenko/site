@@ -38,8 +38,10 @@ const readMedia: Access = async ({ req }) => {
 async function loadPublicMediaIds(req: PayloadRequest): Promise<number[]> {
   const projects = await req.payload.find({
     collection: 'projects', overrideAccess: true, depth: 0, pagination: false,
-    where: { and: [{ _status: { equals: 'published' } }, { or: [{ heroContentSource: { equals: 'database' } }, { exteriorsContentSource: { equals: 'database' } }, { interiorsContentSource: { equals: 'database' } }, { builtContentSource: { equals: 'database' } }, { plansContentSource: { equals: 'database' } }] }] },
-    select: { heroContentSource: true, exteriorsContentSource: true, interiorsContentSource: true, builtContentSource: true, plansContentSource: true, plans: true, desktopImage: true, mobileImage: true, exteriors: true, interiors: true, built: true },
+    // depth: 0 намеренно: здесь собираются id связанных картинок для фильтра
+    // публичного списка media. URL не отдаётся, поэтому раскрывать связь не нужно.
+    where: { and: [{ _status: { equals: 'published' } }, { or: [{ heroContentSource: { equals: 'database' } }, { exteriorsContentSource: { equals: 'database' } }, { interiorsContentSource: { equals: 'database' } }, { builtContentSource: { equals: 'database' } }, { plansContentSource: { equals: 'database' } }, { 'about.imageMedia': { exists: true } }, { 'floorPlans.imageMedia': { exists: true } }] }] },
+    select: { heroContentSource: true, exteriorsContentSource: true, interiorsContentSource: true, builtContentSource: true, plansContentSource: true, plans: true, desktopImage: true, mobileImage: true, exteriors: true, interiors: true, built: true, about: true, floorPlans: true },
   })
   const projectMedia = projects.docs.flatMap(project => [
     ...(project.heroContentSource === 'database' ? [project.desktopImage, project.mobileImage] : []),
@@ -47,6 +49,8 @@ async function loadPublicMediaIds(req: PayloadRequest): Promise<number[]> {
     ...(project.interiorsContentSource === 'database' ? (project.interiors || []).map(row => row.photo) : []),
     ...(project.plansContentSource === 'database' ? (project.plans || []).flatMap(variant => (variant.floors || []).map(floor => floor.photo)) : []),
     ...(project.builtContentSource === 'database' ? (project.built || []).map(row => row.photo) : []),
+    ...(project.about || []).map(row => row.imageMedia),
+    ...(project.floorPlans || []).map(row => row.imageMedia),
   ])
   const stories = await req.payload.find({
     collection: 'stories', overrideAccess: true, depth: 0, pagination: false,

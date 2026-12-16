@@ -154,7 +154,7 @@ export type CatalogProject = {
    * Пусто значит, что текста ещё нет: раздел тогда показывает только то,
    * что собирается из данных, и не выдумывает остального.
    */
-  about: { title: string; text: string; image?: string }[]
+  about: { title: string; text: string; image?: string | null }[]
   exteriors: string[]
   interiors: string[]
   floorPlans: string[]

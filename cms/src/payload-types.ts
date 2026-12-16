@@ -713,7 +713,8 @@ export interface Project {
     | null;
   floorPlans?:
     | {
-        image: string;
+        image?: string | null;
+        imageMedia?: (number | null) | Media;
         id?: string | null;
       }[]
     | null;
@@ -899,6 +900,7 @@ export interface Project {
         title: string;
         text: string;
         image?: string | null;
+        imageMedia?: (number | null) | Media;
         id?: string | null;
       }[]
     | null;
@@ -1913,6 +1915,7 @@ export interface ProjectsSelect<T extends boolean = true> {
     | T
     | {
         image?: T;
+        imageMedia?: T;
         id?: T;
       };
   plans?:
@@ -2106,6 +2109,7 @@ export interface ProjectsSelect<T extends boolean = true> {
         title?: T;
         text?: T;
         image?: T;
+        imageMedia?: T;
         id?: T;
       };
   importKey?: T;

@@ -11,7 +11,8 @@ try {
   const admins = await payload.find({ collection: 'users', where: { and: [{ role: { equals: 'super-admin' } }, { isBlocked: { equals: false } }] }, limit: 1, overrideAccess: true })
   assert(admins.docs[0])
   const req = await createLocalReq({ user: { ...admins.docs[0], collection: 'users' } }, payload)
-  const catalog = await payload.find({ collection: 'projects', limit: 100, req, overrideAccess: false })
+  // depth: 1 обязателен: этот скрипт читает about/floorPlans, где картинки лежат в связи с media.
+  const catalog = await payload.find({ collection: 'projects', limit: 100, depth: 1, req, overrideAccess: false })
   for (const doc of catalog.docs.filter(doc => doc.name === 'Проверка' && /^verify-\d+$/.test(doc.slug) && !doc.importKey)) await payload.delete({ collection: 'projects', id: doc.id, req, overrideAccess: false })
   assert.equal(catalog.docs.filter(doc => doc.contentImported).length, 38)
   assert(catalog.docs.some(doc => doc.recordType === 'ready-home' && doc.readyHome?.salePrice))

@@ -23,6 +23,7 @@ const publishedProjects = (req: PayloadRequest, overrideAccess: boolean, depth: 
 })
 
 async function buildCatalogYml(req: PayloadRequest, priceKind: PriceKind, overrideAccess: boolean, channel: YmlFeedChannel) {
+  // depth: 2 нужен VK-фиду, чтобы imageMedia планировки пришёл объектом media с url, а не id.
   const depth = channel === 'vk' ? 2 : 1
   const projects = await publishedProjects(req, overrideAccess, depth)
   // low и middle: МД берёт low, остальные middle; kit нужен дилерским kind.
