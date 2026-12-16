@@ -31,6 +31,26 @@ test('shared rate guard does not trust spoofed first-hop IP and fails closed',as
   await requirePublicRequestLimit(a,'views',async(_url,init)=>{assert.equal(JSON.parse(String(init?.body)).identity,requestIdentity(a,'test-key'));return new Response('{}')})
  }finally{if(previous===undefined)delete process.env.CMS_SITE_API_KEY;else process.env.CMS_SITE_API_KEY=previous}
 })
+test('an unavailable limiter accepts the lead as unchecked and keeps consent closed',async()=>{
+ const a=new Request('https://site.test',{headers:{'x-forwarded-for':'2.2.2.2'}})
+ const previous=process.env.CMS_SITE_API_KEY,warn=console.warn,records:string[]=[]
+ process.env.CMS_SITE_API_KEY='test-key'
+ console.warn=(...data:unknown[])=>{records.push(data.join(' '))}
+ try{
+  assert.ok(leadInputSchema.safeParse({name:'Иван',phone:'+79999999999',siteId:1,consent:true,meta:{rateLimitUnchecked:true}}).success)
+  assert.equal(await requirePublicRequestLimit(a,'lead',async()=>{throw new Error('down')}),'unchecked')
+  assert.equal(await requirePublicRequestLimit(a,'lead',async()=>new Response('{}',{status:503})),'unchecked')
+  assert.equal(await requirePublicRequestLimit(a,'lead',async()=>new Response('{}')),'checked')
+  await assert.rejects(requirePublicRequestLimit(a,'consent',async()=>{throw new Error('down')}),(e:unknown)=>e instanceof RequestLimitError&&e.status===503)
+  await assert.rejects(requirePublicRequestLimit(a,'lead',async()=>new Response('{}',{status:429})),(e:unknown)=>e instanceof RequestLimitError&&e.status===429)
+  await assert.rejects(requirePublicRequestLimit(a,'consent',async()=>new Response('{}',{status:429})),(e:unknown)=>e instanceof RequestLimitError&&e.status===429)
+  delete process.env.CMS_SITE_API_KEY
+  assert.equal(await requirePublicRequestLimit(a,'lead',async()=>new Response('{}')),'unchecked')
+  await assert.rejects(requirePublicRequestLimit(a,'consent',async()=>new Response('{}')),(e:unknown)=>e instanceof RequestLimitError&&e.status===503)
+  assert.deepEqual(records.map(line=>line.replace(/ at .*/,'')),['[rate-limit] lead unchecked: network','[rate-limit] lead unchecked: status=503','[rate-limit] lead unchecked: no-key'])
+  assert.ok(!records.join(' ').includes('2.2.2.2'))
+ }finally{console.warn=warn;if(previous===undefined)delete process.env.CMS_SITE_API_KEY;else process.env.CMS_SITE_API_KEY=previous}
+})
 test('database rate limits deny exhausted atomic counters',async()=>{
  const payload={db:{drizzle:{execute:async()=>({rows:[]})}}}
  await assert.rejects(checkRequestLimit(payload as never,'views','a'.repeat(64)),(e:unknown)=>e instanceof RequestLimitError&&e.status===429)

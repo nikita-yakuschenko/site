@@ -18,16 +18,28 @@ export function clientIP(request: { headers: Headers }): string {
 export function requestIdentity(request: { headers: Headers }, secret: string): string {
   return createHmac('sha256', secret).update(clientIP(request)).digest('hex')
 }
-export async function requirePublicRequestLimit(request: Request, scope: RequestScope, send: typeof fetch = fetch) {
+export type RequestLimitState = 'checked' | 'unchecked'
+export async function requirePublicRequestLimit(request: Request, scope: RequestScope, send: typeof fetch = fetch): Promise<RequestLimitState> {
   const key = process.env.CMS_SITE_API_KEY
-  if (!key) throw new RequestLimitError(503, 'rate-limit-unavailable')
+  // Заявка дороже окна проверки: без лимитера lead принимается непроверенным, остальные области закрыты.
+  const unavailable = (reason: string): RequestLimitState => {
+    if (scope !== 'lead') throw new RequestLimitError(503, 'rate-limit-unavailable')
+    console.warn(`[rate-limit] ${scope} unchecked: ${reason} at ${new Date().toISOString()}`)
+    return 'unchecked'
+  }
+  if (!key) return unavailable('no-key')
   try {
     const response = await send(`${process.env.CMS_PUBLIC_URL || 'https://cms.avgst.ru'}/api/request-limits/check`, {
       method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ scope, identity: requestIdentity(request, key) }), signal: AbortSignal.timeout(5000), cache: 'no-store',
     })
-    if (!response.ok) throw new RequestLimitError(response.status === 429 ? 429 : 503, response.status === 429 ? 'too-many-attempts' : 'rate-limit-unavailable')
-  } catch (error) { if (error instanceof RequestLimitError) throw error; throw new RequestLimitError(503, 'rate-limit-unavailable') }
+    if (response.status === 429) throw new RequestLimitError(429, 'too-many-attempts')
+    if (!response.ok) return unavailable(`status=${response.status}`)
+    return 'checked'
+  } catch (error) {
+    if (error instanceof RequestLimitError) throw error
+    return unavailable(error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'network')
+  }
 }
 export function requestFailure(error: unknown): Response {
   const known = error instanceof RequestLimitError
