@@ -77,7 +77,8 @@ function mediaFitEndpoint(directory: string): Endpoint {
 export const PUBLIC_MEDIA_PAGE_DEFAULT = 24
 export const PUBLIC_MEDIA_PAGE_MAX = 100
 export const PUBLIC_MEDIA_TOTAL_MAX = 1000
-const publicMediaFields = { id: true, url: true, width: true, height: true, mimeType: true, alt: true }
+// Payload строит url из filename: без filename в select ссылка на файл пустая.
+const publicMediaFields = { id: true, url: true, filename: true, width: true, height: true, mimeType: true, alt: true }
 
 export const restrictPublicMediaList: CollectionBeforeOperationHook = ({ args, operation, overrideAccess, req }) => {
   // findByID приходит сюда с той же операцией read, но без limit/page — его не трогаем.
