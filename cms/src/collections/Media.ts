@@ -1,12 +1,21 @@
 import type { Access, CollectionBeforeOperationHook, CollectionConfig, Endpoint, PayloadRequest } from 'payload'
+import { randomBytes } from 'node:crypto'
 import { authenticated, contentManager, contentWriter } from '../access/staff'
 import { mediaFitResponse } from '../config/media-fit'
 import { notifySiteRevalidate } from '../config/revalidate'
 
-// Имя файла без расширения. Пустые название и alt не должны блокировать сохранение.
+// Имя без расширения. Пустые название и alt не должны блокировать сохранение.
 function labelFromFilename(filename?: string | null) {
   const base = filename?.split(/[/\\]/).pop()?.replace(/\.[^.]+$/, '').trim()
   return base || 'Изображение'
+}
+
+// Перезаливка в тот же документ должна давать новый URL: иначе next/image отдаёт
+// закэшированную старую картинку до minimumCacheTTL (в Next 16 — 4 часа).
+export function uniqueFileName(original: string) {
+  const ext = /\.[^./\\]+$/.exec(original)?.[0].toLowerCase() ?? ''
+  const base = original.slice(0, original.length - ext.length).replace(/[^a-zA-Z0-9._-]/g, '').toLowerCase()
+  return `${base || 'file'}-${Date.now().toString(36)}-${randomBytes(2).toString('hex')}${ext}`
 }
 
 // Каждая анонимная картинка иначе перечитывает все проекты и исчерпывает пул подключений.
@@ -116,12 +125,18 @@ export function createMedia({ directory, uploadsEnabled }: { directory: string; 
       adminThumbnail: 'thumbnail',
     },
     hooks: {
-      beforeOperation: [restrictPublicMediaList],
+      beforeOperation: [({ operation, req }) => {
+        if ((operation !== 'create' && operation !== 'update') || !req.file) return
+        // Название и alt по умолчанию берут исходное имя, а не имя с меткой времени.
+        req.context.mediaOriginalName = req.file.name
+        req.file.name = uniqueFileName(req.file.name)
+      }, restrictPublicMediaList],
       afterChange: [() => { notifySiteRevalidate(['projects', 'blocks', 'stories']) }],
       afterDelete: [() => { notifySiteRevalidate(['projects', 'blocks', 'stories']) }],
       beforeValidate: [({ data, req }) => {
         if (!data) return data
-        const label = labelFromFilename(typeof data.filename === 'string' ? data.filename : req.file?.name)
+        const original = typeof req.context.mediaOriginalName === 'string' ? req.context.mediaOriginalName : req.file?.name
+        const label = labelFromFilename(typeof data.filename === 'string' ? data.filename : original)
         if (!data.title?.trim()) data.title = label
         if (!data.alt?.trim()) data.alt = data.title
         return data
