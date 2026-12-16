@@ -7,6 +7,7 @@ import { clearPublicMediaCache } from './Media'
 import { configurationTemplateFields } from '../config/configuration-template-fields'
 import { fixedBlocks } from '../config/fixed-blocks'
 import { isStandardRecord } from '../seed/standard-site'
+import { notifySiteRevalidate } from '../config/revalidate'
 
 const access = { read: authenticated, create: contentWriter, update: contentWriter, delete: contentManager }
 
@@ -15,7 +16,12 @@ function registry(slug: 'blocks' | 'forms', singular: string, plural: string): C
     slug, labels: { singular, plural }, access,
     ...(slug === 'blocks' ? { endpoints: [blockContentEndpoint] } : {}),
     hooks: {
-      ...(slug === 'blocks' ? { afterChange: [() => { clearPublicMediaCache() }] } : {}),
+      afterChange: [
+        ...(slug === 'blocks' ? [() => { clearPublicMediaCache() }] : []),
+        // Блоки читаются на depth 1, поэтому правка формы тоже снимает тег blocks.
+        () => { notifySiteRevalidate(['blocks']) },
+      ],
+      afterDelete: [() => { notifySiteRevalidate(['blocks']) }],
       beforeDelete: [async ({ id, req }) => {
         const doc = await req.payload.findByID({ collection: slug, id, depth: 0, overrideAccess: true, req })
         if (isStandardRecord(slug, doc)) throw new Error(slug === 'forms' ? 'Штатная форма входит в структуру сайта и не удаляется.' : 'Штатный блок входит в структуру сайта и не удаляется.')
@@ -54,7 +60,7 @@ export const Pages: CollectionConfig = {
   endpoints: [pageRedirectsEndpoint],
   slug: 'pages', labels: { singular: 'Страница', plural: 'Страницы' }, access,
   versions: { drafts: true, maxPerDoc: 20 },
-  hooks: { beforeDelete: [async ({ id, req }) => {
+  hooks: { afterChange: [() => { notifySiteRevalidate(['pages']) }], afterDelete: [() => { notifySiteRevalidate(['pages']) }], beforeDelete: [async ({ id, req }) => {
     const doc = await req.payload.findByID({ collection: 'pages', id, depth: 0, overrideAccess: true, req })
     if (isStandardRecord('pages', doc)) throw new Error('Штатная страница входит в структуру сайта и не удаляется.')
   }], beforeChange: [async ({ data, operation, originalDoc, req }) => {

@@ -6,6 +6,7 @@ import { projectSlugFromName } from '../config/project-slug'
 import { fetchVideoMetaFromUrl } from '../config/video-meta'
 import { storiesFeedEndpoint } from './stories-feed-endpoint'
 import { storiesVideoMetaEndpoint } from './stories-video-meta-endpoint'
+import { notifySiteRevalidate } from '../config/revalidate'
 
 const galleryBatch = { path: './components/admin/ProjectImageUpload#GalleryBatchUpload', clientProps: { target: 'media' } }
 
@@ -32,7 +33,7 @@ export const Stories: CollectionConfig = {
   versions: { drafts: true, maxPerDoc: 20 },
   access: { read: authenticated, create: contentWriter, update: contentWriter, delete: contentManager },
   endpoints: [storiesFeedEndpoint, storiesVideoMetaEndpoint],
-  hooks: { afterChange: [({ doc }) => { clearPublicMediaCache(); return doc }], afterDelete: [({ doc }) => { clearPublicMediaCache(); return doc }],
+  hooks: { afterChange: [({ doc }) => { clearPublicMediaCache(); notifySiteRevalidate(['stories']); return doc }], afterDelete: [({ doc }) => { clearPublicMediaCache(); notifySiteRevalidate(['stories']); return doc }],
     beforeValidate: [({ data }) => {
       if (!data) return data
       if (typeof data.heading === 'string' && (!data.slug || typeof data.slug !== 'string')) data.slug = projectSlugFromName(data.heading)

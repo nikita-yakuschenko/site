@@ -2,6 +2,7 @@ import { APIError, type CollectionConfig, type GlobalConfig, type Field, type Co
 import { randomBytes } from 'node:crypto'
 import { authenticated, contentManager, superAdmin } from '../access/staff'
 import { settings } from '../automation/store'
+import { notifySiteRevalidate } from '../config/revalidate'
 
 const statusField = { components: { Field: './components/admin/AutomationSelectField#AutomationSelectField' } }
 const access = { read: authenticated, create: contentManager, update: contentManager, delete: superAdmin }
@@ -50,7 +51,7 @@ function eventWorkspaceFields(fields: Field[]): Field[] {
 export const Events: CollectionConfig = {
   slug: 'events', labels: { singular: 'Мероприятие', plural: 'Мероприятия' }, access,
   admin: { useAsTitle: 'title', defaultColumns: ['title', 'startsAt', 'status'], group: 'Мероприятия', components: { views: { list: { Component: './components/admin/AutomationView#EventsListRedirect' } }, edit: { beforeDocumentControls: ['./components/admin/PageMetadataFields#EventRecordMetadata'] } } },
-  hooks: { beforeValidate: [({ data, originalDoc }) => {
+  hooks: { afterChange: [() => { notifySiteRevalidate(['events']) }], afterDelete: [() => { notifySiteRevalidate(['events']) }], beforeValidate: [({ data, originalDoc }) => {
     const next = { ...originalDoc, ...data }
     if (next.startsAt && next.endsAt && !(new Date(next.endsAt).getTime() > new Date(next.startsAt).getTime())) throw new APIError('Окончание мероприятия должно быть позже начала', 400)
     if (next.timezone) try { new Intl.DateTimeFormat('ru', { timeZone: next.timezone }) } catch { throw new APIError('Проверьте часовой пояс', 400) }
