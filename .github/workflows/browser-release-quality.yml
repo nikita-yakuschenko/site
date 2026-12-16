@@ -64,6 +64,8 @@ jobs:
           key: ${{ runner.os }}-stored-webp-v1-${{ hashFiles('public/**', 'scripts/prepare-webp-assets.mjs') }}
           restore-keys: ${{ runner.os }}-stored-webp-v1-
       - run: npm run build
+      - name: Smoke-test the built journal pages
+        run: node scripts/check-journal-render.mjs
       - name: Verify CMS outage, recovery, readiness and client navigation against local mocks
         run: node scripts/check-cms-resilience.mjs . docs/remediation/artifacts
       - name: Regress captcha, cookie notice and resilient page rendering

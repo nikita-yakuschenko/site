@@ -1,4 +1,4 @@
-import parser from 'next/dist/compiled/node-html-parser/index.js'
+import * as htmlParser from 'next/dist/compiled/node-html-parser/index.js'
 
 // Статьи журнала уже проходят allowlist при импорте (scripts/import-journal.py),
 // но рендер не должен доверять хранимому HTML: источник может быть изменён.
@@ -40,6 +40,19 @@ type HtmlNode = {
   setAttribute: (name: string, value: string) => void
   replaceWith: (...nodes: HtmlNode[]) => void
 }
+
+type ParseHtml = (html: string) => HtmlNode
+
+// В бандле Next модуль отдаёт именованный parse. В Node ESM (unit-тесты)
+// именованные экспорты CJS-бандла не видны, и весь module.exports лежит в
+// default. Поддерживаем обе формы, но не даём этому молча сломаться.
+function resolveParser(): ParseHtml {
+  const namespace = htmlParser as unknown as { parse?: ParseHtml; default?: ParseHtml | { parse?: ParseHtml } }
+  const parse = namespace.parse ?? (typeof namespace.default === 'function' ? namespace.default : namespace.default?.parse)
+  if (!parse) throw new Error('node-html-parser: parse недоступен')
+  return parse
+}
+const parseHtml = resolveParser()
 
 function safeUrl(value: string, allowContact: boolean) {
   // Браузеры нормализуют "\" в "/" для http(s), поэтому "/\evil.com" — это
@@ -103,7 +116,7 @@ function cleanNode(node: HtmlNode) {
 }
 
 export function sanitizeArticleHtml(html: string) {
-  const root = parser.parse(html) as unknown as HtmlNode
+  const root = parseHtml(html) as unknown as HtmlNode
   for (const child of [...root.childNodes]) cleanNode(child)
   return (root as unknown as { toString: () => string }).toString()
 }

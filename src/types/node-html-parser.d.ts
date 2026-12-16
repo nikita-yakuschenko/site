@@ -10,6 +10,7 @@ declare module 'next/dist/compiled/node-html-parser/index.js' {
     replaceWith: (...nodes: HtmlNode[]) => void
     toString: () => string
   }
-  const parser: { parse: (html: string) => HtmlNode }
-  export default parser
+  // В бандле Next default — это сама функция parse, а в Node ESM — весь
+  // module.exports. Импортировать default нельзя: форма зависит от сборки.
+  export function parse(html: string): HtmlNode
 }
