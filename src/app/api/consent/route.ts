@@ -1,23 +1,19 @@
-import { clientIP, requirePublicRequestLimit, requestFailure } from '../../../lib/request-limits'
+import { requirePublicRequestLimit, requestFailure } from '../../../lib/request-limits'
 import { readJsonLimited } from '../../../lib/request-security'
+import { appendConsentAuditEvent, consentAuditEvent, type ConsentAuditBody } from '../../../lib/consent-audit'
 import { NextResponse } from "next/server";
-import { appendFile, mkdir } from "node:fs/promises";
-import { join } from "node:path";
-import { randomUUID } from "node:crypto";
-import { CONSENT_VERSION, type ConsentAction } from "../../../consent/types";
+import type { ConsentAction } from "../../../consent/types";
 
 /**
  * Audit trail согласий. БД в контуре ещё нет — пишем JSONL в data/.
  * Когда появится Prisma/Payload, заменить адаптер без смены контракта API.
+ *
+ * IP пишется только как HMAC (ipHash), открытого адреса в файле нет.
+ * Политика хранения и очистки: docs/consent-audit.md.
  */
 
-type Body = {
+type Body = ConsentAuditBody & {
   action?: ConsentAction;
-  consentVersion?: string;
-  functional?: boolean;
-  analytics?: boolean;
-  marketing?: boolean;
-  pageUrl?: string;
 };
 
 export async function POST(request: Request) {
@@ -25,8 +21,9 @@ export async function POST(request: Request) {
   let body: Body;
   try {
     body = (await readJsonLimited(request, 8192)) as Body;
-  } catch {
-    return NextResponse.json({ error: "bad-json" }, { status: 400 });
+  } catch (error) {
+    // Тело больше лимита — это 413, а не 400: статус несёт RequestLimitError.
+    return requestFailure(error);
   }
 
   const action = body.action;
@@ -40,29 +37,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "bad-action" }, { status: 400 });
   }
 
-  const address = clientIP(request);
-  const event = {
-    id: randomUUID(),
-    consentVersion: body.consentVersion || CONSENT_VERSION,
-    createdAt: new Date().toISOString(),
-    action,
-    necessary: true as const,
-    functional: Boolean(body.functional),
-    analytics: Boolean(body.analytics),
-    marketing: Boolean(body.marketing),
-    pageUrl: String(body.pageUrl || "").slice(0, 2000),
-    ip: address === "unknown" ? undefined : address,
-    userAgent: request.headers.get("user-agent")?.slice(0, 500) || undefined,
-  };
+  const secret = process.env.CMS_SITE_API_KEY;
+  if (!secret) return NextResponse.json({ error: "not-configured" }, { status: 503 });
+
+  const event = consentAuditEvent(request, body, action, secret);
 
   try {
-    const dir = join(process.cwd(), "data");
-    await mkdir(dir, { recursive: true });
-    await appendFile(
-      join(dir, "cookie-consent-events.jsonl"),
-      `${JSON.stringify(event)}\n`,
-      "utf8",
-    );
+    await appendConsentAuditEvent(event);
   } catch {
     // Диск недоступен (read-only image) — не валим запрос пользователя.
     console.info("[consent-audit]", event.id, event.action);

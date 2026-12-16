@@ -36,6 +36,7 @@ src/consent/
 Cookie: `avgst_cookie_consent`, version `2026-09-16.2`, Max-Age 12 месяцев, SameSite=Lax, Secure в production.
 
 Audit: `POST /api/consent` → JSONL `data/cookie-consent-events.jsonl` (пока без БД).
+IP хранится только как HMAC (`ipHash`); хранение и очистка — `docs/consent-audit.md`.
 
 Повторное изменение выбора: кнопка **«Настройки cookie»** на странице `/cookies` (не в футере).
 

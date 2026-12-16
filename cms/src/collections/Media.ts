@@ -1,4 +1,4 @@
-import type { Access, CollectionConfig, Endpoint, PayloadRequest } from 'payload'
+import type { Access, CollectionBeforeOperationHook, CollectionConfig, Endpoint, PayloadRequest } from 'payload'
 import { authenticated, contentManager, contentWriter } from '../access/staff'
 import { mediaFitResponse } from '../config/media-fit'
 
@@ -71,6 +71,24 @@ function mediaFitEndpoint(directory: string): Endpoint {
   }
 }
 
+// Анонимный REST-список отдаёт только поля для показа и не больше 100 записей
+// на страницу / 1000 суммарно. Совместимый режим полного списка остаётся у
+// staff: авторизованный REST и Local API проходят без этих ограничений.
+export const PUBLIC_MEDIA_PAGE_DEFAULT = 24
+export const PUBLIC_MEDIA_PAGE_MAX = 100
+export const PUBLIC_MEDIA_TOTAL_MAX = 1000
+const publicMediaFields = { id: true, url: true, width: true, height: true, mimeType: true, alt: true }
+
+export const restrictPublicMediaList: CollectionBeforeOperationHook = ({ args, operation, overrideAccess, req }) => {
+  // findByID приходит сюда с той же операцией read, но без limit/page — его не трогаем.
+  if (overrideAccess || operation !== 'read' || req.user || req.payloadAPI !== 'REST' || !('limit' in args)) return args
+  const requestedLimit = typeof args.limit === 'number' && args.limit > 0 ? args.limit : PUBLIC_MEDIA_PAGE_DEFAULT
+  const limit = Math.max(1, Math.min(requestedLimit, PUBLIC_MEDIA_PAGE_MAX))
+  const requestedPage = typeof args.page === 'number' && args.page > 0 ? args.page : 1
+  const page = Math.min(Math.max(1, requestedPage), Math.ceil(PUBLIC_MEDIA_TOTAL_MAX / limit))
+  return { ...args, limit, page, pagination: true, select: publicMediaFields }
+}
+
 export function createMedia({ directory, uploadsEnabled }: { directory: string; uploadsEnabled: boolean }): CollectionConfig {
   return {
     slug: 'media',
@@ -92,6 +110,7 @@ export function createMedia({ directory, uploadsEnabled }: { directory: string; 
       adminThumbnail: 'thumbnail',
     },
     hooks: {
+      beforeOperation: [restrictPublicMediaList],
       beforeValidate: [({ data, req }) => {
         if (!data) return data
         const label = labelFromFilename(typeof data.filename === 'string' ? data.filename : req.file?.name)
