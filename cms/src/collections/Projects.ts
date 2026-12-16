@@ -24,9 +24,9 @@ import { normalizeConfigurations } from '../config/project-configurations'
 import { catalogFromConfiguration, configurationKeys, isModularTechnology } from '../../../src/lib/catalog/configuration-rules'
 import { claimProductCode } from './record-id'
 
-const legacyImageDescription = 'Устаревшее поле: URL файла. Оставлено для значений, не перенесённых в связь; новые данные пишутся в поле-связь.'
+const legacyImageDescription = 'legacy: URL, оставлен только для значений, не перенесённых на imageMedia; новые данные пишутся в imageMedia. Удаляется после шага Б.'
 const imageFields: Field[] = [
-  { name: 'image', label: 'Изображение', type: 'text', admin: { description: legacyImageDescription } },
+  { name: 'image', label: 'Изображение', type: 'text', admin: { description: legacyImageDescription, readOnly: true } },
   { name: 'imageMedia', label: 'Изображение из медиатеки', type: 'upload', relationTo: 'media', admin: { description: 'Основной источник картинки. Если пусто, берётся устаревшее поле image.' } },
   { name: 'thumbnail', type: 'ui', admin: { components: { Field: './components/admin/ProjectImageField#ProjectImage' } } },
 ]
@@ -292,7 +292,7 @@ export const Projects: CollectionConfig = {
       { name: 'about', label: 'Материалы о проекте', labels: { singular: 'Материал', plural: 'Материалы' }, type: 'array', admin: { initCollapsed: true }, fields: [
         { name: 'title', label: 'Заголовок', type: 'text', required: true },
         { name: 'text', label: 'Текст', type: 'textarea', required: true },
-        { name: 'image', label: 'Изображение', type: 'text', admin: { description: legacyImageDescription } },
+        { name: 'image', label: 'Изображение', type: 'text', admin: { description: legacyImageDescription, readOnly: true } },
         { name: 'imageMedia', label: 'Изображение из медиатеки', type: 'upload', relationTo: 'media', admin: { description: 'Основной источник картинки. Если пусто, берётся устаревшее поле image.' } },
       ] },
     ] },

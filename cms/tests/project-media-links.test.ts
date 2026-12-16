@@ -42,19 +42,25 @@ test('catalog endpoint returns image as a URL string and null without a picture'
       about: [
         { title: 'О проекте', text: 'Текст', image: 'http://localhost:3001/api/media/file/old.webp', imageMedia: { id: 5, url: '/api/media/file/new.webp' } },
         { title: 'Без фото', text: 'Текст', image: null, imageMedia: null },
+        { title: 'Не перенесено', text: 'Текст', image: '/api/media/file/legacy.webp', imageMedia: null },
       ],
       exteriors: [], interiors: [], built: [], floorPlans: [],
     } as unknown as Project
+    const calls: { collection: string; depth?: number }[] = []
     const req = {
       url: 'http://cms.test/api/projects/catalog?slug=draft',
       headers: new Headers({ authorization: 'Bearer test-site-key-0123456789-0123456789' }),
-      payload: { find: async (args: { collection: string }) => ({ docs: args.collection === 'projects' ? [project] : [] }) },
+      payload: { find: async (args: { collection: string; depth?: number }) => { calls.push(args); return { docs: args.collection === 'projects' ? [project] : [] } } },
     } as unknown as PayloadRequest
     const response = await projectCatalogEndpoint.handler(req)
+    // depth 0 would deliver an id instead of a media object, so the reader asks for depth 1.
+    assert.equal(calls.find(call => call.collection === 'projects')?.depth, 1)
     const body = await response.json() as { items: { about: { image: unknown }[] }[] }
     assert.equal(body.items[0].about[0].image, 'http://localhost:3001/api/media/file/new.webp')
     assert.equal(typeof body.items[0].about[0].image, 'string')
     assert.equal(body.items[0].about[1].image, null)
+    // An unmatched legacy value keeps the exact form it had before the relation existed.
+    assert.equal(body.items[0].about[2].image, '/api/media/file/legacy.webp')
   } finally {
     if (previousKey === undefined) delete process.env.CMS_SITE_API_KEY
     else process.env.CMS_SITE_API_KEY = previousKey

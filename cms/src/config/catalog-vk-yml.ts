@@ -54,6 +54,7 @@ export function vkOfferPictures(project: Project, mediaOrigin: string) {
       const legacy = absoluteUrl(variant.image || null, mediaOrigin)
       if (legacy) return legacy
     }
+    // Требует, чтобы проекты пришли с depth >= 1: при depth 0 в imageMedia будет id, а не объект media с url.
     for (const row of project.floorPlans || []) {
       const href = absoluteUrl((typeof row.imageMedia === 'object' && row.imageMedia ? row.imageMedia.url : null) || row.image || null, mediaOrigin)
       if (href) return href

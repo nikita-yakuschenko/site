@@ -108,16 +108,16 @@ test('anonymous media access is limited to images referenced by connected public
         return { docs: [{ media: [{ photo: 31, videoFile: 32 }, { photo: 33 }], relatedCard: { image: 34 }, cover: 35 }, { media: [] }] }
       }
       assert.equal(query.collection, 'projects')
-      assert.deepEqual(query.where, { and: [{ _status: { equals: 'published' } }, { or: [{ heroContentSource: { equals: 'database' } }, { exteriorsContentSource: { equals: 'database' } }, { interiorsContentSource: { equals: 'database' } }, { builtContentSource: { equals: 'database' } }, { plansContentSource: { equals: 'database' } }] }] })
-      assert.deepEqual(query.select, { heroContentSource: true, exteriorsContentSource: true, interiorsContentSource: true, builtContentSource: true, plansContentSource: true, plans: true, desktopImage: true, mobileImage: true, exteriors: true, interiors: true, built: true })
+      assert.deepEqual(query.where, { and: [{ _status: { equals: 'published' } }, { or: [{ heroContentSource: { equals: 'database' } }, { exteriorsContentSource: { equals: 'database' } }, { interiorsContentSource: { equals: 'database' } }, { builtContentSource: { equals: 'database' } }, { plansContentSource: { equals: 'database' } }, { 'about.imageMedia': { exists: true } }, { 'floorPlans.imageMedia': { exists: true } }] }] })
+      assert.deepEqual(query.select, { heroContentSource: true, exteriorsContentSource: true, interiorsContentSource: true, builtContentSource: true, plansContentSource: true, plans: true, desktopImage: true, mobileImage: true, exteriors: true, interiors: true, built: true, about: true, floorPlans: true })
       assert.equal(query.depth, 0)
-      return { docs: [{ heroContentSource: 'database', desktopImage: 5, mobileImage: 9 }, { heroContentSource: 'mock', desktopImage: 99, exteriorsContentSource: 'database', exteriors: [{ photo: 12 }] }, { interiorsContentSource: 'database', interiors: [{ photo: 14 }], exteriors: [{ photo: 98 }] }, { builtContentSource: 'database', built: [{ type: 'photo', photo: 16 }, { type: 'video', photo: 17 }] }, { builtContentSource: 'mock', built: [{ photo: 97 }] }, { plansContentSource: 'database', plans: [{ floors: [{ photo: 21 }, { photo: 22 }] }] }, { plansContentSource: 'mock', plans: [{ floors: [{ photo: 96 }] }] }]  }
+      return { docs: [{ heroContentSource: 'database', desktopImage: 5, mobileImage: 9 }, { heroContentSource: 'mock', desktopImage: 99, exteriorsContentSource: 'database', exteriors: [{ photo: 12 }] }, { interiorsContentSource: 'database', interiors: [{ photo: 14 }], exteriors: [{ photo: 98 }] }, { builtContentSource: 'database', built: [{ type: 'photo', photo: 16 }, { type: 'video', photo: 17 }] }, { builtContentSource: 'mock', built: [{ photo: 97 }] }, { plansContentSource: 'database', plans: [{ floors: [{ photo: 21 }, { photo: 22 }] }] }, { plansContentSource: 'mock', plans: [{ floors: [{ photo: 96 }] }] }, { about: [{ imageMedia: 41 }, { imageMedia: null }], floorPlans: [{ imageMedia: 42 }, { imageMedia: 43 }] }]  }
     } },
   } as unknown as PayloadRequest
   clearPublicMediaCache()
-  assert.deepEqual(await media.access!.read!({ req }), { id: { in: [5, 9, 12, 14, 16, 17, 21, 22, 31, 32, 33, 34, 35] } })
+  assert.deepEqual(await media.access!.read!({ req }), { id: { in: [5, 9, 12, 14, 16, 17, 21, 22, 41, 42, 43, 31, 32, 33, 34, 35] } })
   req.payload.find = (async () => ({ docs: [] })) as unknown as typeof req.payload.find
-  assert.deepEqual(await media.access!.read!({ req }), { id: { in: [5, 9, 12, 14, 16, 17, 21, 22, 31, 32, 33, 34, 35] } })
+  assert.deepEqual(await media.access!.read!({ req }), { id: { in: [5, 9, 12, 14, 16, 17, 21, 22, 41, 42, 43, 31, 32, 33, 34, 35] } })
   clearPublicMediaCache()
   assert.equal(await media.access!.read!({ req }), false)
 })
