@@ -23,7 +23,7 @@ export async function GET() {
     void result.then(() => { current.until = Date.now() + 2000 })
   }
   const ready = await probe.result
-  return NextResponse.json({ status: ready ? 'ready' : 'not-ready', buildId: process.env.APP_BUILD_ID || 'unknown' }, {
+  return NextResponse.json({ status: ready ? 'ready' : 'not-ready' }, {
     status: ready ? 200 : 503,
     headers: { 'Cache-Control': 'no-store', 'X-Request-ID': id, ...(!ready ? { 'Retry-After': '2' } : {}) },
   })

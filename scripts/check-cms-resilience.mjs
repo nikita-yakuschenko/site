@@ -105,12 +105,13 @@ async function openPage(base, mobile = false) {
 
 try {
   await scenario('healthy', async ({ base }) => {
-    await check('build identity and independent health/readiness', async () => {
-      const health = await fetch(base + '/api/health'), data = await health.json(), ready = await fetch(base + '/api/ready')
+    await check('public liveness/readiness expose only status, not build identity', async () => {
+      const health = await fetch(base + '/api/health'), data = await health.json(), ready = await fetch(base + '/api/ready'), readiness = await ready.json()
       assert(health.status === 200 && data.status === 'ok', 'Health is not live')
-      assert(data.buildId === identity.buildId && data.commit === identity.commit, 'Health identifies another build')
-      assert(ready.status === 200 && (await ready.json()).status === 'ready', 'Healthy CMS is not ready')
-      return { buildId: data.buildId, commit: data.commit, health: health.status, readiness: ready.status }
+      assert.deepEqual(Object.keys(data).sort(), ['status', 'timestamp', 'uptimeSeconds'], 'Health exposes build identity')
+      assert(ready.status === 200 && readiness.status === 'ready', 'Healthy CMS is not ready')
+      assert.deepEqual(Object.keys(readiness), ['status'], 'Readiness exposes build identity')
+      return { health: health.status, readiness: ready.status }
     })
     const { context, page } = await openPage(base)
     await check('healthy catalog and genuine missing slug', async () => {

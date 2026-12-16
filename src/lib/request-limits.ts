@@ -10,11 +10,13 @@ export const requestPolicies = {
   staff: { limit: 120, windowMs: 60000 },
 } as const
 export type RequestScope = keyof typeof requestPolicies
-export function requestIdentity(request: { headers: Headers }, secret: string): string {
+export function clientIP(request: { headers: Headers }): string {
   // Traefik appends the connecting address. Never trust a client-supplied first hop.
   const forwarded = request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || ''
-  const ip = isIP(forwarded) ? forwarded : 'unknown'
-  return createHmac('sha256', secret).update(ip).digest('hex')
+  return isIP(forwarded) ? forwarded : 'unknown'
+}
+export function requestIdentity(request: { headers: Headers }, secret: string): string {
+  return createHmac('sha256', secret).update(clientIP(request)).digest('hex')
 }
 export async function requirePublicRequestLimit(request: Request, scope: RequestScope, send: typeof fetch = fetch) {
   const key = process.env.CMS_SITE_API_KEY

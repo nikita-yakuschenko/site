@@ -35,7 +35,7 @@ try {
     await sleep(100)
   }
   if (!ready) throw new Error('Standalone server did not start')
-  const identity = await (await fetch(base + '/api/health')).json()
+  const identity = JSON.parse(fs.readFileSync(path.join(workspace, 'build/identity.json'), 'utf8'))
   for (let run = 1; run <= 5; run++) {
     const chrome = await chromeLauncher.launch({ chromePath: chromium.executablePath(), chromeFlags: ['--headless', '--no-sandbox', '--disable-gpu'] })
     try {

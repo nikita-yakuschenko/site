@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
   logging: {
     browserToTerminal: false,
   },
-  // Версия и коммит пробрасываются в /api/health, чтобы понимать, что именно катится.
+  // Версия и коммит пробрасываются в серверные логи и мониторинг.
   env: {
     APP_VERSION: identity?.version ?? process.env.APP_VERSION ?? '0.1.0',
     APP_COMMIT: identity?.commit ?? process.env.APP_COMMIT ?? 'unknown',

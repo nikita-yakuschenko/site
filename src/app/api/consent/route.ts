@@ -1,4 +1,4 @@
-import { requirePublicRequestLimit, requestFailure } from '../../../lib/request-limits'
+import { clientIP, requirePublicRequestLimit, requestFailure } from '../../../lib/request-limits'
 import { readJsonLimited } from '../../../lib/request-security'
 import { NextResponse } from "next/server";
 import { appendFile, mkdir } from "node:fs/promises";
@@ -40,6 +40,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "bad-action" }, { status: 400 });
   }
 
+  const address = clientIP(request);
   const event = {
     id: randomUUID(),
     consentVersion: body.consentVersion || CONSENT_VERSION,
@@ -50,9 +51,7 @@ export async function POST(request: Request) {
     analytics: Boolean(body.analytics),
     marketing: Boolean(body.marketing),
     pageUrl: String(body.pageUrl || "").slice(0, 2000),
-    ip:
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      undefined,
+    ip: address === "unknown" ? undefined : address,
     userAgent: request.headers.get("user-agent")?.slice(0, 500) || undefined,
   };
 

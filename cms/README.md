@@ -270,8 +270,8 @@ docker run --rm --network dokploy-network --env-file ./cms.runtime.env \
 ```
 
 На production этот запуск делает workflow, а не ручная команда. Секреты лежат
-в env-файле на сервере, права 600. `/api/health` показывает только процесс и
-ревизию. Готовность схемы — `/api/ready`. Не используйте `migrate:fresh` и
+в env-файле на сервере, права 600. `/api/health` показывает только статус
+процесса. Готовность схемы — `/api/ready`. Не используйте `migrate:fresh` и
 `migrate:reset`. Схема production меняется только версионированными миграциями.
 Локальный `push` включается явно через `PAYLOAD_DB_PUSH=true` и в production
 игнорируется.

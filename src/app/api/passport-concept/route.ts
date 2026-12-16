@@ -5,8 +5,11 @@ import { validRegion, validSlug } from '../../../lib/passports/storage'
 import { randomBytes } from 'node:crypto'
 import { passportSkipsLead, planPassportDownload, notePassportDownload, type PassportSignal } from '../../../lib/leads'
 import { leadAttribution } from '../../../lib/lead-attribution'
+import { clientIP, requestFailure } from '../../../lib/request-limits'
+import { readJsonLimited } from '../../../lib/request-security'
 
 const passportChannels = new Set(['max', 'telegram', 'whatsapp'])
+type PassportInput = { phone?: unknown; slug?: unknown; region?: unknown; requestId?: unknown; channel?: unknown; dwellMs?: unknown; leftFast?: unknown }
 function enabled() { return process.env.PASSPORT_ENABLED === '1' }
 function cookieValue(header: string | null, name: string) {
   const prefix = `${name}=`
@@ -20,9 +23,10 @@ function passportSignal(request: Request, input: { dwellMs?: unknown; leftFast?:
 }
 export async function POST(request: Request) {
   if (!enabled()) return new Response(null, { status: 404 })
-  const input = await request.json().catch(() => null)
-  if (!input || typeof input.phone !== 'string' || !isValidRuMobile(input.phone) || typeof input.slug !== 'string' || !validSlug(input.slug) || !validRegion(input.region) || !/^[a-f0-9-]{36}$/.test(input.requestId || '') || (input.channel != null && !passportChannels.has(input.channel))) return Response.json({ error: 'invalid-input' }, { status: 400 })
-  const address = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  let input: PassportInput
+  try { input = await readJsonLimited(request, 8192) as PassportInput } catch (error) { return requestFailure(error) }
+  if (!input || typeof input.phone !== 'string' || !isValidRuMobile(input.phone) || typeof input.slug !== 'string' || !validSlug(input.slug) || typeof input.region !== 'string' || !validRegion(input.region) || !/^[a-f0-9-]{36}$/.test(String(input.requestId || '')) || (input.channel != null && !passportChannels.has(String(input.channel)))) return Response.json({ error: 'invalid-input' }, { status: 400 })
+  const address = clientIP(request)
   const { signal, freshDevice } = passportSignal(request, input)
   const plan = planPassportDownload(address, signal)
   if (plan === 'banned') return Response.json({ error: 'passport-banned' }, { status: 429 })
@@ -39,7 +43,7 @@ export async function POST(request: Request) {
         siteId: 'avgst', formId: 'project-passport', consent: true,
         sourceUrl, sourcePath: `/catalog/${input.slug}`,
         message: `Запрос на получение паспорта проекта: ${document.projectName}`,
-        meta: { ...leadAttribution(sourceUrl, request.headers.get('cookie') || ''), project: input.slug, projectName: document.projectName, region: input.region, action: 'project-passport', ...(passportChannels.has(input.channel) ? { channel: input.channel } : {}) } }
+        meta: { ...leadAttribution(sourceUrl, request.headers.get('cookie') || ''), project: input.slug, projectName: document.projectName, region: input.region, action: 'project-passport', ...(passportChannels.has(String(input.channel)) ? { channel: input.channel } : {}) } }
       const result = await fetch(cms, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.CMS_SITE_API_KEY}` }, body: JSON.stringify(payload), signal: AbortSignal.timeout(20000) })
       if (!result.ok) return Response.json({ error: 'not-saved' }, { status: 502 })
       const receipt = await result.json()

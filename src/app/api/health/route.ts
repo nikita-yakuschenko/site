@@ -16,10 +16,6 @@ export function GET() {
   return NextResponse.json(
     {
       status: 'ok',
-      version: process.env.APP_VERSION ?? 'unknown',
-      commit: process.env.APP_COMMIT ?? 'unknown',
-      buildId: process.env.APP_BUILD_ID ?? 'unknown',
-      sourceDirty: process.env.APP_SOURCE_DIRTY === 'true' ? true : process.env.APP_SOURCE_DIRTY === 'false' ? false : null,
       uptimeSeconds: Math.round((Date.now() - startedAt) / 1000),
       timestamp: new Date().toISOString(),
     },

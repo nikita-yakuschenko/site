@@ -16,7 +16,7 @@ export async function GET() {
     if (missing.length) {
       return Response.json({ status: 'not-ready', missing }, { status: 503, headers })
     }
-    return Response.json({ status: 'ready', revision: process.env.CMS_REVISION ?? 'unknown' }, { headers })
+    return Response.json({ status: 'ready' }, { headers })
   } catch {
     return Response.json({ status: 'not-ready' }, { status: 503, headers })
   }
