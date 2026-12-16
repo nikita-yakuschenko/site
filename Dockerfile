@@ -27,6 +27,8 @@ RUN addgroup -g 1001 -S nodejs && adduser -S nextjs -u 1001
 
 COPY --from=builder /app/public-runtime ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+# Контент журнала: без архива /journal отдаёт пустой список, а статьи — 404.
+COPY --from=builder --chown=nextjs:nodejs /app/data/journal.sqlite ./.local/journal.sqlite
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder /app/src ./src
 COPY --from=builder /app/passports ./passports

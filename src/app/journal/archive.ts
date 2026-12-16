@@ -6,7 +6,7 @@ import { getTopic, type Story, type JournalFeedFilters } from './content'
 import legacyRubrics from './legacy-rubrics.json'
 import duplicateCovers from './duplicate-covers.json'
 
-const databasePath = join(process.cwd(), '.local', 'journal.sqlite')
+const databasePath = process.env.JOURNAL_DB_PATH || join(process.cwd(), '.local', 'journal.sqlite')
 
 type PostRow = {
   slug: string

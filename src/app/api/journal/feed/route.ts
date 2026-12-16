@@ -2,7 +2,6 @@ import { getTopic } from '@/app/journal/content'
 import { readJournalFeed } from '@/app/journal/feed-data'
 
 export async function GET(request: Request) {
-  if (process.env.NODE_ENV !== 'development') return new Response(null, { status: 404 })
   const params = new URL(request.url).searchParams
   const topic = params.get('topic')
   const after = params.get('after')
