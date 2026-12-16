@@ -1,6 +1,9 @@
-function positiveInt(value: string | undefined, fallback: number) {
+function boundedInt(name: string, value: string | undefined, fallback: number, min: number, max: number) {
+  if (value === undefined || value === '') return fallback
   const parsed = Number(value)
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
+  if (Number.isInteger(parsed) && parsed >= min && parsed <= max) return parsed
+  console.warn(`[cms] ${name} должен быть целым числом от ${min} до ${max}, получено «${value}» — используется ${fallback}`)
+  return fallback
 }
 
 export function readEnvironment(env: NodeJS.ProcessEnv = process.env) {
@@ -24,8 +27,8 @@ export function readEnvironment(env: NodeJS.ProcessEnv = process.env) {
     databaseURL, secret, publicURL: url.origin, production,
     mediaDir: env.CMS_MEDIA_DIR || './media',
     uploadsEnabled: !production || (env.CMS_MEDIA_PERSISTENT === 'true' && Boolean(env.CMS_MEDIA_DIR?.startsWith('/'))),
-    dbPoolMax: positiveInt(env.CMS_DB_POOL_MAX, 20),
-    dbPoolConnectTimeoutMs: positiveInt(env.CMS_DB_POOL_CONNECT_TIMEOUT_MS, 30000),
-    dbPoolIdleTimeoutMs: positiveInt(env.CMS_DB_POOL_IDLE_TIMEOUT_MS, 30000),
+    dbPoolMax: boundedInt('CMS_DB_POOL_MAX', env.CMS_DB_POOL_MAX, 20, 1, 100),
+    dbPoolConnectTimeoutMs: boundedInt('CMS_DB_POOL_CONNECT_TIMEOUT_MS', env.CMS_DB_POOL_CONNECT_TIMEOUT_MS, 10000, 1000, 60000),
+    dbPoolIdleTimeoutMs: boundedInt('CMS_DB_POOL_IDLE_TIMEOUT_MS', env.CMS_DB_POOL_IDLE_TIMEOUT_MS, 30000, 1000, 600000),
   }
 }

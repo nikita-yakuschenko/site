@@ -97,7 +97,7 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: environment.databaseURL,
-      // 30 с: под перегрузкой БД медленный ответ лучше быстрой ошибки соединения
+      // 10 с по умолчанию: 30 с ожидания слота в пуле при перегрузке копит медленные запросы и 499 вместо быстрого отказа, а сайт умеет обрабатывать CMSUnavailableError. 30 с — только через CMS_DB_POOL_CONNECT_TIMEOUT_MS.
       connectionTimeoutMillis: environment.dbPoolConnectTimeoutMs,
       max: environment.dbPoolMax,
       idleTimeoutMillis: environment.dbPoolIdleTimeoutMs,
