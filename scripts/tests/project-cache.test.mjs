@@ -9,6 +9,7 @@ import { resolveProjectNextSteps } from '../../src/lib/catalog/project-next-step
 import { resolveProjectPlans } from '../../src/lib/catalog/project-plans.ts'
 import { resolveProjectConfigurations } from '../../src/lib/catalog/project-configurations.ts'
 import { getProjectPageOrder } from '../../src/lib/catalog/page-order.ts'
+import { readProjectReactions } from '../../src/lib/reactions.ts'
 
 // Next caches tagged fetches inside its own runtime, so the mock can only prove
 // the options each read passes; deduplication itself is checked on the stand.
@@ -24,6 +25,9 @@ const reads = [
   { name: 'page-order', endpoint: '/api/projects/page-order', tags: ['projects', 'pages'], payload: { order: projectPageOrder }, resolve: () => getProjectPageOrder('barnhouse-115') },
 ]
 
+const reactionsEndpoint = '/api/projects/reactions'
+const payloads = Object.fromEntries([...reads.map(read => [read.endpoint, read.payload]), [reactionsEndpoint, { likes: 1, shares: 2, liked: false }]])
+
 function setup(t) {
   const calls = []
   const fetch = globalThis.fetch, info = console.info, warn = console.warn
@@ -35,10 +39,9 @@ function setup(t) {
   console.info = console.warn = () => {}
   globalThis.fetch = async (url, init = {}) => {
     const path = new URL(url).pathname
-    const read = reads.find(item => item.endpoint === path)
-    assert.ok(read, `unexpected CMS request ${path}`)
+    assert.ok(path in payloads, `unexpected CMS request ${path}`)
     calls.push({ path, init })
-    return { ok: true, status: 200, json: async () => read.payload }
+    return { ok: true, status: 200, json: async () => payloads[path] }
   }
   t.after(() => {
     globalThis.fetch = fetch; console.info = info; console.warn = warn
@@ -60,6 +63,42 @@ for (const read of reads) {
     assert.ok(init.signal instanceof AbortSignal, 'the fetch timeout must survive the cache change')
   })
 }
+
+test('five sequential project page renders keep one cache signature per read while reactions keep reading CMS', async t => {
+  const { calls } = setup(t)
+  for (let render = 0; render < 5; render++) {
+    for (const read of reads) await read.resolve()
+    await readProjectReactions('barnhouse-115')
+  }
+  // Node's fetch is not Next's patched fetch, so every render reaches the mock.
+  // Equal URL and options on all five calls is what makes Next reuse one entry;
+  // "five renders, zero CMS calls" is measured on the stand, not here.
+  for (const read of reads) {
+    const endpointCalls = calls.filter(call => call.path === read.endpoint)
+    assert.equal(endpointCalls.length, 5, `${read.name} must request CMS once per uncached render`)
+    for (const { init } of endpointCalls) {
+      assert.equal(init.cache, undefined)
+      assert.equal(init.next?.revalidate, 30)
+      assert.deepEqual(init.next?.tags, read.tags)
+    }
+  }
+  const reactionCalls = calls.filter(call => call.path === reactionsEndpoint)
+  assert.equal(reactionCalls.length, 5)
+  for (const { init } of reactionCalls) {
+    assert.equal(init.cache, 'no-store')
+    assert.equal(init.next, undefined)
+  }
+})
+
+test('a pages change expires both page-order tags so the layout fallback cannot go stale', async t => {
+  const pageOrder = reads.find(read => read.name === 'page-order')
+  assert.deepEqual(pageOrder.tags, ['projects', 'pages'])
+  const { calls } = setup(t)
+  await pageOrder.resolve()
+  const tags = calls[0].init.next.tags
+  assert.ok(tags.includes('pages'), 'a page edit must invalidate the layout fallback')
+  assert.ok(tags.includes('projects'), 'a blockOrder edit must invalidate the stored order')
+})
 
 test('every project section module tags only known CMS collections at revalidate 30', () => {
   const modules = ['page-order', 'project-built', 'project-configurations', 'project-exteriors', 'project-next-steps', 'project-plans']

@@ -49,6 +49,12 @@ test('unknown tags are dropped and known tags expire immediately', async () => {
   ])
 })
 
+test('a page change expires the pages tag that the project page-order reads with', async () => {
+  const response = await POST(post({ tags: ['pages'] }))
+  assert.equal(response.status, 202)
+  assert.deepEqual(calls, [{ tag: 'pages', profile: { expire: 0 } }])
+})
+
 test('empty after filtering, malformed bodies and too many tags are 400', async () => {
   const bodies = [
     { tags: ['unknown'] },
