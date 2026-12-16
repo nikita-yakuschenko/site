@@ -102,6 +102,8 @@ export default buildConfig({
       max: environment.dbPoolMax,
       idleTimeoutMillis: environment.dbPoolIdleTimeoutMs,
       keepAlive: true,
+      // Первый keepalive-пробинг через 10 с простоя, иначе ОС ждёт два часа и тихо оборванное NAT соединение успевает умереть.
+      keepAliveInitialDelayMillis: 10000,
     },
     push: !environment.production && process.env.PAYLOAD_DB_PUSH === 'true',
     disableCreateDatabase: true,
