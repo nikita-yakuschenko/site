@@ -31,7 +31,8 @@ export interface CookieConsentEvent {
   analytics: boolean;
   marketing: boolean;
   pageUrl: string;
-  ip?: string;
+  /** HMAC адреса; открытый IP в audit trail не пишется. */
+  ipHash?: string;
   userAgent?: string;
 }
 

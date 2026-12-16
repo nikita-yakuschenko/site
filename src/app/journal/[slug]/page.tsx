@@ -10,6 +10,7 @@ import { JournalMedia } from '../journal-media'
 import { splitArticleBody } from '../article-body'
 import { JournalMortgageBanner, JournalProjectRecommendations } from '../journal-inserts'
 import { getJournalPost, listJournalPosts } from '../archive'
+import { sanitizeArticleHtml } from '../../../lib/sanitize-article-html'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -32,7 +33,7 @@ export default async function ArticlePage(props: Props) {
   const relatedReactions = await getJournalReactionTotals(related.map(item => item.slug))
   const minutes = readingMinutes(story)
   const lead = story.description.trim()
-  const body = splitArticleBody(story.bodyHtml)
+  const body = splitArticleBody(sanitizeArticleHtml(story.bodyHtml))
   return <>
     <nav className="journal-crumb" aria-label="Хлебные крошки">
       <Link href="/journal">Главная</Link>
