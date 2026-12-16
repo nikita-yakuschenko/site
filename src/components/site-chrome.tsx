@@ -198,7 +198,7 @@ export function SiteChrome({
                     >
                       {item.label}
                     </Link>
-                    {index === 0 && process.env.NODE_ENV === "development" && <Link className="site-meta-link" href="/journal" data-cms-content-connected="true">Журнал</Link>}
+                    {index === 0 && <Link className="site-meta-link" href="/journal" data-cms-content-connected="true">Журнал</Link>}
                     </Fragment>
                   ))}
                 </span>
@@ -344,7 +344,7 @@ export function SiteChrome({
                     >
                       {item.label}
                     </Link>
-                    {index === 0 && process.env.NODE_ENV === "development" && <Link href="/journal" onClick={() => setMenuOpen(false)}>Журнал</Link>}
+                    {index === 0 && <Link href="/journal" onClick={() => setMenuOpen(false)}>Журнал</Link>}
                     </Fragment>
                   ))}
                 </Fragment>
