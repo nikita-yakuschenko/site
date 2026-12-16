@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { connection } from 'next/server'
+import type { CmsTag } from './cms/tags'
 
 const fallbackDate = '14 ноября'
 export type OpenDayEvent = {
@@ -13,7 +14,7 @@ export const openDayEvent = cache(async (): Promise<OpenDayEvent | null> => {
   if (!process.env.CMS_SITE_API_KEY) return null
   try {
     const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
-    const response = await fetch(`${origin}/api/automation/event?slug=factory-open-day`, { headers: { Authorization: `Bearer ${process.env.CMS_SITE_API_KEY}` }, next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) })
+    const response = await fetch(`${origin}/api/automation/event?slug=factory-open-day`, { headers: { Authorization: `Bearer ${process.env.CMS_SITE_API_KEY}` }, next: { revalidate: 30, tags: ['events'] satisfies CmsTag[] }, signal: AbortSignal.timeout(5000) })
     return response.ok ? await response.json() as OpenDayEvent : null
   } catch { return null }
 })
@@ -27,7 +28,7 @@ export const openDayDate = cache(async (): Promise<string> => {
   if (!key) return fallbackDate
   try {
     const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
-    const response = await fetch(`${origin}/api/blocks/content?key=FactoryOpenDayHero`, { headers: { Authorization: `Bearer ${key}` }, next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) })
+    const response = await fetch(`${origin}/api/blocks/content?key=FactoryOpenDayHero`, { headers: { Authorization: `Bearer ${key}` }, next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] }, signal: AbortSignal.timeout(5000) })
     if (!response.ok) return fallbackDate
     const data = await response.json()
     const part = Array.isArray(data.parts) ? data.parts.find((item: { key?: string }) => item.key === 'openDay.date') : null

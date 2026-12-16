@@ -2,6 +2,7 @@ import { unstable_rethrow } from 'next/navigation'
 import { readCMSJSON } from './cms/request'
 import { decodeObject } from '../server/cms-request'
 import { fallbackMessengerLinks, type MessengerLinks } from './messengers'
+import type { CmsTag } from './cms/tags'
 
 function cmsOrigin() {
   return process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
@@ -18,7 +19,7 @@ export async function activeMessengerLinks(): Promise<MessengerLinks> {
   const fallback = fallbackMessengerLinks()
   try {
     const data = await readCMSJSON('settings.messengers', `${cmsOrigin()}/api/globals/lead-delivery/messengers`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
       signal: AbortSignal.timeout(3000),
     }, decodeObject)
     return {

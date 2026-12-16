@@ -2,6 +2,7 @@ import { unstable_rethrow } from 'next/navigation'
 import { readCMSJSON } from './cms/request'
 import { decodeObject } from '../server/cms-request'
 import type { TrafficRegion } from './region-traffic'
+import type { CmsTag } from './cms/tags'
 
 // Публичный номер счётчика с прода. Пока в CMS пусто — сайт берёт его или ENV.
 export const fallbackMetricaCounterId = '96524478'
@@ -26,7 +27,7 @@ export async function activeMetricaCounterId(siteRegion: TrafficRegion | null) {
     : Number(envMetricaCounterId() || fallbackMetricaCounterId)
   try {
     const data = await readCMSJSON('settings.metrica', `${cmsOrigin()}/api/globals/lead-delivery/metrica`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
       signal: AbortSignal.timeout(3000),
     }, decodeObject)
     if (data.enabled === false) return 0
@@ -44,7 +45,7 @@ export async function activeMetricaCounterId(siteRegion: TrafficRegion | null) {
 export async function activeMapsApiKey() {
   try {
     const data = await readCMSJSON('settings.maps', `${cmsOrigin()}/api/globals/lead-delivery/maps-key`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
       signal: AbortSignal.timeout(3000),
     }, decodeObject)
     if (data.enabled === false) return ''
