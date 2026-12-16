@@ -55,7 +55,7 @@ export function vkOfferPictures(project: Project, mediaOrigin: string) {
       if (legacy) return legacy
     }
     for (const row of project.floorPlans || []) {
-      const href = absoluteUrl(row.image, mediaOrigin)
+      const href = absoluteUrl((typeof row.imageMedia === 'object' && row.imageMedia ? row.imageMedia.url : null) || row.image || null, mediaOrigin)
       if (href) return href
     }
     return null
