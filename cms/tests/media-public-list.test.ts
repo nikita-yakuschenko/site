@@ -20,9 +20,21 @@ test('anonymous media list uses a bounded page and only public fields', () => {
   assert.equal(result.limit, PUBLIC_MEDIA_PAGE_DEFAULT)
   assert.equal(result.page, 1)
   assert.equal(result.pagination, true)
-  assert.deepEqual(result.select, { id: true, url: true, width: true, height: true, mimeType: true, alt: true })
-  assert.equal('filename' in (result.select ?? {}), false)
+  assert.deepEqual(result.select, { id: true, url: true, filename: true, width: true, height: true, mimeType: true, alt: true })
   assert.equal('filesize' in (result.select ?? {}), false)
+})
+
+// Payload собирает url из filename в afterRead: если filename снова убрать из
+// select, у каждой записи с файлом останется пустая ссылка.
+test('anonymous media record keeps a file url when a filename exists', () => {
+  const select = run({ limit: undefined }).select ?? {}
+  const shown = Object.fromEntries(
+    Object.entries({ id: 7, filename: 'house.webp', width: 1600, height: 900, mimeType: 'image/webp', alt: 'Дом', filesize: 123456 })
+      .filter(([field]) => select[field]),
+  )
+  const url = shown.filename ? `/api/media/file/${shown.filename}` : null
+  assert.equal(url, '/api/media/file/house.webp')
+  assert.equal('filesize' in shown, false)
 })
 
 test('anonymous media list caps page size and total pages', () => {
