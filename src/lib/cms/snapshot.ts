@@ -8,11 +8,13 @@ export type RecalledSnapshot<T> = { data: T; ageMs: number; expired: boolean }
 type Entry = { data: unknown; storedAt: number; bytes: number }
 
 export const SNAPSHOT_MAX_ENTRIES = 128
-// 16 MB: the largest measured entry is 271 KB (all blocks of /privacy), 1.7% of the
-// quarter-budget rule (16 MB / 4 = 4 MB); the stand catalog is 4.8 KB for 2 projects,
-// ~90 KB for 38 production projects. If a real entry exceeds a quarter of this value,
-// raise the byte limit, not the entry count.
-const DEFAULT_MAX_BYTES = 16 * 1024 * 1024
+// 48 MB: the largest measured entry is 271 KB (all blocks of /privacy). The site
+// container runs without a memory limit (Memory=0, MemorySwap=0), the host has
+// 7423 MB with 5468 MB available, and the site RSS is 158 MB, so RSS plus a full
+// 48 MB snapshot stays near 206 MB. The stand catalog is 4.8 KB for 2 projects,
+// ~90 KB for 38 production projects. If a real entry exceeds a quarter of this
+// value (12 MB), raise the byte limit, not the entry count.
+const DEFAULT_MAX_BYTES = 48 * 1024 * 1024
 const DEFAULT_STALE_MAX_MS = 60 * 60 * 1000
 const MIN_MAX_BYTES = 4 * 1024 * 1024
 const MAX_MAX_BYTES = 128 * 1024 * 1024

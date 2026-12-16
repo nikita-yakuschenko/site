@@ -283,6 +283,8 @@ test('invalid snapshot env values warn with the name and value, then use default
   rememberSnapshot('content', 'key', 'value')
   recallSnapshot('content', 'key')
   assert.equal(records.filter(line => line.includes('CMS_SNAPSHOT_MAX_BYTES=garbage')).length, 1)
+  // The default is 48 MB (50331648), the value the container-memory check settled on.
+  assert.ok(records.some(line => line.includes('CMS_SNAPSHOT_MAX_BYTES=garbage') && line.includes('using 50331648')))
   assert.equal(records.filter(line => line.includes('CMS_CATALOG_STALE_MAX_MS=1')).length, 1)
   assert.equal(snapshotStoreSize().entries, 1)
   t.after(() => resetSnapshotStore())
