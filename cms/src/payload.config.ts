@@ -105,8 +105,15 @@ export default buildConfig({
   logger: { options: { level: 'warn', redact: ['password', 'token', 'secret', 'connectionString', 'req.headers.authorization', 'req.headers.cookie'] } },
   onInit: async (payload) => {
     if (process.env.CMS_MAINTENANCE === '1') return
+    // CMS_ROLE: у реплик одна база, поэтому без роли каждая из трёх копий запускает
+    // воркер рассылок и сиды трижды; фоновая работа остаётся только на primary.
+    const role = process.env.CMS_ROLE ?? 'primary'
+    const knownRole = role === 'primary' || role === 'web'
+    if (!knownRole) payload.logger.warn(`Неизвестное значение CMS_ROLE «${role}», фоновые задачи работают как при primary`)
+    const backgroundTasks = !knownRole || role === 'primary'
+    if (!backgroundTasks) payload.logger.info('CMS_ROLE=web: фоновые задачи выключены этой ролью')
     const prepareContent = process.env.NEXT_PHASE !== 'phase-production-build' && process.env.npm_lifecycle_event !== 'build' && !process.env.DATABASE_URL?.includes('://build:build@')
-    if (prepareContent) {
+    if (backgroundTasks && prepareContent) {
       try {
         const { ensureOpenDayContent } = await import('./seed/ensure-open-day-content')
         await ensureOpenDayContent(payload)
@@ -125,7 +132,7 @@ export default buildConfig({
         payload.logger.error({ err: error }, 'Не удалось подготовить блок «Персона» на странице производства')
       }
     }
-    if (shouldSeedSite()) {
+    if (backgroundTasks && shouldSeedSite()) {
       try {
         const { ensureSiteStructure } = await import('./seed/ensure-site-structure')
         await ensureSiteStructure(payload)
