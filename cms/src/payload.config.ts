@@ -105,10 +105,19 @@ export default buildConfig({
   logger: { options: { level: 'warn', redact: ['password', 'token', 'secret', 'connectionString', 'req.headers.authorization', 'req.headers.cookie'] } },
   onInit: async (payload) => {
     if (process.env.CMS_MAINTENANCE === '1') return
-    if (process.env.NEXT_PHASE !== 'phase-production-build' && process.env.npm_lifecycle_event !== 'build' && !process.env.DATABASE_URL?.includes('://build:build@')) {
+    const prepareContent = process.env.NEXT_PHASE !== 'phase-production-build' && process.env.npm_lifecycle_event !== 'build' && !process.env.DATABASE_URL?.includes('://build:build@')
+    if (prepareContent) {
+      try {
+        const { ensureOpenDayContent } = await import('./seed/ensure-open-day-content')
+        await ensureOpenDayContent(payload)
+      } catch (error) {
+        payload.logger.error({ err: error }, 'Не удалось подготовить поля страницы Дня открытых дверей')
+      }
       const { startAutomationWorker } = await import('./automation/worker')
       startAutomationWorker(payload)
-      void import('./messengers/gateway').then(gateway => gateway.restoreCompanyNumbers(payload)).catch(error => payload.logger.error({ err: error }, 'Не удалось восстановить рабочие номера мессенджеров'))
+      if (process.env.CMS_RESTORE_MESSENGER_SESSIONS === '1') {
+        void import('./messengers/gateway').then(gateway => gateway.restoreCompanyNumbers(payload)).catch(error => payload.logger.error({ err: error }, 'Не удалось восстановить рабочие номера мессенджеров'))
+      }
       try {
         const { ensureManufacturePerson } = await import('./seed/ensure-manufacture-person')
         await ensureManufacturePerson(payload)
@@ -116,12 +125,21 @@ export default buildConfig({
         payload.logger.error({ err: error }, 'Не удалось подготовить блок «Персона» на странице производства')
       }
     }
-    if (!shouldSeedSite()) return
-    try {
-      const { ensureSiteStructure } = await import('./seed/ensure-site-structure')
-      await ensureSiteStructure(payload)
-    } catch (error) {
-      payload.logger.error({ err: error }, 'Не удалось досоздать структуру сайта')
+    if (shouldSeedSite()) {
+      try {
+        const { ensureSiteStructure } = await import('./seed/ensure-site-structure')
+        await ensureSiteStructure(payload)
+      } catch (error) {
+        payload.logger.error({ err: error }, 'Не удалось досоздать структуру сайта')
+      }
+    }
+    if (prepareContent) {
+      try {
+        const { ensureIndependentReviewCovers } = await import('./seed/ensure-independent-review-covers')
+        await ensureIndependentReviewCovers(payload)
+      } catch (error) {
+        payload.logger.error({ err: error }, 'Не удалось подготовить обложки независимого обзора')
+      }
     }
   },
 })

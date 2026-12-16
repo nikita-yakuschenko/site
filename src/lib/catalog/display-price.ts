@@ -1,10 +1,18 @@
 import type { CatalogProject } from './types'
 
-/** Карточки и фильтры каталога берут ту же базовую цену, что и страница проекта. */
+/** Карточки каталога: «цена от» = нал (cash) выбранной комплектации. */
 export function catalogDisplayPrice(project: Pick<CatalogProject, 'priceAmount' | 'regionalPrices' | 'regionalSpecialPrices' | 'readyHome'>, region: 'nn' | 'msk' = 'nn'): number | null {
   const price = project.readyHome ? project.readyHome.salePrice
-    : project.regionalPrices ? project.regionalPrices[region] ?? project.priceAmount
-      : project.priceAmount
+    : project.regionalSpecialPrices?.[region]
+      ?? project.regionalPrices?.[region]
+      ?? project.priceAmount
+  return typeof price === 'number' && Number.isFinite(price) && price > 0 ? price : null
+}
+
+/** Ипотека и фиды: безнал (cashless) той же комплектации, что и «цена от». */
+export function catalogMortgagePrice(project: Pick<CatalogProject, 'priceAmount' | 'regionalPrices' | 'readyHome'>, region: 'nn' | 'msk' = 'nn'): number | null {
+  const price = project.readyHome ? project.readyHome.salePrice
+    : project.regionalPrices?.[region] ?? project.priceAmount
   return typeof price === 'number' && Number.isFinite(price) && price > 0 ? price : null
 }
 

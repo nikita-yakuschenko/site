@@ -7,10 +7,14 @@ import { copyProject, projectCopyEndpoint } from '../../src/collections/project-
 import { projectCopyData } from '../../src/config/project-copy'
 import { projectCatalogEndpoint } from '../../src/collections/project-catalog-endpoint'
 
-test('complete project copies are independent drafts with atomic prices, unique slugs and separate catalogue entries', { skip: process.env.CMS_PROJECT_COPY_TEST_DATABASE !== 'true', timeout: 120000 }, async () => {
+const enabled = process.env.CMS_PROJECT_COPY_TEST_DATABASE === 'true'
+// Load Payload before the test runner starts waiting on the test callback.
+const config = enabled ? (await import('../../src/payload.config')).default : undefined
+
+test('complete project copies are independent drafts with atomic prices, unique slugs and separate catalogue entries', { skip: !enabled, timeout: 120000 }, async () => {
   assert.ok(['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL!).hostname))
   process.env.CMS_MAINTENANCE = '1'
-  const { default: config } = await import('../../src/payload.config')
+  assert.ok(config)
   const p = await getPayload({ config }), suffix = randomUUID(), projects: number[] = [], users: number[] = []
   let admin = (await p.find({ collection: 'users', where: { role: { equals: 'super-admin' } }, limit: 1 })).docs[0]
   if (!admin) { await createFirstAdmin(p, { email: `admin-${suffix}@example.test`, password: randomUUID(), firstName: 'Тест', lastName: 'Админ' }); admin = (await p.find({ collection: 'users', where: { role: { equals: 'super-admin' } }, limit: 1 })).docs[0]; users.push(admin.id) }
@@ -20,9 +24,9 @@ test('complete project copies are independent drafts with atomic prices, unique 
     users.push(actor.id)
     const user = { ...actor, collection: 'users' as const }
     const request = () => createLocalReq({ user }, p)
-    const source = await p.create({ collection: 'projects', data: { name: 'Полный дубликат', slug: `copy-test-${suffix}`, recordType: 'project', technologyBadge: 'Панельно-каркасный', series: 'barn', areaValue: 138, floorsValue: 2, bedrooms: 4, bathrooms: 2, imageUrl: '/catalog/test/main.webp', mobileImageUrl: '/catalog/test/mobile.webp', _status: 'published', likeCount: 12, viewCount: 45, shareCount: 3, exteriors: [{ image: '/catalog/test/exterior.webp', isPrimary: true }], interiors: [{ image: '/catalog/test/interior.webp' }], built: [{ type: 'photo', image: '/catalog/test/built.webp', isPrimary: true }], plans: [{ floors: [{ image: '/catalog/test/plan.webp', rooms: [{ name: 'Спальня', area: '18,5' }] }] }], configurations: [{ key: 'standard', name: 'Стандартная', price: 5000000, lead: 'Комплектация', includes: [{ text: 'Стены' }], details: [{ title: 'Состав', groups: [{ title: 'Узел', items: [{ text: 'Материал' }] }] }] }], searchDescription: 'Описание проекта', about: [{ title: 'Дом', text: 'Содержимое', image: '/catalog/test/about.webp' }], nextStepsSettings: { enabled: true, order: 'secondary-first', visitEnabled: false, secondaryEnabled: true }, legacyConfigurations: { id: 'JSON-content-id', values: [1, 2] } } })
+    const source = await p.create({ collection: 'projects', data: { name: 'Полный дубликат', slug: `copy-test-${suffix}`, recordType: 'project', technologyBadge: 'Панельно-каркасный', series: 'barn', areaValue: 138, floorsValue: 2, bedrooms: 4, bathrooms: 2, imageUrl: '/catalog/test/main.webp', mobileImageUrl: '/catalog/test/mobile.webp', _status: 'published', likeCount: 12, viewCount: 45, shareCount: 3, exteriors: [{ image: '/catalog/test/exterior.webp', isPrimary: true }], interiors: [{ image: '/catalog/test/interior.webp' }], built: [{ type: 'photo', image: '/catalog/test/built.webp', isPrimary: true }], plans: [{ floors: [{ image: '/catalog/test/plan.webp', rooms: [{ name: 'Спальня', area: '18,5' }] }] }], configurations: [{ key: 'middle', name: 'Стандартная', price: 5000000, lead: 'Комплектация', includes: [{ text: 'Стены' }], details: [{ title: 'Состав', groups: [{ title: 'Узел', items: [{ text: 'Материал' }] }] }] }], searchDescription: 'Описание проекта', about: [{ title: 'Дом', text: 'Содержимое', image: '/catalog/test/about.webp' }], nextStepsSettings: { enabled: true, order: 'secondary-first', visitEnabled: false, secondaryEnabled: true }, legacyConfigurations: { id: 'JSON-content-id', values: [1, 2] } } })
     projects.push(source.id)
-    const price = await p.create({ collection: 'project-prices', data: { lookupKey: 'auto', project: source.id, configuration: 'standard', region: 'msk', price: 5500000 } })
+    const price = await p.create({ collection: 'project-prices', data: { lookupKey: 'auto', project: source.id, configuration: 'middle', region: 'cashless-msk', price: 5500000 } })
     const originalPrice = await p.update({ collection: 'project-prices', id: price.id, data: { price: 5700000 } })
     const copies = await Promise.all([copyProject(await request(), source.id), copyProject(await request(), source.id)])
     projects.push(...copies.map(copy => copy.doc.id))

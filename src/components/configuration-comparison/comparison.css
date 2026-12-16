@@ -1145,16 +1145,25 @@
   align-items: center;
   gap: 10px;
   font-weight: 500;
+  color: var(--foreground);
 }
 .comparison-value-details {
-  margin: 6px 0 0;
-  padding-left: 28px;
+  margin: 8px 0 0;
+  padding-left: 1.15em;
   list-style: disc;
-  color: var(--ink-1);
-  font-size: 13px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.comparison-value-details li::marker {
+  color: var(--ink-3);
 }
 .comparison-value-details li {
   padding-left: 0;
+  margin: 0 0 4px;
+}
+.comparison-value-details li:last-child {
+  margin-bottom: 0;
 }
 .package-description-dialog {
   display: flex;
@@ -1255,7 +1264,7 @@
 .package-description__body {
   grid-column: 1 / -1;
   margin-top: 8px;
-  color: var(--ink-1);
+  color: var(--ink-2);
   font-size: 13px;
   line-height: 1.45;
 }

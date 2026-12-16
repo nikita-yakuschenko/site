@@ -1,4 +1,4 @@
-export type PackageId = "start" | "standard" | "project" | "turnkey";
+export type PackageId = "low" | "middle" | "high";
 export type BuildingTechnology = "panel" | "modular" | "frame";
 export type SpecificationValue = {
   status: "included" | "excluded" | "notApplicable" | "requiresVerification";

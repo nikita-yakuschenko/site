@@ -2,8 +2,9 @@ import 'server-only'
 import { configurationTiers, type ConfigurationData } from './project-configurations-data'
 import type { PricedTier } from './tiers'
 import type { SharedConfigurationContent } from './configuration-content'
+import { recordConfigurationOutcome, type ConfigurationOutcome } from '../../server/cms-request'
 
-export async function resolveProjectConfigurations(slug: string): Promise<PricedTier[] | null> {
+export async function resolveProjectConfigurations(slug: string, requestId?: string): Promise<PricedTier[] | null> {
   if (process.env.BROWSER_DIAGNOSTICS_FIXTURE_CATALOG === '1') {
     const { CATALOG_PROJECTS } = await import('./projects')
     const { configurationKeys } = await import('./configuration-rules')
@@ -15,13 +16,29 @@ export async function resolveProjectConfigurations(slug: string): Promise<Priced
       specialPrices: { nn: (index + 1) * 850_000, msk: (index + 1) * 850_000 + 400_000 },
     })), project.technologyBadge)
   }
-  const key = process.env.CMS_SITE_API_KEY
-  if (!key) return null
+  const started = performance.now()
+  let outcome: ConfigurationOutcome = 'missing-key'
+  let status: number | null = null
+  let inputEmpty: boolean | null = null
+  let stage: 'network' | 'JSON' | 'transform' = 'network'
   try {
+    const key = process.env.CMS_SITE_API_KEY
+    if (!key) return null
     const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
     const response = await fetch(`${origin}/api/projects/configurations?slug=${encodeURIComponent(slug)}`, { headers: { Authorization: `Bearer ${key}` }, cache: 'no-store', signal: AbortSignal.timeout(5000) })
-    if (!response.ok) return null
+    status = response.status
+    if (!response.ok) { outcome = 'non-OK'; return null }
+    stage = 'JSON'
     const data = await response.json() as { configurations: ConfigurationData[]; technologyBadge: string; sharedContent?: SharedConfigurationContent[] }
-    return configurationTiers(data.configurations, data.technologyBadge, data.sharedContent)
-  } catch { return null }
+    stage = 'transform'
+    inputEmpty = Array.isArray(data?.configurations) ? data.configurations.length === 0 : null
+    const tiers = configurationTiers(data.configurations, data.technologyBadge, data.sharedContent)
+    outcome = tiers === null ? inputEmpty === true ? 'empty' : 'transform' : 'success'
+    return tiers
+  } catch (error) {
+    outcome = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError') ? 'timeout' : stage
+    return null
+  } finally {
+    recordConfigurationOutcome(slug, requestId, outcome, status, performance.now() - started, inputEmpty)
+  }
 }

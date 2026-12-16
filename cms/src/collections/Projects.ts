@@ -21,7 +21,7 @@ import { projectCatalogEndpoint } from './project-catalog-endpoint'
 import { projectPartnerCabinetEndpoint } from './project-partner-cabinet-endpoint'
 import { projectReactionsEndpoint, projectReactionsWriteEndpoint, projectViewsEndpoint } from './project-reactions-endpoint'
 import { normalizeConfigurations } from '../config/project-configurations'
-import { configurationKeys, isModularTechnology } from '../../../src/lib/catalog/configuration-rules'
+import { catalogFromConfiguration, configurationKeys, isModularTechnology } from '../../../src/lib/catalog/configuration-rules'
 import { claimProductCode } from './record-id'
 
 const imageFields: Field[] = [
@@ -77,7 +77,8 @@ export const Projects: CollectionConfig = {
       const archived = rows.filter((row: { key: string }) => !keys.includes(row.key as typeof keys[number]))
       if (archived.length) data.legacyConfigurations = [...(Array.isArray(originalDoc?.legacyConfigurations) ? originalDoc.legacyConfigurations : []), ...archived]
       data.configurations = normalizeConfigurations(rows, badge)
-      const standard = data.configurations.find((item: { key: string; price?: number }) => item.key === 'standard')
+      const fromKey = catalogFromConfiguration(isModularTechnology(badge))
+      const standard = data.configurations.find((item: { key: string; price?: number }) => item.key === fromKey)
       if (standard?.price != null) data.priceAmount = standard.price
     }
     if ((data?.recordType ?? originalDoc?.recordType) === 'ready-home') {
@@ -197,7 +198,7 @@ export const Projects: CollectionConfig = {
       focus('ProjectConfig', 'Комплектации'),
       { name: 'configurationSummary', type: 'ui', admin: { components: { Field: './components/admin/ProjectConfigurationSummary#ProjectConfigurationSummary' } } },
       { name: 'configurations', label: 'Комплектации', labels: { singular: 'Комплектация', plural: 'Комплектации' }, type: 'array', maxRows: 3, defaultValue: normalizeConfigurations([], 'Панельно-каркасный'), admin: { hidden: true, initCollapsed: true, components: { RowLabel: './components/admin/ConfigurationRowLabel#ConfigurationRowLabel' } }, fields: [
-        { name: 'key', label: 'Тип комплектации', type: 'select', required: true, admin: { readOnly: true }, options: [{ label: 'Стартовая', value: 'start' }, { label: 'Стандартная', value: 'standard' }, { label: 'Проектная', value: 'project' }, { label: 'Под ключ', value: 'turnkey' }] },
+        { name: 'key', label: 'Тип комплектации', type: 'select', required: true, admin: { readOnly: true }, options: [{ label: 'Старт', value: 'kit' }, { label: 'Младшая', value: 'low' }, { label: 'Средняя', value: 'middle' }, { label: 'Старшая', value: 'high' }] },
         { name: 'name', label: 'Название', type: 'text', required: true, admin: { hidden: true } },
         { name: 'price', label: 'Цена для Нижнего Новгорода, ₽', type: 'number', required: true, min: 0, admin: { description: '0 — цена не задана. Региональные цены загружаются в разделе «Прайс» и имеют приоритет.' } },
         { name: 'lead', label: 'Описание', type: 'textarea' },

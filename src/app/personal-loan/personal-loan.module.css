@@ -1,0 +1,73 @@
+.page :global(.mortgage-mid-cta),
+.page :global(.section.referral) {
+  background: var(--page);
+}
+
+.page :global(.mortgage-other-programs .mortgage-page__lead) {
+  margin-top: 8px;
+}
+
+.hero :global(.page-hero__text) {
+  height: auto;
+}
+
+.hero :global(.page-hero__text) > h1 em {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.underlined {
+  text-decoration: underline;
+  text-decoration-skip-ink: none;
+}
+
+.bannerTitle em {
+  color: var(--brand-yellow);
+  font-style: normal;
+}
+
+.bannerPhrase {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .page :global(.mortgage-mid-cta__body) {
+    padding-inline-end: 16px;
+  }
+
+  .page .bannerTitle {
+    max-width: none;
+    font-size: clamp(21px, calc(2.6vw - 2.4px), 29px);
+  }
+
+  .bannerMobileBreak {
+    display: none;
+  }
+}
+
+.bannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.bannerLink {
+  color: inherit;
+  text-decoration: underline;
+}
+
+@media (max-width: 389px) {
+  .page :global(.mortgage-mid-cta__body) {
+    padding-inline: 24px;
+  }
+
+  .page .bannerTitle {
+    font-size: clamp(19px, calc(7.5vw - 5px), 24px);
+  }
+
+  .hero:global(.page-hero) :global(.page-hero__text) > h1 {
+    font-size: clamp(19px, calc(7.5vw - 5px), 24px);
+  }
+}

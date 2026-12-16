@@ -1,4 +1,8 @@
 import { Suspense } from 'react'
+import Image from 'next/image'
+import { ProjectPassportConcept } from '../../components/project-passport-concept'
+import mortgageBanner from '../../../public/head_bunner.png'
+import mobileMortgageBanner from '../../../public/promo/mobile_banner_ipoteka.png'
 import { CMSStaticBlock } from '../../components/cms-static-content'
 import type { Metadata } from 'next'
 import { permanentRedirect } from 'next/navigation'
@@ -105,6 +109,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
               matched={toBoard(catalogOrder(items, sessionSeed), true)}
               rest={filters.status === 'ready' ? [] : toBoard(rest, items.length === 0)}
               picked={!isEmpty(filters)}
+              banner={<ProjectPassportConcept project="" projectSlug="" catalogBanner={<Image src="/head_bunner.png" width={mortgageBanner.width} height={mortgageBanner.height} unoptimized
+                alt="Авангард Строй и Сбер. Семейная и IT-ипотека на строительство дома: 3,9% на срок до 30 лет. Получите одобрение до 31 декабря." />} />}
+              mobileBanner={<ProjectPassportConcept project="" projectSlug="" catalogBanner={<Image src="/promo/mobile_banner_ipoteka.png" width={mobileMortgageBanner.width} height={mobileMortgageBanner.height} unoptimized
+                alt="Авангард Строй и Сбер. Семейная и IT-ипотека на строительство дома: 3,9% на срок до 30 лет. Получите одобрение до 31 декабря." />} />}
             />
           </div>
         </section></CMSStaticBlock>

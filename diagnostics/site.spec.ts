@@ -88,7 +88,7 @@ test('catalog filters and favorites @critical', async ({ page }, info) => diagno
   }
 }))
 
-test('region change and project prices @critical', async ({ page }, info) => diagnose(page, info, 'region change and project prices', async () => {
+test('region change and project prices @critical', async ({ page }, info) => diagnose(page, info, 'region change and project prices', async expectRegionChange => {
   await functionalConsent(page, String(info.project.use.baseURL))
   const projects = await publishedProjects(page)
   expect(projects.length).toBeGreaterThan(0)
@@ -97,12 +97,29 @@ test('region change and project prices @critical', async ({ page }, info) => dia
   await expect(page.locator('.project-config')).toBeVisible()
   const before = await page.locator('.project-config').innerText()
   const total = page.locator('.project-config__total-sum').first()
-  if (fixture) await expect(total).toHaveText(/2\s000\s000/)
+  const numericTotal = async () => {
+    const digits = (await total.innerText()).replace(/\D/g, '')
+    expect(digits, 'A numeric project total is required').not.toBe('')
+    const amount = Number(digits)
+    expect(amount).toBeGreaterThan(0)
+    return amount
+  }
+  const priceBefore = await numericTotal()
+  const card = new URL(page.url())
+  if (fixture) await expect(total).toHaveText(/1\s700\s000/)
   await page.locator('.site-region__trigger').click()
+  if (!fixture) expectRegionChange()
+  beginNavigation(page)
   await page.getByRole('option', { name: /Московская область/ }).click()
+  if (!fixture) {
+    await page.waitForURL(url => url.origin === 'https://msk.avgst.ru' && url.pathname === card.pathname
+      && url.search === card.search && url.hash === card.hash, { waitUntil: 'domcontentloaded' })
+    await applicationReady(page)
+  }
   await expect(page.locator('.site-region__label')).toHaveText('Московская область')
   await expect.poll(() => page.locator('.project-config').innerText()).not.toBe(before)
-  if (fixture) await expect(total).toHaveText(/2\s500\s000/)
+  await expect.poll(numericTotal).not.toBe(priceBefore)
+  if (fixture) await expect(total).toHaveText(/2\s100\s000/)
 }))
 
 test('form open, client validation and invisible captcha @critical', async ({ page }, info) => diagnose(page, info, 'form open, client validation and invisible captcha', async () => {
@@ -123,7 +140,9 @@ test('form open, client validation and invisible captcha @critical', async ({ pa
   expect((await config.json()).configured).toBe(true)
   await expect(page.locator('.smart-captcha')).toHaveCount(0)
   // Invalid fields prevent the captcha challenge and any lead submission.
-  await form.locator('button[type=submit]').click()
+  const submitButton = form.locator('button[type=submit]')
+  if (info.project.use.hasTouch) await submitButton.tap()
+  else await submitButton.click()
   await expect(form.locator('input[name=name]')).toHaveAttribute('aria-invalid', 'true')
   await expect(page.locator('.smart-captcha')).toHaveCount(0)
   await dialog.getByRole('button', { name: /Закрыть/ }).first().click()

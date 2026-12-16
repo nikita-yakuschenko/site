@@ -3,7 +3,7 @@ import test from 'node:test'
 import type { PayloadRequest } from 'payload'
 import { projectCatalogEndpoint } from '../src/collections/project-catalog-endpoint'
 import { catalogYml } from '../src/config/catalog-yml'
-import type { Project } from '../src/payload-types'
+import type { Project, ProjectPrice } from '../src/payload-types'
 import { parseFilters, filtersToHref } from '../../src/lib/catalog/filters'
 import { FixtureCatalogProvider } from '../../src/lib/catalog/fixture-provider'
 import { collectionHref, countCollectionProjects } from '../../src/lib/catalog/collection'
@@ -44,9 +44,15 @@ test('CMS сохраняет отдельную каркасную технол�
     assert.equal(countCollectionProjects(items, 'frame'), 1)
     assert.equal(countCollectionProjects(items, 'panel'), 1)
     assert.equal(isProjectHeroData({ ...items[0], bedrooms: 2, bathrooms: 1, mobileImageUrl: null }), true)
-    assert.deepEqual(normalizeConfigurations([], 'Каркасный').map(row => row.key), ['start', 'standard', 'project'])
+    assert.deepEqual(normalizeConfigurations([], 'Каркасный').map(row => row.key), ['low', 'middle', 'high'])
 
-    const feed = catalogYml(records, [])
+    const prices = records.map(project => ({
+      project: project.id,
+      configuration: project.technologyBadge === 'Модульный' ? 'low' : 'middle',
+      region: 'cash-nn',
+      price: 5000000,
+    } as ProjectPrice))
+    const feed = catalogYml(records, prices)
     assert.equal(feed.count, 3)
     assert.equal(feed.skipped, 0)
     assert.match(feed.xml, /<categoryId>3<\/categoryId>/)

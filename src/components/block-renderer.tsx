@@ -15,7 +15,7 @@ import type { CatalogProject } from "../lib/catalog/types";
 import type { PublicStory } from "../lib/stories";
 import { BankStrip } from "./bank-strip";
 import { ContactsPlace } from "./contacts-place";
-import { ContactsRegionHeading } from "./contacts-region-heading";
+import { ContactsRegionAddressLabel, ContactsRegionHeading } from "./contacts-region-heading";
 import { CopyButton } from "./copy-button";
 import { FactoryVideo, FACTORY_VIDEO_EMBED } from "./factory-video";
 import {
@@ -143,6 +143,7 @@ function TextSection({ block }: { block: LayoutBlock }) {
 }
 
 function MortgageShowcase({ block }: { block: LayoutBlock }) {
+  const offer = copy.familyMortgage;
   const partners = [
     { name: "СберБанк", src: "/logos/banks/sber.svg" },
     { name: "ВТБ", src: "/logos/banks/vtb.svg" },
@@ -165,27 +166,22 @@ function MortgageShowcase({ block }: { block: LayoutBlock }) {
             {block.showEyebrow !== false ? (
               <p className="eyebrow">Семейная ипотека</p>
             ) : null}
-            <h2 id="mortgage-showcase-title">
-              {nbspText(String(block.heading || "Дом в ипотеку"))}
+            <h2 id="mortgage-showcase-title" data-cms-content-connected>
+              {nbspText(offer.headingLine)}
               <span className="mortgage-family__heading-tail">
-                {nbspText(String(block.headingTail || "под"))} {" "}
-                <em>{String(block.headingRate || "6%")}</em>
+                {nbspText(offer.headingBefore)}
+                <em>{offer.headingRate}</em>
+                {nbspText(offer.headingRateSuffix)}
               </span>
             </h2>
-            <p>
-              {/* Тире приклеено к предыдущему слову: иначе оно уходит в начало строки. */}
-              {nbspText("Семейная ипотека\u00a0- государственная программа для семей с детьми, которая позволяет построить дом ")}
-              <strong>{nbspText("по льготной ставке")}</strong>
-              {nbspText(". Подберём банк, рассчитаем платёж, поможем собрать документы и получить одобрение.")}
-            </p>
+            <p data-cms-content-connected>{nbspText(offer.lead)}</p>
             <div className="mortgage-family__actions">
-              {/* Форму расчёта подключим отдельно; кнопка уже на месте. */}
-              <a className="btn btn-yellow" href="/family-mortgage">
-                {copy.mortgageCta}
+              <a className="btn btn-yellow" href="/family-mortgage" data-cms-content-connected>
+                {copy.mortgageCalcCta}
                 <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
               </a>
-              <a className="mortgage-family__more" href="/family-mortgage">
-                {copy.mortgageMore}
+              <a className="mortgage-family__more" href="/catalog" data-cms-content-connected>
+                {copy.mortgageChooseProject}
               </a>
             </div>
           </div>
@@ -193,13 +189,21 @@ function MortgageShowcase({ block }: { block: LayoutBlock }) {
         {/* Семейной в ряду нет: ей посвящён баннер выше. */}
         <div className="mortgage-showcase__programs" data-cms-block="mortgageShowcase.programs">
           <a className="mortgage-program mortgage-program--it" href="/it-mortgage">
-            <span>IT-ипотека</span><strong>6%</strong><small>Для специалистов <span>IT-компаний</span></small>
+            <span>IT-ипотека</span><strong>{copy.itMortgage.headingRate}</strong><small>Для специалистов <span>IT-компаний</span></small>
             <Image className="mortgage-program__art" src={optimizedSrc('/persons/it.png')} unoptimized alt="" width={904} height={975} sizes="160px" quality={90} />
             <span className="series-bento__go" aria-hidden="true">
               <IconArrowUpRight size={18} stroke={2} />
             </span>
           </a>
-          {null /* Слот скрытой сельской программы сохраняет ключи CMS остальных карточек. */}
+          <a className="mortgage-program mortgage-program--personal-loan" href="/personal-loan">
+            <span>Потребительский кредит</span>
+            <strong>{nbspText("от 10%")}</strong>
+            <small>{nbspText("До 5 млн ₽")}</small>
+            <Image className="mortgage-program__art" src={optimizedSrc('/img/cards/cash.png')} unoptimized alt="" width={919} height={978} sizes="190px" quality={90} />
+            <span className="series-bento__go" aria-hidden="true">
+              <IconArrowUpRight size={18} stroke={2} />
+            </span>
+          </a>
           <a className="mortgage-program mortgage-program--bank" href="/basic-mortgage">
             <span>Базовые программы</span><strong>от 16%</strong>
             <small>
@@ -398,7 +402,7 @@ export function ContactsSection({
                 </div>
               ) : null}
               <div>
-                <p>{copy.addressLabel}</p>
+                <ContactsRegionAddressLabel />
                 <div className="contact-list__value">
                   <span>{nbspText(copy.officeAddressLine)}</span>
                   <CopyButton value={copy.officeAddressLine} />

@@ -14,11 +14,11 @@ import {
 import { shareProject } from '../lib/share'
 import { trackMetricaAction } from '../lib/metrica-form-goals'
 import { recordCardShare, recordSessionView } from '../lib/project-view'
-import { resizedSrc, resizedSrcSet } from '../lib/media'
+import { optimizedSrc, optimizedSrcSet } from '../lib/media'
 import type { CatalogProject } from '../lib/catalog/types'
 import { catalogDisplayPrice } from '../lib/catalog/display-price'
 
-export function ProjectCard({ project, showPrice = true, locationLabel, priority = false }: { project: CatalogProject; showPrice?: boolean; locationLabel?: string; priority?: boolean }) {
+export function ProjectCard({ project, showPrice = true, locationLabel, priority = false, darkAccent = false }: { project: CatalogProject; showPrice?: boolean; locationLabel?: string; priority?: boolean; darkAccent?: boolean }) {
   const region = useRegionCode()
   const price = catalogDisplayPrice(project, region)
   const priceLabel = price ? `от ${price.toLocaleString('ru-RU')} руб.` : 'Цена уточняется'
@@ -42,15 +42,15 @@ export function ProjectCard({ project, showPrice = true, locationLabel, priority
 
   const badge = project.readyHome ? copy.readyOnly : project.technologyBadge
   return (
-    <article className="card">
+    <article className="card" data-card-accent={darkAccent || undefined}>
       <div className="card__top">
         <Link href={project.href} prefetch={false} className="card__media" aria-label={badge ? `${project.name}. ${badge}` : project.name}>
           {imageMissing ? (
             <span className="card__empty">{copy.noPhoto}</span>
           ) : (
             <img
-              src={resizedSrc(project.imageUrl, 640)}
-              srcSet={resizedSrcSet(project.imageUrl, [384, 640, 828])}
+              src={optimizedSrc(project.imageUrl, 640)}
+              srcSet={optimizedSrcSet(project.imageUrl, [384, 640, 828])}
               sizes="(max-width: 699px) calc(100vw - 32px), (max-width: 1099px) 50vw, 360px"
               alt=""
               loading={priority ? 'eager' : 'lazy'}

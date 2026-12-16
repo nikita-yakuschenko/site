@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useProjectLeadContext } from './project-lead-context'
 import { readRegionCode } from '../lib/regions'
@@ -14,8 +14,9 @@ import {
 } from '../lib/phone'
 import { noAutofillFieldProps, noAutofillFormProps } from '../lib/no-autofill'
 import { LeadSubmitFeedback } from './lead-submit-feedback'
-import { submitLead, type LeadAttempt } from '../lib/submit-lead'
+import { submitLead, type LeadAttempt } from './submit-site-lead'
 import { PhoneInput } from './phone-input'
+import { FloatingField } from './floating-field'
 import { useLeadCaptcha } from './use-lead-captcha'
 
 function documentProject(): { id: string; cmsId?: string; slug: string; name: string } | null {
@@ -96,7 +97,7 @@ export function LeadForm({
   const project = useProjectLeadContext()
   const listed = project ?? documentProject()
   const resolvedFormId = formId || 'lead-form'
-  const [status, setStatus] = useState<'idle' | 'sending' | 'ok' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'verifying' | 'sending' | 'ok' | 'error'>('idle')
   const [phone, setPhone] = useState('')
   const [consent, setConsent] = useState(true)
   const captcha = useLeadCaptcha(active)
@@ -106,6 +107,7 @@ export function LeadForm({
     consent?: boolean
   }>({})
   const phoneRef = useRef<HTMLInputElement>(null)
+  const fieldId = useId()
   const attempt = useRef<LeadAttempt['current']>(null)
   const submitting = useRef(false)
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -127,10 +129,11 @@ export function LeadForm({
     const card = form.closest<HTMLElement>('.ask-dialog__card')
     if (card) card.style.height = `${Math.round(card.getBoundingClientRect().height)}px`
     form.style.height = `${Math.round(form.getBoundingClientRect().height)}px`
-    setStatus('sending')
+    setStatus('verifying')
     try {
       const captchaToken = await captcha.verify()
       if (!captcha.isActive()) return
+      setStatus('sending')
       await submitLead({
         name,
         phone: phoneE164(phone),
@@ -171,7 +174,7 @@ export function LeadForm({
       data-form-id={resolvedFormId}
       className={`${variant === 'card' ? 'lead-card' : 'lead-form'} ym-disable-submit`}
       onSubmit={onSubmit}
-      aria-busy={status === 'sending'}
+      aria-busy={status === 'verifying' || status === 'sending'}
       noValidate
       {...noAutofillFormProps}
     >
@@ -182,12 +185,13 @@ export function LeadForm({
         </div>
       )}
       {children}
-      {!phoneOnly && <label>
-        {nameLabel || copy.name}
+      {!phoneOnly && <FloatingField label={nameLabel || copy.name} labelId={`${fieldId}-name-label`}>
         <input
           name="name"
           {...noAutofillFieldProps}
-          placeholder={copy.namePlaceholder}
+          placeholder=" "
+          aria-labelledby={`${fieldId}-name-label`}
+          aria-describedby={invalid.name ? `${fieldId}-name-error` : undefined}
           aria-invalid={invalid.name || undefined}
           className={['ym-disable-keys', 'ym-hide-content', invalid.name ? 'is-invalid' : '']
             .filter(Boolean)
@@ -204,13 +208,12 @@ export function LeadForm({
           }}
         />
         {invalid.name ? (
-          <span className="lead-field__error is-quiet" role="alert">
+          <span id={`${fieldId}-name-error`} className="lead-field__error is-quiet" role="alert">
             {copy.leadNameInvalid}
           </span>
         ) : null}
-      </label>}
-      <label>
-        {copy.phone}
+      </FloatingField>}
+      <FloatingField label={copy.phone} labelId={`${fieldId}-phone-label`}>
         <PhoneInput
           ref={phoneRef}
           name="phone"
@@ -218,6 +221,8 @@ export function LeadForm({
           inputMode="tel"
           {...noAutofillFieldProps}
           placeholder={copy.phonePlaceholder}
+          aria-labelledby={`${fieldId}-phone-label`}
+          aria-describedby={invalid.phone ? `${fieldId}-phone-error` : undefined}
           value={phone}
           aria-invalid={invalid.phone || undefined}
           className={['ym-disable-keys', 'ym-hide-content', invalid.phone ? 'is-invalid' : '']
@@ -227,22 +232,21 @@ export function LeadForm({
           onEdited={() => setInvalid(prev => ({ ...prev, phone: false }))}
         />
         {invalid.phone ? (
-          <span className="lead-field__error is-quiet" role="alert">
+          <span id={`${fieldId}-phone-error`} className="lead-field__error is-quiet" role="alert">
             {copy.leadPhoneInvalid}
           </span>
         ) : null}
-      </label>
+      </FloatingField>
       {compact || !withMessage ? null : (
-        <label>
-          {copy.message}
+        <FloatingField label={copy.message}>
           <textarea
             name="message"
             rows={5}
-            placeholder={copy.messagePlaceholder}
+            placeholder=" "
             className="ym-disable-keys ym-hide-content"
             {...noAutofillFieldProps}
           />
-        </label>
+        </FloatingField>
       )}
       <label
         className={
@@ -272,15 +276,15 @@ export function LeadForm({
         </span>
       </label>
       {captcha.widget}
-      <button className="btn btn-yellow lead-card__submit" type="submit" disabled={status === 'sending' || captcha.reloadRequired}>
-        {status === 'sending' ? copy.sending : submitLabel || copy.sendLead}
+      <button className="btn btn-yellow lead-card__submit" type="submit" disabled={status === 'verifying' || status === 'sending'}>
+        {status === 'verifying' ? 'Проверяем безопасность…' : status === 'sending' ? copy.sending : submitLabel || copy.sendLead}
         {status !== 'sending' ? (
           <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
         ) : null}
       </button>
+      {status === 'verifying' ? <p role="status">Если появится капча, выполните задание для отправки заявки.</p> : null}
       {status === 'sending' || status === 'ok' ? <LeadSubmitFeedback status={status} text={successText} formId={resolvedFormId} actionHref={actionHref} actionLabel={actionLabel} actionChannel={actionChannel} /> : null}
-      {status === 'error' ? <p role="alert">{captcha.reloadRequired ? 'Не удалось загрузить проверку безопасности. Обновите страницу и повторите отправку.' : 'Не удалось получить подтверждение. Повторите отправку — повторная попытка не создаст дубль заявки.'}</p> : null}
-      {status === 'error' && captcha.reloadRequired ? <button type="button" className="btn" onClick={() => window.location.reload()}>Обновить страницу</button> : null}
+      {status === 'error' ? <p role="alert">{captcha.verificationFailed ? 'Не удалось завершить проверку безопасности. Нажмите кнопку отправки ещё раз.' : 'Не удалось получить подтверждение. Повторите отправку — повторная попытка не создаст дубль заявки.'}</p> : null}
     </form>
   )
 }

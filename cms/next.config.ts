@@ -16,6 +16,10 @@ const config: NextConfig = {
   async headers() {
     return [
       {
+        source: '/api/projects/yml',
+        headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }],
+      },
+      {
         source: '/api/media/file/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000' }],
       },

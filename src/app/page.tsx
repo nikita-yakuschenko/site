@@ -9,6 +9,8 @@ import { HOME_LAYOUT } from '../lib/home-layout'
 import { SITE } from '../lib/site'
 import { listStories } from '../lib/stories'
 
+export const metadata = { alternates: { canonical: '/' } }
+
 export default async function HomePage() {
   const catalog = new CmsCatalogProvider()
   const popular = await applyPopularProjects(await withHeroContent(HOME_LAYOUT.filter((block) => block.blockType !== 'advantagesBar' && block.blockType !== 'seriesBento')), catalog, SITE.code)

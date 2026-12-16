@@ -11,7 +11,7 @@ test('webhook receives the validated lead and request identifier; non-success fa
     const body = JSON.parse(String(init?.body))
     assert.deepEqual(body.lead, lead)
     assert.equal(body.id, 'test-id')
-    assert.equal(body.title, 'Новая заявка с сайта: Задать вопрос')
+    assert.equal(body.title, '[MSK] Новая заявка с сайта: Задать вопрос')
     assert.equal(body.phone, lead.phone)
     assert.equal(body.name, lead.name)
     assert.equal(new Headers(init?.headers).get('X-Request-ID'), 'test-id')

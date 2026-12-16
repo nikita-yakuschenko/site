@@ -1,8 +1,10 @@
 import type { Media, Project, ProjectPrice } from '../payload-types'
 import { catalogPrice } from './catalog-price'
 import { summaryConfiguration, type PriceKind } from './price-kinds'
+import { isModularTechnology } from '../../../src/lib/catalog/configuration-rules'
+import { MOSCOW_SITE_HOST, PRIMARY_SITE_HOST } from '../../../src/lib/region-traffic'
 
-const origin = 'https://avgst.ru'
+const defaultOrigin = `https://${PRIMARY_SITE_HOST}`
 const xml = (value: unknown) => String(value).replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!)
 const plain = (value: string) => value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 
@@ -62,15 +64,26 @@ export function vkOfferPictures(project: Project, mediaOrigin: string) {
   return [...ordered.filter(href => href !== plan), plan]
 }
 
-export function catalogVkYml(projects: Project[], prices: ProjectPrice[], now = new Date(), mediaOrigin = origin, priceKind: PriceKind = 'nn') {
-  if (priceKind !== 'nn' && priceKind !== 'msk') throw new Error('Фид ВКонтакте только для НН и МСК')
-  const priceMap = new Map(prices.filter(row => row.configuration === summaryConfiguration(priceKind) && row.region === priceKind).map(row => [typeof row.project === 'number' ? row.project : row.project.id, row.price]))
+export function catalogVkYml(projects: Project[], prices: ProjectPrice[], now = new Date(), mediaOrigin = defaultOrigin, priceKind: PriceKind = 'cash-nn') {
+  const origin = priceKind === 'cash-msk' || priceKind === 'cashless-msk' ? `https://${MOSCOW_SITE_HOST}` : defaultOrigin
+  if (priceKind !== 'cash-nn' && priceKind !== 'cash-msk') throw new Error('Фид ВКонтакте только для нала НН и МСК')
+  const priceMap = new Map<number, number>()
+  for (const row of prices) {
+    if (row.region !== priceKind) continue
+    const projectId = typeof row.project === 'number' ? row.project : row.project.id
+    const project = projects.find(item => item.id === projectId)
+    if (!project || row.configuration !== summaryConfiguration(priceKind, isModularTechnology(project.technologyBadge))) continue
+    priceMap.set(projectId, row.price)
+  }
   const ids = new Set<string>()
   let skipped = 0
   const offers = projects.flatMap(project => {
     if (project._status !== 'published') return []
-    // Цена как для ипотеки: стандартная комплектация выбранного региона.
-    const price = priceKind === 'nn' ? catalogPrice(project, priceMap.get(project.id)) : project.recordType === 'ready-home' ? null : priceMap.get(project.id)
+    // Как «цена от»: нал комплектации «от» (МД — low, КД/ПКД — middle).
+    const mapped = priceMap.get(project.id)
+    const price = project.recordType === 'ready-home'
+      ? (priceKind === 'cash-nn' ? catalogPrice(project, mapped) : null)
+      : mapped
     const category = project.technologyBadge === 'Модульный' ? 1 : project.technologyBadge === 'Панельно-каркасный' ? 2 : project.technologyBadge === 'Каркасный' ? 3 : null
     const pictures = vkOfferPictures(project, mediaOrigin)
     if (!project.name?.trim() || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.slug) || !category || !price || !Number.isFinite(price) || price <= 0 || !pictures.length) {

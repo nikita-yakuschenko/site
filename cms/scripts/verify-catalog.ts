@@ -17,7 +17,7 @@ try {
   assert(catalog.docs.some(doc => doc.recordType === 'ready-home' && doc.readyHome?.salePrice))
   assert(catalog.docs.some(doc => doc.exteriors?.length && doc.floorPlans?.length))
   for (const doc of catalog.docs.filter(doc => doc.recordType === 'project' && doc.contentImported)) {
-    assert.deepEqual(doc.configurations?.map(tier => tier.key), ['start', 'standard', 'project'])
+    assert.deepEqual(doc.configurations?.map(tier => tier.key), ['low', 'middle', 'high'])
   }
   const base = { name: 'Проверка', slug: `verify-${Date.now()}`, recordType: 'project' as const, technologyBadge: 'Панельно-каркасный' as const, series: 'barn' as const, areaValue: 100, floorsValue: 1, bedrooms: 3, bathrooms: 2, priceAmount: 1000000 }
   const project = await payload.create({ collection: 'projects', data: base, req, overrideAccess: false })
@@ -60,7 +60,7 @@ try {
   }
   const source = catalog.docs.find(doc => doc.recordType === 'project' && doc.configurations?.length === 3)!
   const copied = JSON.parse(JSON.stringify(source.configurations, (key, value) => key === 'id' ? undefined : value)) as NonNullable<typeof source.configurations>
-  const configurations = copied.map(tier => ({ ...tier, price: tier.key === 'standard' ? 4444000 : tier.price }))
+  const configurations = copied.map(tier => ({ ...tier, price: tier.key === 'middle' ? 4444000 : tier.price }))
   await payload.update({ collection: 'projects', id: project.id, data: { configurations }, req, overrideAccess: false })
   const priced = await payload.findByID({ collection: 'projects', id: project.id, req, overrideAccess: false })
   assert.equal(priced.priceAmount, 4444000)

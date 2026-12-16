@@ -110,6 +110,7 @@ export const LeadSubmissions: CollectionConfig = {
     const form = await req.payload.find({ collection: 'forms', where: { key: { equals: input.data.formId } }, limit: 1, depth: 0, req, overrideAccess: true })
     const title = leadTitle(input.data, form.docs[0]?.title || '')
     const lead = input.data
+    const submittedAt = new Date().toISOString()
     const result = await acceptLead(lead, {
       find: async requestId => (await req.payload.find({ collection: 'lead-submissions', where: { requestId: { equals: requestId } }, limit: 1, depth: 0, overrideAccess: true })).docs[0],
       save: requestId => req.payload.create({ collection: 'lead-submissions', data: { requestId, formId: lead.formId!, status: 'pending', title, payload: { ...lead, title } }, overrideAccess: true }),
@@ -130,6 +131,7 @@ export const LeadSubmissions: CollectionConfig = {
               projectName,
               channel,
               title,
+              submittedAt,
               createdAfter: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
             }, `passport-comment:${lead.requestId}`, new Date(Date.now() + 20000).toISOString())
           } catch (error) {
@@ -141,6 +143,8 @@ export const LeadSubmissions: CollectionConfig = {
               phone: lead.phone,
               title,
               channel,
+              projectName,
+              submittedAt,
               createdAfter: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
             }, `messenger-phone-check:${lead.requestId}`, new Date(Date.now() + 45000).toISOString())
           } catch (error) {

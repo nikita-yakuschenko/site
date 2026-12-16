@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { IconArrowRight, IconBrandWhatsapp, IconCheck, IconExclamationMark, IconGift, IconLoader2, IconPercentage, IconPlayerPlay, IconSend, IconX } from '@tabler/icons-react';
 import { PhoneInput } from './phone-input';
+import { FloatingField } from './floating-field';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { copy } from '../lib/copy';
 import { isValidRuMobile, phoneE164, maskPhone } from '../lib/phone';
 import { readRegionCode } from '../lib/regions';
 import { trackMetricaAction, trackMetricaFormSuccess } from '../lib/metrica-form-goals';
-import { submitLead, type LeadAttempt } from '../lib/submit-lead';
+import { submitLead, type LeadAttempt } from './submit-site-lead';
+import { trackAvitoFormSuccess } from './avito-pixel';
 import { useLeadCaptcha } from './use-lead-captcha';
 import { FormSuccessAnimation } from './form-success-animation';
 import { lockPassportDownload, markPageDownloaded, nextPageAttempt, notifyPassportPace, passportBanNotice, passportDevice, passportDwell, passportLeftFast, passportPaceDecision, rememberPassportDownload, rememberPassportHop, watchPassportLeave } from '../lib/passport-pace';
@@ -27,7 +29,9 @@ const SUCCESS_MESSAGES = [
 ];
 
 /** Shared passport interaction for the project hero and its media viewers. */
-export function ProjectPassportConcept({ project, projectSlug, placement = 'hero', active = true }: { project: string; projectSlug: string; placement?: 'hero' | 'viewer' | 'comparison' | 'plans'; active?: boolean }) {
+export function ProjectPassportConcept({ project, projectSlug, placement = 'hero', active = true, catalogBanner }: { project: string; projectSlug: string; placement?: 'hero' | 'viewer' | 'comparison' | 'plans'; active?: boolean; catalogBanner?: ReactNode }) {
+  const isCatalogBanner = Boolean(catalogBanner);
+  const bannerDialog = useRef<HTMLDialogElement>(null);
   const formId = useId();
   const [run, setRun] = useState(0);
   const [slow, setSlow] = useState(false);
@@ -52,21 +56,23 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
   const isHero = placement === 'hero';
   const isPlans = placement === 'plans';
   // Ипотечная промо-форма идёт в /next/leads — там обязателен токен SmartCaptcha.
-  const captcha = useLeadCaptcha(Boolean(active && isHero && open && status !== 'done'));
+  const captcha = useLeadCaptcha(Boolean(active && (isHero || isCatalogBanner) && open && status !== 'done'));
   useEffect(() => {
     const frame = requestAnimationFrame(() => setStorageChecked(true));
     return () => cancelAnimationFrame(frame);
   }, []);
   useEffect(() => {
+    if (isCatalogBanner) return;
     watchPassportLeave();
     passportDwell(projectSlug);
-  }, [projectSlug]);
+  }, [projectSlug, isCatalogBanner]);
   // На планировке бейдж статичный: без вылета сразу готов к клику.
   useEffect(() => {
     if (!isPlans) return;
     setReady(true);
   }, [isPlans, run]);
   useEffect(() => {
+    if (isCatalogBanner) return;
     if (placement !== 'hero') { const frame = requestAnimationFrame(() => setImageReady(true)); return () => cancelAnimationFrame(frame); }
     const image = document.querySelector<HTMLImageElement>('.project-hero__media img');
     if (!image || image.complete) { const frame = requestAnimationFrame(() => setImageReady(true)); return () => cancelAnimationFrame(frame); }
@@ -74,8 +80,9 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
     image.addEventListener('load', loaded, { once: true });
     image.addEventListener('error', loaded, { once: true });
     return () => { image.removeEventListener('load', loaded); image.removeEventListener('error', loaded); };
-  }, [placement]);
+  }, [placement, isCatalogBanner]);
   useEffect(() => {
+    if (isCatalogBanner) return;
     if (placement !== 'hero') {
       const frame = requestAnimationFrame(() => { visibleRef.current = active; setInView(active); if (!active) setOpen(false); });
       return () => cancelAnimationFrame(frame);
@@ -95,9 +102,9 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
     }, { threshold: [0, .8] });
     observer.observe(hero);
     return () => observer.disconnect();
-  }, [placement, active]);
+  }, [placement, active, isCatalogBanner]);
   useEffect(() => {
-    if (!open) return;
+    if (!open || isCatalogBanner) return;
     const outside = (event: PointerEvent) => {
       if (event.target instanceof Node && !containerRef.current?.contains(event.target)) setOpen(false);
     };
@@ -110,7 +117,7 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
-  }, [open]);
+  }, [open, isCatalogBanner]);
   useEffect(() => {
     if (status !== 'done' || dismissed) return;
     const timer = window.setTimeout(() => setDismissed(true), 5000);
@@ -136,9 +143,13 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
         const widest = [...'0123456789'].sort((a, b) => context.measureText(b).width - context.measureText(a).width)[0]!;
         const mask = maskPhone('9'.repeat(10));
         const worst = mask.slice(0, 2) + mask.slice(2).replace(/\d/g, widest);
-        const width = Math.ceil(context.measureText(worst).width + (parseFloat(style.letterSpacing) || 0) * (worst.length - 1)) + 3;
+        const letterSpacing = parseFloat(style.letterSpacing) || 0;
+        const width = Math.ceil(Math.max(...[worst, input.placeholder].map(text =>
+          context.measureText(text).width + letterSpacing * Math.max(0, text.length - 1),
+        ))) + 6;
         const icon = action.offsetWidth;
-        const total = width + parseFloat(getComputedStyle(form).paddingLeft) + parseFloat(getComputedStyle(form).gap) + icon + 6;
+        const formStyle = getComputedStyle(form);
+        const total = width + parseFloat(formStyle.paddingLeft) + parseFloat(formStyle.paddingRight);
         container.style.setProperty('--passport-phone-width', `${width}px`);
         container.style.setProperty('--passport-form-width', `${total}px`);
         container.style.setProperty('--passport-form-scale', String(trigger.offsetWidth / total));
@@ -161,7 +172,7 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
   }, [imageReady, storageChecked, run, isPlans]);
   async function sendMortgage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!isValidRuMobile(phone) || !consent || busy.current || status === 'done' || captcha.reloadRequired) return;
+    if (!isValidRuMobile(phone) || !consent || busy.current || status === 'done') return;
     busy.current = true;
     setStatus('sending');
     const feedbackLap = new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 950)));
@@ -171,13 +182,13 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
       await submitLead({
         phone: phoneE164(phone),
         siteId: 'avgst',
-        formId: 'mortgage-hero-39',
+        formId: isCatalogBanner ? 'mortgage-catalog-banner-39' : 'mortgage-hero-39',
         consent,
         captchaToken,
         sourceUrl: typeof window !== 'undefined' ? window.location.href : undefined,
-        sourcePath: `/catalog/${projectSlug}`,
+        sourcePath: isCatalogBanner ? '/catalog' : `/catalog/${projectSlug}`,
         message: 'Заявка на семейную ипотеку 3,9%',
-        meta: { program: 'family', project, projectName: project, action: 'hero-mortgage-promo', rate: '3.9', termYears: 30 },
+        meta: { program: 'family', ...(isCatalogBanner ? { action: 'catalog-mortgage-banner', formHeading: 'Баннер в каталоге' } : { project, projectName: project, action: 'hero-mortgage-promo' }), rate: '3.9', termYears: 30 },
       }, mortgageAttempt.current, fetch, captcha.submissionSignal());
       if (!captcha.isActive()) return;
       await feedbackLap;
@@ -213,7 +224,11 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
       if (response.status === 429 || receipt.error === 'passport-banned') { lockPassportDownload('hour'); notifyPassportPace('banned'); await feedbackLap; setStatus('idle'); return; }
       if (!response.ok || receipt.accepted !== true) throw new Error('not-accepted');
       if (receipt.pace === 'nudge' || receipt.pace === 'joke') notifyPassportPace('nudge');
-      if (receipt.lead === true) trackMetricaFormSuccess(String(receipt.id || requestId.current), 'project-passport');
+      if (receipt.lead === true) {
+        const leadId = String(receipt.id || requestId.current);
+        trackMetricaFormSuccess(leadId, 'project-passport');
+        trackAvitoFormSuccess(leadId);
+      }
       // Шуточный режим по-прежнему скачивает файл. Рабочий паспорт уходит менеджеру в Битрикс.
       if (receipt.pace === 'joke' && receipt.downloadUrl) {
         const file = await fetch(receipt.downloadUrl);
@@ -238,29 +253,19 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
     } catch { await feedbackLap; setStatus('error'); } finally { busy.current = false; }
   }
   function replay() { setOpen(false); setReady(false); setRun(value => value + 1); }
-  return <>
-    {imageReady && storageChecked && <div inert={dismissed} aria-hidden={dismissed} ref={containerRef} key={run} className={`passport-concept${isHero ? ' passport-concept--hero' : ''}${isPlans ? ' passport-concept--plans' : ''}${placement === 'viewer' ? ' passport-concept--viewer' : ''}${placement === 'comparison' ? ' passport-concept--comparison' : ''}`} data-slow={slow} data-ready={ready} data-open={open} data-visible={inView && !dismissed} data-completed={status === 'done'}>
-      <button inert={open || status === 'done'} aria-hidden={open || status === 'done'} className="passport-concept__button" type="button" aria-label={isHero ? 'Ипотека под 3,9% на 30 лет' : 'Получить паспорт проекта'} onAnimationEnd={event => { if (event.animationName === 'passport-flight' || event.animationName === 'passport-fade' || event.animationName === 'passport-dialog-settle') setReady(true); }} onFocus={() => setReady(true)} onClick={() => { if (isHero) trackMetricaAction('mortgage_hero_form_open'); setOpen(true); requestAnimationFrame(() => phoneRef.current?.focus({ preventScroll: true })); }}>
-        <span className="passport-concept__surface" aria-hidden="true" />
-        <span className="passport-concept__label">{isHero ? <span>Ипотека под <span className="passport-concept__rate">3,9%</span> на 30 лет</span> : 'Получить паспорт проекта'}</span>
-      </button>
-      {isHero ? <>
-        <div className="passport-concept__action-flight" aria-hidden={open || status === 'done'}>
-          <span className="passport-concept__download" data-valid="true" data-status="idle"><IconPercentage size={18} stroke={1.8} aria-hidden="true" /></span>
-        </div>
-        <div className="passport-concept__mortgage" data-shown={open} data-success={status === 'done'} inert={!open}>
+  const mortgageCard = (<div className="passport-concept__mortgage" data-shown={open} data-success={status === 'done'} inert={!open}>
           {status === 'done' ? (
             <FormSuccessAnimation
               active
               unclipped
               greeting="Спасибо!"
               title={'Заявка на ипотеку\nпод 3,9%\u00A0принята'}
-              description={'Менеджер свяжемся с вами,\nрасскажет об условиях и поможет\nс оформлением'}
+              description={'Менеджер свяжется с вами,\nрасскажет об условиях и поможет\nс оформлением'}
               className="passport-concept__mortgage-success"
               onComplete={() => setReady(true)}
             />
           ) : <>
-            <button type="button" className="passport-concept__mortgage-close" aria-label={copy.close} onClick={() => setOpen(false)}>
+            <button type="button" className="passport-concept__mortgage-close" aria-label={copy.close} onClick={() => { if (isCatalogBanner) bannerDialog.current?.close(); else setOpen(false); }}>
               <IconX size={16} stroke={2.2} aria-hidden="true" />
             </button>
             <p className="passport-concept__mortgage-badge"><IconGift size={14} stroke={1.8} aria-hidden="true" />Новогодняя акция</p>
@@ -271,28 +276,56 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
               <div className="passport-concept__mortgage-new"><span>3,9%</span><small>на 30 лет</small></div>
             </div>
             <ul className="passport-concept__mortgage-facts">
-              <li>Получите одобрение до 11 декабря</li>
-              <li>Осталось <span className="passport-concept__mortgage-slots">8 из 11</span> мест</li>
+              <li>Получите одобрение до {isCatalogBanner ? '31' : '11'} декабря</li>
+              {!isCatalogBanner && <li>Осталось <span className="passport-concept__mortgage-slots">2 из 11</span> мест</li>}
             </ul>
             <form className="passport-concept__mortgage-form" data-status={status} onSubmit={sendMortgage} aria-busy={status === 'sending'}>
-              <PhoneInput ref={phoneRef} aria-label="Номер телефона" name="phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onValueChange={value => { setPhone(value); if (status !== 'sending') setStatus('idle'); }} placeholder="Ваш телефон" disabled={status === 'sending'} />
+              <FloatingField label={copy.phone}>
+                <PhoneInput ref={phoneRef} name="phone" autoComplete="tel" value={phone} onValueChange={value => { setPhone(value); if (status !== 'sending') setStatus('idle'); }} placeholder={copy.phonePlaceholder} disabled={status === 'sending'} />
+              </FloatingField>
               {/* Виджет капчи не должен участвовать в сетке — иначе поле телефона «уезжает». */}
               <span className="passport-concept__mortgage-captcha" aria-hidden="true">{captcha.widget}</span>
-              <button className="passport-concept__mortgage-submit" type="submit" disabled={!isValidRuMobile(phone) || !consent || status === 'sending' || captcha.reloadRequired}>
+              <button className="passport-concept__mortgage-submit" type="submit" disabled={!isValidRuMobile(phone) || !consent || status === 'sending'}>
                 {status === 'sending' ? 'Отправляем…' : status === 'error' ? 'Повторить' : <>Успеть по акции <IconArrowRight size={16} stroke={2} aria-hidden="true" /></>}
               </button>
               <label className="passport-concept__mortgage-consent">
                 <input name="consent" type="checkbox" checked={consent} disabled={status === 'sending'} onChange={event => setConsent(event.target.checked)} />
                 <span>{copy.consentPrefix}<a href={copy.personalDataHref} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()}>{copy.consentLinkLabel}</a></span>
               </label>
-              <span className="passport-concept__announcement" role="status">{status === 'error' ? (captcha.reloadRequired ? 'Не удалось загрузить проверку. Обновите страницу.' : 'Не удалось отправить. Попробуйте ещё раз.') : ''}</span>
+              <span className="passport-concept__announcement" role="status">{status === 'error' ? (captcha.verificationFailed ? 'Не удалось завершить проверку безопасности. Попробуйте ещё раз.' : 'Не удалось отправить. Попробуйте ещё раз.') : ''}</span>
             </form>
           </>}
+        </div>);
+  if (isCatalogBanner) return <div className="catalog__mortgage-banner">
+    <button type="button" className="catalog__mortgage-trigger" aria-haspopup="dialog" onClick={() => {
+      bannerDialog.current?.showModal();
+      setOpen(true);
+    }}>{catalogBanner}</button>
+    <dialog ref={bannerDialog} className="catalog__mortgage-dialog" aria-label="Семейная ипотека" onClose={() => setOpen(false)}>
+      {mortgageCard}
+    </dialog>
+  </div>;
+  return <>
+    {imageReady && storageChecked && <div inert={dismissed} aria-hidden={dismissed} ref={containerRef} key={run} className={`passport-concept${isHero ? ' passport-concept--hero' : ''}${isPlans ? ' passport-concept--plans' : ''}${placement === 'viewer' ? ' passport-concept--viewer' : ''}${placement === 'comparison' ? ' passport-concept--comparison' : ''}`} data-slow={slow} data-ready={ready} data-open={open} data-visible={inView && !dismissed} data-completed={status === 'done'}>
+      <button inert={open || status === 'done'} aria-hidden={open || status === 'done'} className="passport-concept__button" type="button" aria-label={isHero ? 'Ипотека под 3,9% на 30 лет' : 'Получить паспорт проекта'} onAnimationEnd={event => { if (event.animationName === 'passport-flight' || event.animationName === 'passport-fade' || event.animationName === 'passport-dialog-settle') setReady(true); }} onFocus={() => setReady(true)} onClick={() => {
+        setOpen(true);
+        if (isHero) trackMetricaAction('mortgage_hero_form_open');
+        else requestAnimationFrame(() => phoneRef.current?.focus({ preventScroll: true }));
+      }}>
+        <span className="passport-concept__surface" aria-hidden="true" />
+        <span className="passport-concept__label">{isHero ? <span>Ипотека под <span className="passport-concept__rate">3,9%</span> на 30 лет</span> : 'Получить паспорт проекта'}</span>
+      </button>
+      {isHero ? <>
+        <div className="passport-concept__action-flight" aria-hidden={open || status === 'done'}>
+          <span className="passport-concept__download" data-valid="true" data-status="idle"><IconPercentage size={18} stroke={1.8} aria-hidden="true" /></span>
         </div>
+        {mortgageCard}
       </> : <>
         <form id={formId} inert={!open || status === 'done'} aria-hidden={!open || status === 'done'} className="passport-concept__form" data-status={status} onSubmit={send} aria-busy={status === 'sending'}>
           {status === 'sending' && <svg className="passport-concept__perimeter" aria-hidden="true"><rect x="1.5" y="1.5" rx="20" pathLength="100" /></svg>}
-          <PhoneInput ref={phoneRef} aria-label="Номер телефона" name="phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onValueChange={value => { setPhone(value); if (status !== 'sending') setStatus('idle'); }} placeholder="Ваш телефон" disabled={status === 'sending' || status === 'done'} />
+          <FloatingField label={copy.phone}>
+            <PhoneInput ref={phoneRef} name="phone" autoComplete="tel" value={phone} onValueChange={value => { setPhone(value); if (status !== 'sending') setStatus('idle'); }} placeholder={copy.phonePlaceholder} disabled={status === 'sending' || status === 'done'} />
+          </FloatingField>
           <div className="passport-concept__below">
             <div className="passport-concept__channel" data-shown={open && status !== 'done'} inert={!open || status === 'done'}>
               <div className="passport-concept__channel-clip">

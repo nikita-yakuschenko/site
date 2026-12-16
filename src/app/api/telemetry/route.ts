@@ -8,7 +8,9 @@ function allowedOrigin(request: Request) {
   const origin = request.headers.get('origin')
   if (!origin) return true
   try {
-    return new URL(origin).host === new URL(request.url).host
+    // The standalone server can normalize request.url to its listener name.
+    const host = request.headers.get('host') ?? new URL(request.url).host
+    return new URL(origin).host === host.toLowerCase()
   } catch {
     return false
   }

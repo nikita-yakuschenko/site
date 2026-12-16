@@ -170,7 +170,7 @@ function Teaser({ onOpen }: { onOpen: () => void }) {
   return (
     <>
       <p className="plan-change__title">{TITLE}</p>
-      <button type="button" className="btn btn-yellow plan-change__open" onClick={onOpen}>Обсудить изменения<IconArrowUpRight size={18} stroke={2} aria-hidden="true" /></button>
+      <button type="button" className="btn btn-yellow plan-change__open" onClick={onOpen}>Подобрать планировку<IconArrowUpRight size={18} stroke={2} aria-hidden="true" /></button>
     </>
   );
 }

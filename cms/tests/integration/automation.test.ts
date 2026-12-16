@@ -11,12 +11,16 @@ import { seedOpenDay } from '../../src/automation/seed'
 import { signToken } from '../../src/automation/crypto'
 import { importCrm } from '../../src/automation/import'
 
-test('durable registrations, independent confirmations, email queue, DMP idempotency and leases', { skip: process.env.CMS_AUTOMATION_TEST_DATABASE !== 'true', timeout: 120000 }, async () => {
+const enabled = process.env.CMS_AUTOMATION_TEST_DATABASE === 'true'
+// Load Payload before the test runner starts waiting on the test callback.
+const config = enabled ? (await import('../../src/payload.config')).default : undefined
+
+test('durable registrations, independent confirmations, email queue, DMP idempotency and leases', { skip: !enabled, timeout: 120000 }, async () => {
   assert.ok(['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL!).hostname), 'Only an explicitly designated local test DB')
   process.env.CMS_MAINTENANCE = '1'
+  assert.ok(config)
   const step = (label: string) => console.error(`automation-test: ${label}`)
   const hrefOf = (input: string | URL | Request) => typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-  const { default: config } = await import('../../src/payload.config')
   step('getPayload')
   const payload = await getPayload({ config }), suffix = randomUUID()
   const fetchBefore = globalThis.fetch, mailBefore = nodemailer.createTransport

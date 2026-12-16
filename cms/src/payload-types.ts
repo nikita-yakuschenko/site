@@ -195,7 +195,7 @@ export interface Block {
   title: string;
   configurationTemplates?: {
     panel?: {
-      start?: {
+      low?: {
         lead?: string | null;
         includes?:
           | {
@@ -235,7 +235,7 @@ export interface Block {
             }[]
           | null;
       };
-      standard?: {
+      middle?: {
         lead?: string | null;
         includes?:
           | {
@@ -275,7 +275,7 @@ export interface Block {
             }[]
           | null;
       };
-      project?: {
+      high?: {
         lead?: string | null;
         includes?:
           | {
@@ -317,7 +317,7 @@ export interface Block {
       };
     };
     modular?: {
-      standard?: {
+      low?: {
         lead?: string | null;
         includes?:
           | {
@@ -357,7 +357,7 @@ export interface Block {
             }[]
           | null;
       };
-      project?: {
+      middle?: {
         lead?: string | null;
         includes?:
           | {
@@ -397,7 +397,7 @@ export interface Block {
             }[]
           | null;
       };
-      turnkey?: {
+      high?: {
         lead?: string | null;
         includes?:
           | {
@@ -439,7 +439,7 @@ export interface Block {
       };
     };
     frame?: {
-      start?: {
+      low?: {
         includesTitle?: string | null;
         lead?: string | null;
         includes?:
@@ -480,7 +480,7 @@ export interface Block {
             }[]
           | null;
       };
-      standard?: {
+      middle?: {
         includesTitle?: string | null;
         lead?: string | null;
         includes?:
@@ -521,7 +521,7 @@ export interface Block {
             }[]
           | null;
       };
-      project?: {
+      high?: {
         includesTitle?: string | null;
         lead?: string | null;
         includes?:
@@ -775,7 +775,7 @@ export interface Project {
   };
   configurations?:
     | {
-        key: 'start' | 'standard' | 'project' | 'turnkey';
+        key: 'kit' | 'low' | 'middle' | 'high';
         name: string;
         /**
          * 0 — цена не задана. Региональные цены загружаются в разделе «Прайс» и имеют приоритет.
@@ -1005,8 +1005,8 @@ export interface ProjectPrice {
   id: number;
   lookupKey: string;
   project: number | Project;
-  configuration: 'start' | 'standard' | 'project' | 'turnkey';
-  region: 'msk' | 'nn' | 'special' | 'special-msk' | 'dealer' | 'special-dealer';
+  configuration: 'kit' | 'low' | 'middle' | 'high';
+  region: 'cashless-msk' | 'cashless-nn' | 'cash-nn' | 'cash-msk' | 'cashless-dealer' | 'cash-dealer';
   price: number;
   history?:
     | {
@@ -1017,6 +1017,7 @@ export interface ProjectPrice {
     | number
     | boolean
     | null;
+  dealerOptions?: { [k: string]: unknown } | unknown[] | string | number | boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1436,7 +1437,7 @@ export interface BlocksSelect<T extends boolean = true> {
         panel?:
           | T
           | {
-              start?:
+              low?:
                 | T
                 | {
                     lead?: T;
@@ -1478,7 +1479,7 @@ export interface BlocksSelect<T extends boolean = true> {
                           id?: T;
                         };
                   };
-              standard?:
+              middle?:
                 | T
                 | {
                     lead?: T;
@@ -1520,7 +1521,7 @@ export interface BlocksSelect<T extends boolean = true> {
                           id?: T;
                         };
                   };
-              project?:
+              high?:
                 | T
                 | {
                     lead?: T;
@@ -1566,7 +1567,7 @@ export interface BlocksSelect<T extends boolean = true> {
         modular?:
           | T
           | {
-              standard?:
+              low?:
                 | T
                 | {
                     lead?: T;
@@ -1608,7 +1609,7 @@ export interface BlocksSelect<T extends boolean = true> {
                           id?: T;
                         };
                   };
-              project?:
+              middle?:
                 | T
                 | {
                     lead?: T;
@@ -1650,7 +1651,7 @@ export interface BlocksSelect<T extends boolean = true> {
                           id?: T;
                         };
                   };
-              turnkey?:
+              high?:
                 | T
                 | {
                     lead?: T;
@@ -1696,7 +1697,7 @@ export interface BlocksSelect<T extends boolean = true> {
         frame?:
           | T
           | {
-              start?:
+              low?:
                 | T
                 | {
                     includesTitle?: T;
@@ -1739,7 +1740,7 @@ export interface BlocksSelect<T extends boolean = true> {
                           id?: T;
                         };
                   };
-              standard?:
+              middle?:
                 | T
                 | {
                     includesTitle?: T;
@@ -1782,7 +1783,7 @@ export interface BlocksSelect<T extends boolean = true> {
                           id?: T;
                         };
                   };
-              project?:
+              high?:
                 | T
                 | {
                     includesTitle?: T;
@@ -2172,6 +2173,7 @@ export interface StoriesSelect<T extends boolean = true> {
  * via the `definition` "project-prices_select".
  */
 export interface ProjectPricesSelect<T extends boolean = true> {
+  dealerOptions?: T;
   lookupKey?: T;
   project?: T;
   configuration?: T;

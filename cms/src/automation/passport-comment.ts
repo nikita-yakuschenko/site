@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 import { crm, type CrmRecord } from './bitrix'
+import { findPassportDealInRoistat } from './passport-roistat'
 
 const channels: Record<string, string> = { max: 'MAX', telegram: 'Telegram', whatsapp: 'WhatsApp' }
 
@@ -13,12 +14,50 @@ export function passportCommentText(input: { projectName: string, phone: string,
   ].filter(Boolean).join('\n')
 }
 
-export function dealMatchesPassport(deal: CrmRecord, title: string, sinceIso: string) {
-  const created = String(deal.DATE_CREATE || '')
-  if (created && created < sinceIso) return false
+const normalizeTitle = (value: unknown) => String(value || '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+function titleIncludesProject(title: unknown, project: string) {
+  return ` ${normalizeTitle(title)} `.includes(` ${project} `)
+}
+
+export function dealMatchesPassport(deal: CrmRecord, title: string, sinceIso: string, projectName = '') {
+  const created = Date.parse(String(deal.DATE_CREATE || ''))
+  if (created < Date.parse(sinceIso)) return false
   const dealTitle = String(deal.TITLE || '')
   if (title && dealTitle === title) return true
-  return /паспорт проекта/i.test(dealTitle)
+  return /паспорт проекта/i.test(dealTitle) && (!projectName || titleIncludesProject(dealTitle, normalizeTitle(projectName)))
+}
+
+export async function findPassportDealByProject(
+  api: Pick<Awaited<ReturnType<typeof crm>>, 'call'>,
+  phone: string,
+  projectName: string,
+  submittedAt: string,
+) {
+  const project = normalizeTitle(projectName)
+  const submitted = Date.parse(submittedAt)
+  if (!project || !Number.isFinite(submitted)) return 0
+  const duplicates = await api.call<{ CONTACT?: number[] }>('crm.duplicate.findbycomm', {
+    entity_type: 'CONTACT', type: 'PHONE', values: [phone],
+  })
+  const contacts = (duplicates?.CONTACT || []).map(String)
+  if (!contacts.length) return 0
+  // Roistat can rename a deal. Require the same contact and project close to submission.
+  const start = submitted - 15 * 60_000
+  const end = submitted + 120_000
+  const deals = await api.call<CrmRecord[]>('crm.deal.list', {
+    filter: { CONTACT_ID: contacts, '>=DATE_CREATE': new Date(start).toISOString(), '<=DATE_CREATE': new Date(end).toISOString() },
+    select: ['ID', 'TITLE', 'COMMENTS', 'DATE_CREATE', 'CONTACT_ID'],
+  })
+  const matches = (deals || []).filter(deal => {
+    const created = Date.parse(String(deal.DATE_CREATE || ''))
+    if (!contacts.includes(String(deal.CONTACT_ID)) || !(created >= start && created <= end)) return false
+    // Roistat can append the request to an existing deal for the same contact.
+    return titleIncludesProject(deal.COMMENTS, project)
+      || (created >= submitted - 60_000 && titleIncludesProject(deal.TITLE, project))
+  })
+  if (matches.length > 1) throw new Error('Найдено несколько сделок по заявке на паспорт проекта')
+  return Number(matches[0]?.ID || 0)
 }
 
 export async function loadPassportPdf(slug: string, region: string) {
@@ -47,6 +86,7 @@ export async function attachPassportComment(payload: Payload, data: {
   channel?: string
   title: string
   createdAfter?: string
+  submittedAt?: string
   attempts?: number
 }) {
   const api = await crm(payload)
@@ -54,9 +94,14 @@ export async function attachPassportComment(payload: Payload, data: {
   const readable = phone ? `+${phone}` : ''
   if (!readable || !data.slug || !data.region || !data.projectName) throw new Error('Не хватает данных паспорта')
   const since = data.createdAfter || new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString()
-  let dealId = await findDealId(api, data.title, readable, since)
-  if (!dealId && (data.attempts || 0) >= 4) dealId = await createDeal(api, data.title, readable, data.projectName)
+  const roistatDeal = await findPassportDealInRoistat(payload, readable, data.title, data.submittedAt)
+  let dealId = roistatDeal || await findDealId(api, data.title, readable, since, data.projectName)
+  if (!dealId) dealId = await findPassportDealByProject(api, readable, data.projectName, data.submittedAt || '')
+  if (!dealId && roistatDeal === null && (data.attempts || 0) >= 4) dealId = await createDeal(api, data.title, readable, data.projectName)
   if (!dealId) throw new Error('Сделка ещё не появилась в CRM')
+  if (roistatDeal && Number((await api.call<CrmRecord>('crm.deal.get', { id: dealId }))?.ID) !== dealId) {
+    throw new Error('Сделка Roistat недоступна в CRM')
+  }
   const file = await loadPassportPdf(data.slug, data.region)
   const commentId = await api.call<number>('crm.timeline.comment.add', {
     fields: {
@@ -70,7 +115,7 @@ export async function attachPassportComment(payload: Payload, data: {
   return { dealId: String(dealId), commentId: Number(commentId), filename: file.filename }
 }
 
-async function findDealId(api: Awaited<ReturnType<typeof crm>>, title: string, phone: string, sinceIso: string) {
+async function findDealId(api: Awaited<ReturnType<typeof crm>>, title: string, phone: string, sinceIso: string, projectName: string) {
   const byTitle = await api.call<CrmRecord[]>('crm.deal.list', {
     filter: { TITLE: title },
     select: ['ID', 'TITLE', 'DATE_CREATE', 'CONTACT_ID'],
@@ -78,7 +123,7 @@ async function findDealId(api: Awaited<ReturnType<typeof crm>>, title: string, p
     start: 0,
   }).catch(() => [])
   for (const deal of byTitle || []) {
-    if (!dealMatchesPassport(deal, title, sinceIso)) continue
+    if (!dealMatchesPassport(deal, title, sinceIso, projectName)) continue
     if (await dealPhoneMatches(api, deal, phone)) return Number(deal.ID)
   }
   const recent = await api.call<CrmRecord[]>('crm.deal.list', {
@@ -88,7 +133,7 @@ async function findDealId(api: Awaited<ReturnType<typeof crm>>, title: string, p
     start: 0,
   }).catch(() => [])
   for (const deal of recent || []) {
-    if (!dealMatchesPassport(deal, title, sinceIso)) continue
+    if (!dealMatchesPassport(deal, title, sinceIso, projectName)) continue
     if (await dealPhoneMatches(api, deal, phone)) return Number(deal.ID)
   }
   return 0

@@ -28,7 +28,7 @@ export function useCMSBlock(cmsBlockKey: string) {
   const records = useContext(Context)
   const route = usePathname()
   const record = findCMSContentRecord(records, cmsBlockKey, route)
-  return { key: record?.key || cmsBlockKey, parts: record?.parts || [] }
+  return { key: record?.key || cmsBlockKey, parts: record?.parts || [], hasRecord: Boolean(record) }
 }
 
 export function useCMSMedia<T>(key: string, source: T): T {
@@ -66,7 +66,7 @@ export function useCMSMedia<T>(key: string, source: T): T {
   }, [records, route, key, source, indexing])
 }
 
-export function CMSContentBlock({ cmsBlockKey, children, initialFields, mediaBound = false, galleryImages }: { cmsBlockKey: string; children: ReactNode; initialFields?: ContentField[]; mediaBound?: boolean; galleryImages?: readonly string[] }) {
+export function CMSContentBlock({ cmsBlockKey, children, initialFields, additionalFields = [], mediaBound = false, galleryImages }: { cmsBlockKey: string; children: ReactNode; initialFields?: ContentField[]; additionalFields?: ContentField[]; mediaBound?: boolean; galleryImages?: readonly string[] }) {
   const records = useContext(Context)
   const route = usePathname()
   const query = useSearchParams()
@@ -79,6 +79,6 @@ export function CMSContentBlock({ cmsBlockKey, children, initialFields, mediaBou
   const marked = initialFields ? content : isValidElement(content) && (typeof content.type === 'string' || content.type === Link) ? cloneElement(content as ReactElement<Record<string, unknown>>, { 'data-cms-block': key, 'data-cms-content-root': '' }) : <div data-cms-block={key} data-cms-content-root="" style={{ display: 'contents' }}>{content}</div>
   return <>
     {marked}
-    {query.has('cmsIndex') && <script type="application/json" data-cms-content-index={key}>{JSON.stringify({ key, route, fields: indexedFields }).replace(/</g, '\\u003c')}</script>}
+    {query.has('cmsIndex') && <script type="application/json" data-cms-content-index={key}>{JSON.stringify({ key, route, fields: [...indexedFields, ...additionalFields] }).replace(/</g, '\\u003c')}</script>}
   </>
 }

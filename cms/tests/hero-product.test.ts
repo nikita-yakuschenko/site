@@ -34,6 +34,16 @@ test('сортировка сохраняется в ссылке вместе �
   assert.equal(filtersToHref(parseFilters({ sort: 'invalid' })), '/catalog')
 })
 
+test('UTM и клик-id не срезаются канонизацией каталога', () => {
+  const empty = parseFilters({ utm_source: 'avito-ads', utm_medium: 'cpc', utm_campaign: '1', utm_referrer: 'avito.ru', yclid: '9' })
+  assert.equal(canonicalRedirect({ utm_source: 'avito-ads', utm_medium: 'cpc', utm_campaign: '1', utm_referrer: 'avito.ru', yclid: '9' }, empty), null)
+  const filters = parseFilters({ tech: 'frame', foo: '1', utm_source: 'avito-ads', yclid: '9' })
+  assert.equal(
+    canonicalRedirect({ tech: 'frame', foo: '1', utm_source: 'avito-ads', yclid: '9' }, filters),
+    '/catalog?tech=frame&utm_source=avito-ads&yclid=9',
+  )
+})
+
 test('два закреплённых места сохраняются при любом перемешивании; входной массив не меняется', () => {
   const items = [{ id: 'a' }, { id: 'second', hero_product: 2 }, { id: 'b' }, { id: 'first', hero_product: 1 }, { id: 'c' }]
   const original = structuredClone(items)

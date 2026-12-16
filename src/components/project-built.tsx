@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { copy } from "../lib/copy";
+import { optimizedSrc } from "../lib/media";
 import { PhotoLightbox } from "./photo-lightbox";
 import { VideoLightbox, reviewEmbedSrc } from "./video-lightbox";
 import type { CatalogProject } from "../lib/catalog/types";
@@ -23,8 +24,8 @@ import { isProjectHeroData } from '../lib/catalog/project-hero-data';
  * листать их уместнее, чем раскладывать очередной сеткой — третьей
  * подряд на этой странице.
  *
- * Снимков у проекта может не быть — тогда раздела нет. Подставлять сюда
- * рендеры нельзя: это ровно то, чего раздел не должен делать.
+ * При отсутствии своих снимков показываем реальные фото одного другого
+ * проекта той же технологии под общим заголовком.
  */
 /** Сколько снимков стоит в ряду. Шесть — как у фасадов и интерьеров;
  *  остальное прячется за последней плиткой. */
@@ -44,11 +45,11 @@ function ProjectName({ name }: { name: string }) {
   return <span style={{ color: 'var(--brand-yellow)' }}>{draft ?? name}</span>;
 }
 
-export function ProjectBuilt({ project, items }: { project: CatalogProject; items?: BuiltItem[] }) {
-  return items ? <ConnectedProjectBuilt project={project} items={items} /> : <LegacyProjectBuilt project={project} />;
+export function ProjectBuilt({ project, items, representative = false }: { project: CatalogProject; items?: BuiltItem[]; representative?: boolean }) {
+  return items ? <ConnectedProjectBuilt project={project} items={items} representative={representative} /> : <LegacyProjectBuilt project={project} />;
 }
 
-function ConnectedProjectBuilt({ project, items }: { project: CatalogProject; items: BuiltItem[] }) {
+function ConnectedProjectBuilt({ project, items, representative }: { project: CatalogProject; items: BuiltItem[]; representative: boolean }) {
   const [draft, setDraft] = useState<BuiltItem[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [videoOpen, setVideoOpen] = useState<number | null>(null);
@@ -67,7 +68,9 @@ function ConnectedProjectBuilt({ project, items }: { project: CatalogProject; it
   const video = videoOpen === null ? null : entries[videoOpen];
   if (!lead) return null;
   return <section className="section" data-cms-block="ProjectBuilt" aria-labelledby="project-built-title"><div className="section__inner">
-    <h2 id="project-built-title" data-cms-block="ProjectBuilt.heading">Как <ProjectName name={project.name} /> выглядит в жизни</h2>
+    <h2 id="project-built-title" data-cms-block="ProjectBuilt.heading">{representative
+      ? 'Как наши дома выглядят в жизни'
+      : <>Как <ProjectName name={project.name} /> выглядит в жизни</>}</h2>
     {lead.type === 'photo' ? <BuiltLeadPhoto image={lead.image} caption={lead.caption} onOpen={() => setOpen(0)} /> : <BuiltVideoTile item={lead} main onOpen={() => setVideoOpen(0)} />}
     {displayEntries.length ? <div className="project-strip">
       {displayEntries.map((item, index) => item.type === 'photo' ? <button key={index} type="button" aria-label={item.caption || copy.galleryOpen} onClick={() => setOpen(photos.indexOf(item))}>
@@ -88,9 +91,9 @@ function BuiltVideoTile({ item, main = false, onOpen }: { item: Extract<BuiltIte
   </button>;
 }
 
-function BuiltLeadPhoto({ image, caption, onOpen }: { image: string; caption?: string; onOpen: () => void }) {
+function BuiltLeadPhoto({ image, caption, onOpen, unoptimized }: { image: string; caption?: string; onOpen: () => void; unoptimized?: boolean }) {
   return <button type="button" className="project-built__stage project-built__photo" aria-label={caption || copy.galleryOpen} onClick={onOpen}>
-    <Image src={image} alt={caption || ''} width={1920} height={824} sizes="100vw" />
+    <Image src={image} unoptimized={unoptimized} alt={caption || ''} width={1920} height={824} sizes="100vw" />
   </button>;
 }
 
@@ -120,7 +123,8 @@ function LegacyProjectBuilt({ project }: { project: CatalogProject }) {
             onClick={() => setTourOpen(true)}
           >
             <Image
-              src={tour.cover}
+              src={optimizedSrc(tour.cover)}
+              unoptimized={tour.cover.startsWith('/')}
               alt=""
               width={1920}
               height={824}
@@ -142,7 +146,7 @@ function LegacyProjectBuilt({ project }: { project: CatalogProject }) {
               {tour.title ?? copy.builtTour}
             </span>
           </button>
-        ) : shots[0] ? <BuiltLeadPhoto image={shots[0].image} caption={shots[0].caption} onOpen={() => setOpen(0)} /> : null}
+        ) : shots[0] ? <BuiltLeadPhoto image={optimizedSrc(shots[0].image)} unoptimized={shots[0].image.startsWith('/')} caption={shots[0].caption} onOpen={() => setOpen(0)} /> : null}
 
         {tiles.length ? (
           <div className="project-strip">
@@ -159,7 +163,8 @@ function LegacyProjectBuilt({ project }: { project: CatalogProject }) {
                   onClick={() => setOpen(index + offset)}
                 >
                   <Image
-                    src={shot.image}
+                    src={optimizedSrc(shot.image)}
+                    unoptimized={shot.image.startsWith('/')}
                     alt=""
                     width={1200}
                     height={675}

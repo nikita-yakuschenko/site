@@ -1,5 +1,5 @@
 "use client";
-import { submitLead, type LeadAttempt } from '../lib/submit-lead'
+import { submitLead, type LeadAttempt } from './submit-site-lead'
 import { CMSContentBlock } from './cms-content'
 
 import Image from "next/image";
@@ -11,6 +11,7 @@ import { copy, nbspText } from "../lib/copy";
 import { noAutofillFieldProps, noAutofillFormProps } from "../lib/no-autofill";
 
 import { PhoneInput } from './phone-input'
+import { FloatingField } from './floating-field'
 import { useLeadCaptcha } from './use-lead-captcha'
 import { isMobileFormViewport, useMobileFormReveal } from './use-mobile-form-reveal'
 
@@ -212,12 +213,13 @@ export function ReferralProgram({
                         {nbspText(data.formLead)}
                       </p>
 
-                      <label className="referral__field">
-                        <span>{data.nameLabel}</span>
+                      <FloatingField className="referral__field" label={data.nameLabel}>
                         <input
                           ref={nameRef}
                           name="name"
                           type="text"
+                          placeholder=" "
+                          aria-invalid={invalid.name || undefined}
                           {...noAutofillFieldProps}
                           className={[
                             "ym-disable-keys",
@@ -239,10 +241,9 @@ export function ReferralProgram({
                           }}
                           required
                         />
-                      </label>
+                      </FloatingField>
 
-                      <label className="referral__field">
-                        <span>{data.phoneLabel}</span>
+                      <FloatingField className="referral__field" label={data.phoneLabel}>
                         <PhoneInput
                           ref={phoneRef}
                           placeholder={copy.phonePlaceholder}
@@ -251,6 +252,7 @@ export function ReferralProgram({
                           inputMode="tel"
                           {...noAutofillFieldProps}
                           value={phone}
+                          aria-invalid={invalid.phone || undefined}
                           className={[
                             "ym-disable-keys",
                             "ym-hide-content",
@@ -262,13 +264,14 @@ export function ReferralProgram({
                           onEdited={() => setInvalid(prev => ({ ...prev, phone: false }))}
                           required
                         />
-                      </label>
+                      </FloatingField>
 
-                      <label className="referral__field">
-                        <span>{data.emailLabel}</span>
+                      <FloatingField className="referral__field" label={data.emailLabel}>
                         <input
                           name="email"
                           type="email"
+                          placeholder=" "
+                          aria-invalid={invalid.email || undefined}
                           inputMode="email"
                           {...noAutofillFieldProps}
                           className={[
@@ -283,7 +286,7 @@ export function ReferralProgram({
                           }
                           required
                         />
-                      </label>
+                      </FloatingField>
 
                       <label
                         className={
@@ -318,7 +321,7 @@ export function ReferralProgram({
                       <button
                         className="btn btn-yellow referral__submit"
                         type="submit"
-                        disabled={status === "sending" || captcha.reloadRequired}
+                        disabled={status === "sending"}
                       >
                         {status === "sending" ? copy.sending : data.submitLabel}
                         {status === "sending" ? null : (
@@ -331,10 +334,9 @@ export function ReferralProgram({
                       </button>
                       {status === "error" ? (
                         <p className="referral__error" role="alert">
-                          {captcha.reloadRequired ? 'Не удалось загрузить проверку безопасности. Обновите страницу и повторите отправку.' : copy.leadError}
+                          {captcha.verificationFailed ? 'Не удалось завершить проверку безопасности. Нажмите кнопку отправки ещё раз.' : copy.leadError}
                         </p>
                       ) : null}
-                      {status === 'error' && captcha.reloadRequired ? <button type="button" className="btn" onClick={() => window.location.reload()}>Обновить страницу</button> : null}
                     </div>
 
                     {done ? <FormSuccessAnimation active={done} title={data.successTitle} description={nbspText(data.successBody)} className="referral__success" /> : null}

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useOptimistic, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import { Fragment, useEffect, useOptimistic, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { CatalogFilters, CatalogSort } from "./catalog-filters";
 import { CatalogSearch } from "./catalog-search";
+import { CatalogFeedOffer } from "./catalog-feed-offer";
 import * as Popover from "@radix-ui/react-popover";
 import { flushSync } from 'react-dom';
 import {
@@ -45,18 +46,68 @@ import { trackMetricaAction } from "../lib/metrica-form-goals";
 export type BoardItem = SortableProject & { card: ReactNode };
 
 
+function catalogAccentPositions(firstGroupLength: number, restLength: number) {
+  const mobile = new Set<number>();
+  const wide = new Set<number>();
+  const total = firstGroupLength + restLength;
+  const mobileGaps = [4, 7, 3, 6, 5];
+  const wideGaps = [6, 9, 5, 7, 8];
+  const column = (index: number) => (index < firstGroupLength ? index : index - firstGroupLength) % 2;
+
+  for (let index = -1, step = 0; ; step++) {
+    index += mobileGaps[step % mobileGaps.length] ?? 4;
+    if (index >= total) break;
+    mobile.add(index);
+  }
+  for (let index = -1, step = 0; ; step++) {
+    let next = index + (wideGaps[step % wideGaps.length] ?? 6);
+    if (index >= 0 && column(next) === column(index)) {
+      // Both groups start in the left column, so the split can repeat a side.
+      if (column(next + 1) !== column(index)) next++;
+      else next += next - index === 9 ? -1 : 2;
+    }
+    if (next >= total) break;
+    wide.add(next);
+    index = next;
+  }
+  return { mobile, wide };
+}
+
+function catalogOfferPositions(groupLengths: number[], columns: number) {
+  const gaps = [3, 5, 4] as const;
+  const totalRows = groupLengths.reduce((sum, length) => sum + Math.ceil(length / columns), 0);
+  let row = 0;
+  let offer = 0;
+  let nextRow: number = gaps[0];
+  return groupLengths.map(length => {
+    const positions = new Map<number, number>();
+    for (let end = columns; end < length + columns; end += columns) {
+      row++;
+      if (row !== nextRow || row >= totalRows) continue;
+      positions.set(Math.min(end, length) - 1, offer);
+      offer++;
+      nextRow += gaps[offer % gaps.length] ?? gaps[0];
+    }
+    return positions;
+  });
+}
+
 export function CatalogBoard({
   filters: appliedFilters,
   facets,
   matched,
   rest,
   picked,
+  banner,
+  mobileBanner,
 }: {
   filters: Filters;
   facets: CatalogFacets;
   matched: BoardItem[];
   rest: BoardItem[];
   picked: boolean;
+  banner?: ReactNode;
+  mobileBanner?: ReactNode;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -87,6 +138,23 @@ export function CatalogBoard({
   const region = useRegionCode();
   const shownMatched = sortCatalog(keep(matched), appliedFilters.sort, region);
   const shownRest = keep(rest);
+  const restLength = picked && !onlyFavorites ? shownRest.length : 0;
+  const accentPositions = catalogAccentPositions(shownMatched.length, restLength);
+  const groupLengths = [shownMatched.length, restLength];
+  const mobileOffers = catalogOfferPositions(groupLengths, 1);
+  const wideOffers = catalogOfferPositions(groupLengths, 2);
+  const renderCards = (items: BoardItem[], group: 0 | 1) => items.map((item, index) => {
+    const position = group === 0 ? index : shownMatched.length + index;
+    const mobileOffer = mobileOffers[group]?.get(index);
+    const wideOffer = wideOffers[group]?.get(index);
+    return (
+      <Fragment key={item.id}>
+        <div data-card-accent-mobile={accentPositions.mobile.has(position) || undefined} data-card-accent-wide={accentPositions.wide.has(position) || undefined}>{item.card}</div>
+        {mobileOffer !== undefined && <CatalogFeedOffer key={`mobile-${mobileOffer}`} index={mobileOffer} layout="mobile" />}
+        {wideOffer !== undefined && <CatalogFeedOffer key={`wide-${wideOffer}`} index={wideOffer} layout="wide" />}
+      </Fragment>
+    );
+  });
   const narrowed = picked || onlyFavorites;
 
   /* Растворение под полосой нужно только когда она закреплена. В покое оно
@@ -260,6 +328,8 @@ export function CatalogBoard({
       </div>
 
       <div ref={results} className="catalog__results" aria-busy={searchPending || filterPending}>
+        {!narrowed && shownMatched.length > 0 && mobileBanner ? <div className="catalog__mobile-mortgage">{mobileBanner}</div> : null}
+        {!narrowed && shownMatched.length > 0 && banner ? <div className="catalog__desktop-mortgage">{banner}</div> : null}
         {/* Счёта здесь нет намеренно. Ни «2 из 37», ни «37 проектов»: человеку
             не важно, сколько вариантов он отбросил и насколько велик каталог.
             Важно одно, есть ли в нём то, что он искал. Поэтому говорим только
@@ -270,9 +340,7 @@ export function CatalogBoard({
 
         {shownMatched.length ? (
           <div className="grid-2">
-            {shownMatched.map((item) => (
-              <div key={item.id}>{item.card}</div>
-            ))}
+            {renderCards(shownMatched, 0)}
           </div>
         ) : null}
 
@@ -284,9 +352,7 @@ export function CatalogBoard({
               <span>{copy.catalogRest}</span>
             </h2>
             <div className="grid-2">
-              {shownRest.map((item) => (
-                <div key={item.id}>{item.card}</div>
-              ))}
+              {renderCards(shownRest, 1)}
             </div>
           </>
         ) : null}

@@ -28,15 +28,26 @@ import {
  *   6. Порядок параметров фиксирован (см. ORDER): один и тот же вид всегда
  *      даёт один и тот же адрес. Иначе поиск и аналитика считают их разными
  *      страницами.
- *   7. Неизвестный или негодный параметр не ошибка, а мусор: отбрасывается,
- *      страница отвечает редиректом на очищенный адрес. Без этого любой бот
- *      плодит бесконечные варианты ?utm_foo=1, и каждый идёт в индекс.
+ *   7. Неизвестный или негодный параметр фильтра не ошибка, а мусор:
+ *      отбрасывается редиректом на очищенный адрес. Параметры атрибуции
+ *      (utm_*, yclid, gclid и т.п.) сохраняем: без них Метрика теряет источник.
+ *      Индексацию вариантов с метками закрывает link rel=canonical.
  */
 
 /** Порядок параметров в адресе. Правило 6. */
 const ORDER = ['q', 'status', 'series', 'tech', 'area', 'price', 'bedrooms', 'bathrooms', 'floors', 'sort'] as const
 
+/** Метки источника трафика: не считаем мусором и проносим через редирект. */
+const ATTRIBUTION = new Set([
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_referrer',
+  'yclid', 'ysclid', 'gclid', 'fbclid', '_ym_uid', 'ref',
+])
+
 export type RawParams = Record<string, string | string[] | undefined>
+
+function isAttributionParam(key: string): boolean {
+  return key.startsWith('utm_') || ATTRIBUTION.has(key)
+}
 
 function first(value: string | string[] | undefined): string | undefined {
   const raw = Array.isArray(value) ? value[0] : value
@@ -167,11 +178,21 @@ export function canonicalRedirect(params: RawParams, filters: CatalogFilters): s
     })
     .filter(Boolean)
     .join('&')
-  const hasUnknown = Object.keys(params).some((key) => !known.has(key))
+  const hasDirty = Object.keys(params).some((key) => !known.has(key) && !isAttributionParam(key))
   const canonical = filtersToHref(filters)
   const current = incoming ? `/catalog?${incoming}` : '/catalog'
-  if (!hasUnknown && current === canonical) return null
-  return canonical
+  if (!hasDirty && current === canonical) return null
+  const attribution = Object.keys(params)
+    .filter(isAttributionParam)
+    .sort()
+    .map((key) => {
+      const raw = first(params[key])
+      return raw ? `${encodeURIComponent(key)}=${encodeURIComponent(raw)}` : null
+    })
+    .filter(Boolean)
+    .join('&')
+  if (!attribution) return canonical
+  return canonical.includes('?') ? `${canonical}&${attribution}` : `${canonical}?${attribution}`
 }
 
 export { CATALOG_SERIES, CATALOG_TECHNOLOGIES }
