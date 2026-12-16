@@ -111,7 +111,7 @@ export default buildConfig({
     const knownRole = role === 'primary' || role === 'web'
     if (!knownRole) payload.logger.warn(`Неизвестное значение CMS_ROLE «${role}», фоновые задачи работают как при primary`)
     const backgroundTasks = !knownRole || role === 'primary'
-    if (!backgroundTasks) payload.logger.info('CMS_ROLE=web: фоновые задачи выключены этой ролью')
+    if (!backgroundTasks) payload.logger.warn('CMS_ROLE=web: фоновые задачи выключены этой ролью')
     const prepareContent = process.env.NEXT_PHASE !== 'phase-production-build' && process.env.npm_lifecycle_event !== 'build' && !process.env.DATABASE_URL?.includes('://build:build@')
     if (backgroundTasks && prepareContent) {
       try {
@@ -140,7 +140,7 @@ export default buildConfig({
         payload.logger.error({ err: error }, 'Не удалось досоздать структуру сайта')
       }
     }
-    if (prepareContent) {
+    if (backgroundTasks && prepareContent) {
       try {
         const { ensureIndependentReviewCovers } = await import('./seed/ensure-independent-review-covers')
         await ensureIndependentReviewCovers(payload)
