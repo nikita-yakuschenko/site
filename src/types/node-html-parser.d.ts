@@ -10,6 +10,10 @@ declare module 'next/dist/compiled/node-html-parser/index.js' {
     replaceWith: (...nodes: HtmlNode[]) => void
     toString: () => string
   }
-  const parser: { parse: (html: string) => HtmlNode }
+  export type ParseHtml = (html: string) => HtmlNode
+  export const parse: ParseHtml
+  // Пакет собран как CJS с __esModule: под webpack дефолтный импорт — сама
+  // функция parse, под Node ESM — module.exports, где parse лежит полем.
+  const parser: ParseHtml
   export default parser
 }

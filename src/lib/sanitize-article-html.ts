@@ -1,4 +1,8 @@
-import parser from 'next/dist/compiled/node-html-parser/index.js'
+import parserModule from 'next/dist/compiled/node-html-parser/index.js'
+
+// Next-compiled node-html-parser — CJS с __esModule: в бандле дефолтный импорт
+// это сама функция parse, а под Node ESM (юнит-тест) — module.exports с parse.
+const parseHtml: (html: string) => HtmlNode = (parserModule as unknown as { parse?: (html: string) => HtmlNode }).parse ?? parserModule
 
 // Статьи журнала уже проходят allowlist при импорте (scripts/import-journal.py),
 // но рендер не должен доверять хранимому HTML: источник может быть изменён.
@@ -103,7 +107,7 @@ function cleanNode(node: HtmlNode) {
 }
 
 export function sanitizeArticleHtml(html: string) {
-  const root = parser.parse(html) as unknown as HtmlNode
+  const root = parseHtml(html) as unknown as HtmlNode
   for (const child of [...root.childNodes]) cleanNode(child)
   return (root as unknown as { toString: () => string }).toString()
 }
