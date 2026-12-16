@@ -3,11 +3,15 @@ import { cache } from 'react'
 import { isCMSUnavailable, recordCMSFailure, routeTemplate, type CMSOperation } from '../../server/cms-request'
 
 export type SnapshotReason = 'budget' | 'timeout' | 'network' | 'non-OK' | 'stale'
-export type RecalledSnapshot<T> = { data: T; ageMs: number; pricesHidden: boolean }
+export type RecalledSnapshot<T> = { data: T; ageMs: number; expired: boolean }
 
 type Entry = { data: unknown; storedAt: number; bytes: number }
 
 export const SNAPSHOT_MAX_ENTRIES = 128
+// 16 MB: the largest measured entry is 271 KB (all blocks of /privacy), 1.7% of the
+// quarter-budget rule (16 MB / 4 = 4 MB); the stand catalog is 4.8 KB for 2 projects,
+// ~90 KB for 38 production projects. If a real entry exceeds a quarter of this value,
+// raise the byte limit, not the entry count.
 const DEFAULT_MAX_BYTES = 16 * 1024 * 1024
 const DEFAULT_STALE_MAX_MS = 60 * 60 * 1000
 const MIN_MAX_BYTES = 4 * 1024 * 1024
@@ -65,20 +69,6 @@ function keyOf(operation: CMSOperation, scope: string) {
 
 function bytesOf(value: unknown): number {
   try { return Buffer.byteLength(JSON.stringify(value) ?? '', 'utf8') } catch { return 0 }
-}
-
-// Exactly the fields the price helpers read; the ready-home offer is price-only too.
-const PRICE_FIELDS = new Set(['price', 'priceAmount', 'regionalPrices', 'regionalSpecialPrices', 'specialPrice', 'specialPrices', 'salePrice', 'readyHome'])
-
-function withoutPrices(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(withoutPrices)
-  if (!value || typeof value !== 'object') return value
-  const result: Record<string, unknown> = {}
-  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-    if (PRICE_FIELDS.has(key)) continue
-    result[key] = withoutPrices(item)
-  }
-  return result
 }
 
 function noteEviction() {
@@ -152,7 +142,7 @@ export function rememberSnapshot<T>(operation: CMSOperation, scope: string, data
   return data
 }
 
-/** Last known value for a key: as-is within the freshness limit, without prices after it. */
+/** Last known value for a key: the whole value until its lifetime ends, prices included. */
 export function recallSnapshot<T>(operation: CMSOperation, scope: string): RecalledSnapshot<T> | undefined {
   const key = keyOf(operation, scope)
   const entry = store.get(key)
@@ -161,8 +151,7 @@ export function recallSnapshot<T>(operation: CMSOperation, scope: string): Recal
   store.delete(key)
   store.set(key, entry)
   const ageMs = Math.max(0, Date.now() - entry.storedAt)
-  const pricesHidden = ageMs > staleMaxMs()
-  return { data: (pricesHidden ? withoutPrices(entry.data) : entry.data) as T, ageMs, pricesHidden }
+  return { data: entry.data as T, ageMs, expired: ageMs > staleMaxMs() }
 }
 
 export function snapshotStoreSize() {
@@ -220,14 +209,13 @@ function isReadFailure(error: unknown) {
   return error instanceof Error && ['TimeoutError', 'AbortError', 'TypeError', 'SyntaxError'].includes(error.name)
 }
 
-async function logFallback(operation: CMSOperation, reason: SnapshotReason, ageMs: number, pricesHidden: boolean) {
+async function logFallback(operation: CMSOperation, reason: SnapshotReason, ageMs: number) {
   console.warn(JSON.stringify({
     event: 'cms.fallback',
     operation,
     route: routeTemplate(await currentRoute()),
     reason,
     ageMs: Math.max(0, Math.round(ageMs)),
-    pricesHidden,
   }))
 }
 
@@ -255,13 +243,13 @@ export async function reportCMSFallback(operation: CMSOperation, scope: string, 
     if (reported.has(key)) return
     reported.add(key)
   }
-  await logFallback(operation, reasonOf(error), 0, false)
+  await logFallback(operation, reasonOf(error), 0)
 }
 
 /**
- * One rule for every CMS read: a failed read returns the last known decoded value,
- * fresh or (after the limit) without prices. Without a saved value the caller's
- * fallback runs; without a fallback the read fails honestly instead of returning emptiness.
+ * One rule for every CMS read: a failed read returns the last known decoded value
+ * while its lifetime lasts. Without a saved value the caller's fallback runs; without
+ * a fallback the read fails honestly instead of returning emptiness.
  */
 export async function readSnapshot<T>(operation: CMSOperation, scope: string, read: () => Promise<T>): Promise<T>
 export async function readSnapshot<T>(operation: CMSOperation, scope: string, read: () => Promise<T>, fallback: () => T): Promise<T>
@@ -286,6 +274,12 @@ export async function recallFailed<T>(operation: CMSOperation, scope: string, er
   if (reason === 'budget') await recordBudgetFailure(operation)
   const saved = recallSnapshot<T>(operation, scope)
   if (!saved) return undefined
-  await logFallback(operation, saved.pricesHidden ? 'stale' : reason, saved.ageMs, saved.pricesHidden)
+  if (saved.expired) {
+    // Past its lifetime the snapshot is not served at all: same honest degradation
+    // as a dead CMS, with the age visible in the log.
+    await logFallback(operation, 'stale', saved.ageMs)
+    return undefined
+  }
+  await logFallback(operation, reason, saved.ageMs)
   return saved
 }

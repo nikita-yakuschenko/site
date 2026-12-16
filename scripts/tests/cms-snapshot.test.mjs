@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as React from 'react'
 import { CMSUnavailableError } from '../../src/server/cms-request.ts'
-import { readSnapshot, rememberSnapshot, recallSnapshot, resetSnapshotStore, reportCMSFallback, snapshotStoreSize } from '../../src/lib/cms/snapshot.ts'
+import { readSnapshot, rememberSnapshot, recallSnapshot, resetSnapshotStore, reportCMSFallback, snapshotStoreSize, SNAPSHOT_MAX_ENTRIES } from '../../src/lib/cms/snapshot.ts'
 import { resolveProjectPlans } from '../../src/lib/catalog/project-plans.ts'
 import { failProjectCard } from '../../src/lib/catalog/project-card-error.ts'
 import { readProjectReactions } from '../../src/lib/reactions.ts'
@@ -66,37 +66,49 @@ function json(value, status = 200) {
   return new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json' } })
 }
 
-test('fresh snapshot is served as-is with prices, then loses prices after the stale limit', async t => {
+test('a snapshot is served whole with prices within its lifetime and not served after it', async t => {
   resetSnapshotStore()
   env(t, { CMS_CATALOG_STALE_MAX_MS: '3600000' })
   const time = clock(t)
   const records = logs(t)
   render(t)
 
-  const catalog = [{ slug: 'barnhouse-115', name: 'Барнхаус', priceAmount: 3_650_000, regionalPrices: { nn: 3_650_000 }, readyHome: { salePrice: 10_000_000 } }]
+  const catalog = [{
+    slug: 'barnhouse-115', name: 'Барнхаус', priceAmount: 3_650_000,
+    regionalPrices: { nn: 3_650_000, msk: 3_900_000 },
+    regionalSpecialPrices: { nn: 3_400_000, msk: 3_650_000 },
+    readyHome: { salePrice: 10_000_000 },
+  }]
   await readSnapshot('catalog', 'all', async () => catalog)
 
   time.advance(5_000)
   const fresh = await readSnapshot('catalog', 'all', async () => { throw new CMSUnavailableError('catalog', 'network') })
   assert.deepEqual(fresh, catalog)
+  assert.deepEqual(fresh[0].regionalPrices, { nn: 3_650_000, msk: 3_900_000 })
+  assert.deepEqual(fresh[0].regionalSpecialPrices, { nn: 3_400_000, msk: 3_650_000 })
+  assert.equal(fresh[0].priceAmount, 3_650_000)
   const freshLine = events(records, 'cms.fallback').at(-1)
   assert.equal(freshLine.reason, 'network')
-  assert.equal(freshLine.pricesHidden, false)
   assert.equal(freshLine.ageMs, 5_000)
+  assert.equal('pricesHidden' in freshLine, false)
 
   time.advance(3_600_001)
-  const stale = await readSnapshot('catalog', 'all', async () => { throw new CMSUnavailableError('catalog', 'timeout') })
-  assert.equal(stale[0].name, 'Барнхаус')
-  assert.equal(stale[0].priceAmount, undefined)
-  assert.equal(stale[0].regionalPrices, undefined)
-  assert.equal(stale[0].readyHome, undefined)
+  const failure = new CMSUnavailableError('catalog', 'timeout')
+  // The snapshot store itself never throws: the caller sees the ordinary read error.
+  await assert.rejects(
+    () => readSnapshot('catalog', 'all', async () => { throw failure }),
+    error => error === failure,
+  )
   const staleLine = events(records, 'cms.fallback').at(-1)
   assert.equal(staleLine.reason, 'stale')
-  assert.equal(staleLine.pricesHidden, true)
   assert.ok(staleLine.ageMs > 3_600_000)
+  assert.equal('pricesHidden' in staleLine, false)
+
+  // With a caller fallback the expired snapshot yields the fallback, never its content.
+  assert.equal(await readSnapshot('catalog', 'all', async () => { throw failure }, () => null), null)
 })
 
-test('a project read follows the same freshness rule and keeps its last known value', async t => {
+test('a project read follows the same lifetime rule and is not served after it', async t => {
   resetSnapshotStore()
   env(t, { CMS_SITE_API_KEY: 'snapshot-test-key', CMS_PUBLIC_URL: 'https://cms.example.test', CMS_CATALOG_STALE_MAX_MS: '60000' })
   const time = clock(t)
@@ -116,12 +128,14 @@ test('a project read follows the same freshness rule and keeps its last known va
   time.advance(30_000)
   assert.deepEqual(await resolveProjectPlans('barnhouse-115'), variants)
   const freshLine = events(records, 'cms.fallback').at(-1)
-  assert.equal(freshLine.pricesHidden, false)
   assert.equal(freshLine.reason, 'non-OK')
+  assert.equal('pricesHidden' in freshLine, false)
 
   time.advance(60_000)
-  assert.deepEqual(await resolveProjectPlans('barnhouse-115'), variants)
-  assert.equal(events(records, 'cms.fallback').at(-1).pricesHidden, true)
+  assert.equal(await resolveProjectPlans('barnhouse-115'), null)
+  const staleLine = events(records, 'cms.fallback').at(-1)
+  assert.equal(staleLine.reason, 'stale')
+  assert.ok(staleLine.ageMs > 60_000)
 })
 
 test('catalog keys of different operations and slugs do not mix', async t => {
@@ -194,6 +208,22 @@ test('the entry count limit evicts the least recently read entry and logs the ba
   assert.equal(events(infos, 'cms.snapshot').length, 1)
   await delay(1100)
   assert.equal(events(infos, 'cms.snapshot').at(-1).evicted, 10)
+  t.after(() => resetSnapshotStore())
+})
+
+test('reading an entry refreshes its recency, so it outlives an untouched neighbour', async t => {
+  resetSnapshotStore()
+  render(t)
+
+  for (let index = 0; index < SNAPSHOT_MAX_ENTRIES; index += 1) rememberSnapshot('content', `key-${index}`, { index })
+  // A read is a use: key-0 moves to the newest position instead of being the first out.
+  assert.ok(recallSnapshot('content', 'key-0'))
+  rememberSnapshot('content', 'key-new', { index: -1 })
+
+  assert.ok(recallSnapshot('content', 'key-0'))
+  assert.equal(recallSnapshot('content', 'key-1'), undefined)
+  assert.ok(recallSnapshot('content', 'key-new'))
+  assert.equal(snapshotStoreSize().entries, SNAPSHOT_MAX_ENTRIES)
   t.after(() => resetSnapshotStore())
 })
 
@@ -272,7 +302,7 @@ test('an unavailable CMS on a project card throws an error instead of turning th
   assert.equal(fallback.length, 1)
   assert.equal(fallback[0].operation, 'catalog')
   assert.equal(fallback[0].reason, 'network')
-  assert.equal(fallback[0].pricesHidden, false)
+  assert.equal('pricesHidden' in fallback[0], false)
 })
 
 test('the project page reports a fallback once per render without a snapshot', async t => {
@@ -288,6 +318,6 @@ test('the project page reports a fallback once per render without a snapshot', a
   assert.equal(fallback.length, 1)
   assert.equal(fallback[0].operation, 'catalog')
   assert.equal(fallback[0].reason, 'network')
-  assert.equal(fallback[0].pricesHidden, false)
+  assert.equal('pricesHidden' in fallback[0], false)
   assert.equal(fallback[0].route, '/other')
 })
