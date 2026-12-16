@@ -44,7 +44,7 @@ export const projectCatalogEndpoint: Endpoint = {
         priceAmount: price && price > 0 ? price : null, priceLabel: fromPrice && fromPrice > 0 ? `от ${fromPrice.toLocaleString('ru-RU')} руб.` : 'Цена уточняется', regionalPrices, regionalSpecialPrices,
         description: record.searchDescription?.trim() || record.name,
         exteriors: (record.exteriors || []).map(row => mediaURL(row.photo, row.image)).filter(Boolean), interiors: (record.interiors || []).map(row => mediaURL(row.photo, row.image)).filter(Boolean), floorPlans: [],
-        about: (record.about || []).map(row => ({ title: row.title, text: row.text, image: mediaURL(row.imageMedia) || row.image || null })), options: [],
+        about: (record.about || []).map(row => ({ title: row.title, text: row.text, image: mediaURL(row.imageMedia) || row.image || undefined })), options: [],
         ...(record.recordType === 'ready-home' && record.readyHome ? { readyHome: { location: record.readyHome.location || '', locationPrepositional: record.readyHome.locationPrepositional || undefined, salePrice: record.readyHome.salePrice || 0, configurationLead: record.readyHome.configurationLead || '', configuration: record.readyHome.configuration?.map(row => row.text), visitImage: record.readyHome.visitImage || undefined } } : {}),
       }
     })

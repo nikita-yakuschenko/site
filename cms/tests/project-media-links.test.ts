@@ -29,7 +29,7 @@ test('media link leaves unknown, broken and thumbnail-only values unresolved', (
   assert.equal(resolveMediaFileId('/api/media/file/only-thumb-320x320.webp', index), null)
 })
 
-test('catalog endpoint returns image as a URL string and null without a picture', async () => {
+test('catalog endpoint returns image as a URL string and omits the key without a picture', async () => {
   const previousKey = process.env.CMS_SITE_API_KEY
   const previousUrl = process.env.CMS_PUBLIC_URL
   process.env.CMS_SITE_API_KEY = 'test-site-key-0123456789-0123456789'
@@ -58,7 +58,8 @@ test('catalog endpoint returns image as a URL string and null without a picture'
     const body = await response.json() as { items: { about: { image: unknown }[] }[] }
     assert.equal(body.items[0].about[0].image, 'http://localhost:3001/api/media/file/new.webp')
     assert.equal(typeof body.items[0].about[0].image, 'string')
-    assert.equal(body.items[0].about[1].image, null)
+    // No picture means no key at all, as before the relation existed.
+    assert.ok(!('image' in body.items[0].about[1]))
     // An unmatched legacy value keeps the exact form it had before the relation existed.
     assert.equal(body.items[0].about[2].image, '/api/media/file/legacy.webp')
   } finally {
