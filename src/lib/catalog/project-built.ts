@@ -5,18 +5,22 @@ import { catalogOrder } from './order'
 import type { CatalogProject } from './types'
 import { cmsReadTimeout } from '../cms/budget'
 import type { CmsTag } from '../cms/tags'
+import { readSnapshot } from '../cms/snapshot'
+import { CMSUnavailableError } from '../../server/cms-request'
 
 export const resolveProjectBuilt = cache(async (slug: string, publishedOnly = false): Promise<BuiltItem[] | null> => {
-  if (!process.env.CMS_SITE_API_KEY) return null
-  try {
-    const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
-    const query = new URLSearchParams({ slug })
-    if (publishedOnly) query.set('published', '1')
-const response = await fetch(`${origin}/api/projects/built?${query}`, { headers: { Authorization: `Bearer ${process.env.CMS_SITE_API_KEY}` }, next: { revalidate: 30, tags: ['projects'] satisfies CmsTag[] }, signal: AbortSignal.timeout(cmsReadTimeout('built', 2500)) })
-    if (!response.ok) return null
+  const key = process.env.CMS_SITE_API_KEY
+  if (!key) return null
+  const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
+  const query = new URLSearchParams({ slug })
+  if (publishedOnly) query.set('published', '1')
+  return readSnapshot('built', publishedOnly ? `${slug}:published` : slug, async () => {
+    const response = await fetch(`${origin}/api/projects/built?${query}`, { headers: { Authorization: `Bearer ${key}` }, next: { revalidate: 30, tags: ['projects'] satisfies CmsTag[] }, signal: AbortSignal.timeout(cmsReadTimeout('built', 2500)) })
+    if (!response.ok) throw new CMSUnavailableError('built', 'http', response.status)
     const data = await response.json()
-    return Array.isArray(data.items) && data.items.every(isBuiltItem) ? data.items : null
-  } catch { return null }
+    if (!Array.isArray(data.items) || !data.items.every(isBuiltItem)) throw new CMSUnavailableError('built', 'invalid-response', response.status)
+    return data.items
+  }, () => null)
 })
 
 export async function resolveBuiltPhotoFallback(project: CatalogProject, ownItems: BuiltItem[] | null, catalog: CatalogProject[], seed: string): Promise<BuiltItem[]> {

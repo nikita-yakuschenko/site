@@ -20,19 +20,10 @@ import { copy, footerAboutFor } from '../../lib/copy'
 import { SITE } from '../../lib/site'
 import { catalogOrder } from '../../lib/catalog/order'
 import { headers } from 'next/headers'
-import { unstable_rethrow } from 'next/navigation'
 import { CATALOG_SESSION_HEADER } from '../../lib/catalog/session'
 import { catalogDisplayPrice, catalogDisplayPrices } from '../../lib/catalog/display-price'
-import { isCMSUnavailable } from '../../server/cms-request'
 
 const catalog = new CmsCatalogProvider()
-
-// A slow CMS must not block the board: an empty list is the same degraded state as no records.
-const listCatalog = (query: Parameters<typeof catalog.list>[0]) => catalog.list(query).catch(error => {
-  unstable_rethrow(error)
-  if (!isCMSUnavailable(error)) throw error
-  return { items: [], rest: [] }
-})
 
 
 type Search = Promise<Record<string, string | string[] | undefined>>
@@ -71,7 +62,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
   const requestHeaders = await headers()
   const sessionSeed = requestHeaders.get(CATALOG_SESSION_HEADER) || 'default'
   const region = requestHeaders.get('x-avgst-region') === 'msk' ? 'msk' : 'nn'
-  const all = await listCatalog({ siteCode: SITE.code })
+  const all = await catalog.list({ siteCode: SITE.code })
   const facets = facetsOf(all.items.map(project => ({ ...project, priceAmount: catalogDisplayPrice(project, region) })))
   const params = await searchParams
   const filters = parseFilters(params)
@@ -84,7 +75,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
     permanentRedirect(`${target.pathname}${target.search}`)
   }
 
-  const { items, rest } = await listCatalog({ siteCode: SITE.code, filters, region })
+  const { items, rest } = await catalog.list({ siteCode: SITE.code, filters, region })
   const heading = copy.catalogProjects
   const toBoard = (list: typeof items, eagerFirst: boolean): BoardItem[] =>
     list.map((project, index) => ({ id: project.id, hero_product: project.hero_product, areaValue: project.areaValue,

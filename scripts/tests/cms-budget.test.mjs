@@ -56,7 +56,7 @@ test('exhausted budget fails the next read before fetch and logs once per render
   cmsBudgetRemaining()
   await delay(1050)
 
-  await assert.rejects(async () => cmsReadTimeout('plans', 2500), error => error instanceof CMSUnavailableError && error.reason === 'timeout')
+  await assert.rejects(async () => cmsReadTimeout('plans', 2500), error => error instanceof CMSUnavailableError && error.reason === 'budget')
   assert.equal(await resolveProjectPlans('barnhouse-115'), null)
   assert.equal(calls(), 0)
 
@@ -65,6 +65,11 @@ test('exhausted budget fails the next read before fetch and logs once per render
   assert.equal(budgetLogs[0].operation, 'plans')
   assert.equal(budgetLogs[0].budgetMs, 1000)
   assert.ok(budgetLogs[0].spentMs >= 1000)
+
+  const requestLogs = records.map(value => JSON.parse(value)).filter(event => event.event === 'cms.request' && event.outcome === 'budget')
+  assert.equal(requestLogs.length, 1)
+  assert.equal(requestLogs[0].operation, 'plans')
+  assert.equal(requestLogs[0].route, '/other')
 })
 
 test('read timeout is the remaining budget when it is below the per-read limit', async t => {

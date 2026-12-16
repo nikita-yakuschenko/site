@@ -1,6 +1,6 @@
-import { unstable_rethrow } from 'next/navigation'
 import { readCMSJSON } from './cms/request'
 import { cmsReadTimeout } from './cms/budget'
+import { readSnapshot } from './cms/snapshot'
 import { decodeObject } from '../server/cms-request'
 import { fallbackMessengerLinks, type MessengerLinks } from './messengers'
 import type { CmsTag } from './cms/tags'
@@ -18,18 +18,14 @@ function hrefOf(entry: unknown, fallback: string) {
 
 export async function activeMessengerLinks(): Promise<MessengerLinks> {
   const fallback = fallbackMessengerLinks()
-  try {
-    const data = await readCMSJSON('settings.messengers', `${cmsOrigin()}/api/globals/lead-delivery/messengers`, {
-      next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
-      signal: AbortSignal.timeout(cmsReadTimeout('settings.messengers', 3000)),
-    }, decodeObject)
-    return {
-      max: hrefOf(data.max, fallback.max),
-      telegram: hrefOf(data.telegram, fallback.telegram),
-      whatsapp: hrefOf(data.whatsapp, fallback.whatsapp),
-    }
-  } catch (error) {
-    unstable_rethrow(error)
-    return fallback
+  const data = await readSnapshot('settings.messengers', 'lead-delivery', () => readCMSJSON('settings.messengers', `${cmsOrigin()}/api/globals/lead-delivery/messengers`, {
+    next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
+    signal: AbortSignal.timeout(cmsReadTimeout('settings.messengers', 3000)),
+  }, decodeObject), () => null)
+  if (!data) return fallback
+  return {
+    max: hrefOf(data.max, fallback.max),
+    telegram: hrefOf(data.telegram, fallback.telegram),
+    whatsapp: hrefOf(data.whatsapp, fallback.whatsapp),
   }
 }

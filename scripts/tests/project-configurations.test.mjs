@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { resolveProjectConfigurations } from '../../src/lib/catalog/project-configurations.ts'
 import { configurationTiers } from '../../src/lib/catalog/project-configurations-data.ts'
 import { recordConfigurationOutcome } from '../../src/server/cms-request.ts'
+import { resetSnapshotStore } from '../../src/lib/cms/snapshot.ts'
 
 const id = '12345678-1234-1234-1234-123456789abc'
 const secret = 'PRIVATE_SENTINEL'
@@ -10,6 +11,7 @@ const valid = { configurations: ['low', 'middle', 'high'].map((key, i) => ({ key
 const keys = ['event', 'operation', 'requestId', 'route', 'slug', 'status', 'durationMs', 'outcome', 'resultKind', 'inputEmpty', 'buildId'].sort()
 
 function setup(t) {
+  resetSnapshotStore()
   const records = [], calls = []
   const fetch = globalThis.fetch, info = console.info, warn = console.warn, timeout = AbortSignal.timeout
   const env = Object.fromEntries(['CMS_SITE_API_KEY', 'CMS_PUBLIC_URL', 'APP_BUILD_ID', 'BROWSER_DIAGNOSTICS_FIXTURE_CATALOG', 'CMS_REQUEST_LOGS'].map(key => [key, process.env[key]]))

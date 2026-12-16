@@ -7,7 +7,6 @@ import { cookies, headers } from 'next/headers'
 import { readProjectReactions, VOTER_COOKIE } from '../../../lib/reactions'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { unstable_rethrow } from 'next/navigation'
 import { IconChevronRight } from '@tabler/icons-react'
 import {
   ProjectExteriors,
@@ -39,7 +38,7 @@ import { DraftPreviewGate } from '../../../components/draft-preview-gate'
 import { SITE } from '../../../lib/site'
 import { getProjectPageOrder } from '../../../lib/catalog/page-order'
 import { searchOrigin } from '../../../server/search-origin'
-import { isCMSUnavailable } from '../../../server/cms-request'
+import { failProjectCard } from '../../../lib/catalog/project-card-error'
 import { catalogFromConfiguration } from '../../../lib/catalog/configuration-rules'
 
 const catalog = new CmsCatalogProvider()
@@ -69,11 +68,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params
   if (slug === DRAFT_SLUG) return { title: 'Без названия', robots: { index: false, follow: false } }
-  const result = await resolveProjectHero(slug).catch(error => {
-    unstable_rethrow(error)
-    if (!isCMSUnavailable(error)) throw error
-    return null
-  })
+  const result = await resolveProjectHero(slug).catch(error => failProjectCard(slug, error))
   if (!result) return { title: copy.notFound }
   const { hero } = result
   const title = `${hero.name} от Авангард Строй`
@@ -106,11 +101,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   // CMS preview of an unpublished project: empty page filled by form drafts
   const draft = slug === DRAFT_SLUG
   if (draft && query.cmsPreview !== '1') notFound()
-  const result = draft ? draftProject : await resolveProjectHero(slug).catch(error => {
-    unstable_rethrow(error)
-    if (!isCMSUnavailable(error)) throw error
-    notFound()
-  })
+  const result = draft ? draftProject : await resolveProjectHero(slug).catch(error => failProjectCard(slug, error))
   if (!result) notFound()
   const { project, hero, source } = result
   if (!draft && hero.slug !== slug) redirect(`/catalog/${hero.slug}${query.cmsPreview === '1' ? '?cmsPreview=1' : ''}`)
@@ -123,11 +114,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     draft ? { likes: 0, shares: 0, liked: false } : readProjectReactions(hero.slug, voter),
     draft ? [[], [], [], undefined, [], []] as [[], [], [], undefined, [], []] : Promise.all([resolveProjectExteriors(hero.slug), resolveProjectInteriors(hero.slug), resolveProjectBuilt(hero.slug), resolveProjectNextSteps(hero.slug), resolveProjectPlans(hero.slug), resolveProjectConfigurations(hero.slug, configurationRequestId)]),
     getProjectPageOrder(slug),
-    draft ? { items: [] } : catalog.list({ siteCode: SITE.code }).catch(error => {
-      unstable_rethrow(error)
-      if (!isCMSUnavailable(error)) throw error
-      return { items: [], rest: [] }
-    }),
+    draft ? { items: [] } : catalog.list({ siteCode: SITE.code }),
   ])
   const [exteriors, interiors, built, nextSteps, plans, configurations] = sections
   const blockStyle = (key: string) => ({ order: pageOrder.indexOf(key), width: '100%' })

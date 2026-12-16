@@ -1,10 +1,11 @@
 import 'server-only'
 import { cache } from 'react'
 import { connection } from 'next/server'
-import { unstable_rethrow } from 'next/navigation'
 import type { StoryProjectDetails } from './story-project-details'
 import type { CmsTag } from './cms/tags'
 import { cmsReadTimeout } from './cms/budget'
+import { readSnapshot } from './cms/snapshot'
+import { CMSUnavailableError } from '../server/cms-request'
 
 export type StoryVideo = { provider: 'kinescope'; id: string } | { provider: 'vk'; oid: number; id: string }
 
@@ -46,17 +47,14 @@ export const listStories = cache(async (): Promise<PublicStory[]> => {
   await connection()
   const key = process.env.CMS_SITE_API_KEY
   if (!key) return []
-  try {
+  return readSnapshot('stories', 'feed', async () => {
     const response = await fetch(`${cmsOrigin()}/api/stories/feed`, {
       headers: { Authorization: `Bearer ${key}` },
       next: { revalidate: 30, tags: ['stories'] satisfies CmsTag[] },
       signal: AbortSignal.timeout(cmsReadTimeout('stories', 3000)),
     })
-    if (!response.ok) return []
+    if (!response.ok) throw new CMSUnavailableError('stories', 'http', response.status)
     const data = await response.json()
     return Array.isArray(data.items) ? data.items.filter(isStory) : []
-  } catch (error) {
-    unstable_rethrow(error)
-    return []
-  }
+  })
 })

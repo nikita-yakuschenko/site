@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto'
+import { isCMSUnavailable, recordCMSFailure } from '../server/cms-request'
 import { cmsReadTimeout } from './cms/budget'
 
 export const VOTER_COOKIE = 'avgst_voter'
@@ -49,7 +50,9 @@ export async function readProjectReactions(slug: string, voterId?: string): Prom
       shares: Math.max(0, Number(data.shares) || 0),
       liked: Boolean(data.liked),
     }
-  } catch {
+  } catch (error) {
+    // Reactions are no-store and never snapshotted; still report a spent render budget.
+    if (isCMSUnavailable(error) && error.reason === 'budget') recordCMSFailure('reactions', 'budget')
     return empty
   }
 }

@@ -47,5 +47,5 @@ export function cmsReadTimeout(operation: CMSOperation, limitMs: number): number
       spentMs: Math.round(performance.now() - budget.startedAt),
     }))
   }
-  throw new CMSUnavailableError(operation, 'timeout')
+  throw new CMSUnavailableError(operation, 'budget')
 }
