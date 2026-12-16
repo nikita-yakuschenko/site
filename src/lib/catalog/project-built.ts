@@ -3,6 +3,7 @@ import { cache } from 'react'
 import { isBuiltItem, type BuiltItem } from './project-built-data'
 import { catalogOrder } from './order'
 import type { CatalogProject } from './types'
+import type { CmsTag } from '../cms/tags'
 
 export const resolveProjectBuilt = cache(async (slug: string, publishedOnly = false): Promise<BuiltItem[] | null> => {
   if (!process.env.CMS_SITE_API_KEY) return null
@@ -10,7 +11,7 @@ export const resolveProjectBuilt = cache(async (slug: string, publishedOnly = fa
     const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
     const query = new URLSearchParams({ slug })
     if (publishedOnly) query.set('published', '1')
-    const response = await fetch(`${origin}/api/projects/built?${query}`, { headers: { Authorization: `Bearer ${process.env.CMS_SITE_API_KEY}` }, cache: 'no-store', signal: AbortSignal.timeout(5000) })
+    const response = await fetch(`${origin}/api/projects/built?${query}`, { headers: { Authorization: `Bearer ${process.env.CMS_SITE_API_KEY}` }, next: { revalidate: 30, tags: ['projects'] satisfies CmsTag[] }, signal: AbortSignal.timeout(5000) })
     if (!response.ok) return null
     const data = await response.json()
     return Array.isArray(data.items) && data.items.every(isBuiltItem) ? data.items : null

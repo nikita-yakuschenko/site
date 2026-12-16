@@ -3,6 +3,7 @@ import { configurationTiers, type ConfigurationData } from './project-configurat
 import type { PricedTier } from './tiers'
 import type { SharedConfigurationContent } from './configuration-content'
 import { recordConfigurationOutcome, type ConfigurationOutcome } from '../../server/cms-request'
+import type { CmsTag } from '../cms/tags'
 
 export async function resolveProjectConfigurations(slug: string, requestId?: string): Promise<PricedTier[] | null> {
   if (process.env.BROWSER_DIAGNOSTICS_FIXTURE_CATALOG === '1') {
@@ -25,7 +26,7 @@ export async function resolveProjectConfigurations(slug: string, requestId?: str
     const key = process.env.CMS_SITE_API_KEY
     if (!key) return null
     const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
-    const response = await fetch(`${origin}/api/projects/configurations?slug=${encodeURIComponent(slug)}`, { headers: { Authorization: `Bearer ${key}` }, cache: 'no-store', signal: AbortSignal.timeout(5000) })
+    const response = await fetch(`${origin}/api/projects/configurations?slug=${encodeURIComponent(slug)}`, { headers: { Authorization: `Bearer ${key}` }, next: { revalidate: 30, tags: ['projects', 'prices', 'blocks'] satisfies CmsTag[] }, signal: AbortSignal.timeout(5000) })
     status = response.status
     if (!response.ok) { outcome = 'non-OK'; return null }
     stage = 'JSON'

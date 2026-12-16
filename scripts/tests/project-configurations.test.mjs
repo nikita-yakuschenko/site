@@ -50,8 +50,8 @@ test('fast success preserves tiers, request correlation and original fetch optio
   assert.equal(e.buildId, 'a'.repeat(64))
   assert.equal(calls.length, 1)
   assert.equal(calls[0].url, `${process.env.CMS_PUBLIC_URL}/api/projects/configurations?slug=barnhouse-115`)
-  assert.deepEqual(Object.keys(calls[0].init).sort(), ['cache', 'headers', 'signal'])
-  assert.equal(calls[0].init.cache, 'no-store')
+  assert.deepEqual(Object.keys(calls[0].init).sort(), ['headers', 'next', 'signal'])
+  assert.deepEqual(calls[0].init.next, { revalidate: 30, tags: ['projects', 'prices', 'blocks'] })
   assert.deepEqual(calls[0].init.headers, { Authorization: `Bearer ${secret}` })
 })
 
