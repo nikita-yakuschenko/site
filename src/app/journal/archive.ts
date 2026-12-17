@@ -74,6 +74,17 @@ function readPosts(slug?: string): Story[] {
 export const listJournalPosts = () => readPosts()
 export const getJournalPost = (slug: string) => readPosts(slug)[0]
 
+// Only slugs, for redirect rules: proxy runs before render and must not load article bodies.
+export function listJournalSlugs(): string[] {
+  if (!existsSync(databasePath)) return []
+  const db = new DatabaseSync(databasePath, { readOnly: true })
+  try {
+    return (db.prepare('SELECT slug FROM journal_posts').all() as { slug: string }[]).map(row => row.slug)
+  } finally {
+    db.close()
+  }
+}
+
 const pageSize = 12
 
 const previewColumns = "slug, topic, format, title, description, published_at, cover, '' AS body_html, body_text, video_url, tags"
