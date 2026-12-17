@@ -33,7 +33,7 @@ jobs:
               break
             fi
             if [ "$waited" -ge "$WAIT_LIMIT_SECONDS" ]; then
-              echo "аудит не состоялся: выпуски шли дольше 15 минут (ждал ${waited} секунд, итераций ${iterations})" >&2
+              echo "::error::аудит не состоялся: выпуски шли дольше 15 минут (ждал ${waited} секунд, итераций ${iterations})"
               exit 1
             fi
             sleep 30
