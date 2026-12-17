@@ -14,6 +14,10 @@ test('desktop and mobile catalog use the approved banner with matching accessibl
   assert.equal(createHash('sha256').update(mobile).digest('hex'), '1d98bd50a104f3c8803034483d91fc2a0e2f8f257d26d6e363846a095b587271')
   assert.equal(mobile.readUInt32BE(16), 373)
   assert.equal(mobile.readUInt32BE(20), 84)
+  const journalBanner = await readFile(new URL('public/promo/banner_ipoteka.png', root))
+  assert.equal(createHash('sha256').update(journalBanner).digest('hex'), '7bd61cb88fdcc2a1a3bd27fd2d32164a991e7418881a77ae095f41bd9b858f46')
+  assert.equal(journalBanner.readUInt32BE(16), 866)
+  assert.equal(journalBanner.readUInt32BE(20), 288)
 
   const page = await readFile(new URL('src/app/catalog/page.tsx', root), 'utf8')
   const banners = [...page.matchAll(/catalogBanner=\{<Image src="([^"]+)" width=\{(?:mortgageBanner|mobileMortgageBanner).width\} height=\{(?:mortgageBanner|mobileMortgageBanner).height\} unoptimized\s+alt="([^"]+)"/g)]
