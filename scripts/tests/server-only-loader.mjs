@@ -1,6 +1,6 @@
 // Match Next's server-only marker alias without adding a runtime dependency.
 // Node needs the extension Next's bundler adds for the extensionless cache entry.
-const alias = { 'server-only': 'next/dist/compiled/server-only/empty.js', 'next/cache': 'next/cache.js', 'next/server': 'next/server.js' }
+const alias = { 'server-only': 'next/dist/compiled/server-only/empty.js', 'next/cache': 'next/cache.js', 'next/headers': 'next/headers.js', 'next/server': 'next/server.js' }
 export async function resolve(specifier, context, nextResolve) {
   try {
     return await nextResolve(alias[specifier] ?? specifier, context)

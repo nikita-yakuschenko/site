@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
+import { journalIndexable } from '../../indexing'
 import { getJournalSection, journalPageFromParam } from '../../content'
 import { JournalView } from '../../journal-view'
 
@@ -10,7 +11,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const { page: pageParam, format } = await searchParams
   const page = journalPageFromParam(pageParam)
   const path = `/journal/topic/${topic.slug}`
-  return { title: topic.title, description: topic.description, alternates: { canonical: page > 1 && format !== 'video' ? `${path}?page=${page}` : path }, robots: { index: true, follow: true } }
+  return { title: topic.title, description: topic.description, alternates: { canonical: page > 1 && format !== 'video' ? `${path}?page=${page}` : path }, robots: { index: await journalIndexable(), follow: true } }
 }
 
 export default async function TopicPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: TopicSearchParams }) {
