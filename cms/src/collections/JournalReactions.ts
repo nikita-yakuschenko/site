@@ -11,7 +11,7 @@ export const JournalReactions: CollectionConfig = {
   access: { read: () => false, create: () => false, update: () => false, delete: () => false },
   fields: [
     { name: 'slug', type: 'text', required: true, unique: true },
-    { name: 'shares', type: 'number', defaultValue: 0 },
+    { name: 'shares', type: 'number' },
     // shortcut: массив отметок растёт вместе с лайками; отдельная таблица отметок — если строка станет тяжёлой.
     { name: 'voters', type: 'json', defaultValue: [] },
   ],

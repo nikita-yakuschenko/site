@@ -5,7 +5,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   CREATE TABLE "journal_reactions" (
     "id" serial PRIMARY KEY NOT NULL,
     "slug" varchar NOT NULL,
-    "shares" numeric DEFAULT 0,
+    "shares" numeric,
     "voters" jsonb DEFAULT '[]'::jsonb
   );
   CREATE UNIQUE INDEX "journal_reactions_slug_idx" ON "journal_reactions" USING btree ("slug");`)
