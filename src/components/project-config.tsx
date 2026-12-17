@@ -58,7 +58,7 @@ function SpecialPriceBadge({ tier }: { tier: PricedTier }) {
 function MortgagePayment({ monthly }: { monthly: number }) {
   const amount = configText(`от ${formatRub(monthly).replace(RUB_UNIT, "руб./мес.")}`);
   return <p className="project-config__total-sum project-config__total-mortgage">
-    <span className="project-config__special-badge">Цена в ипотеку до 11 декабря</span>
+    <span className="project-config__special-badge">{copy.configMortgageBadge}</span>
     {amount}
     <span className="project-config__pay-note">{configText(copy.configPayNote)}</span>
   </p>;
