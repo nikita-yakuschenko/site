@@ -1,4 +1,4 @@
-import { requirePublicRequestLimit, requestFailure } from '../../../lib/request-limits'
+import { requirePublicRequestLimit, requestFailure, type RequestLimitState } from '../../../lib/request-limits'
 import { readJsonLimited } from '../../../lib/request-security'
 import { NextResponse } from 'next/server'
 import { leadInputSchema } from '../../../lib/leads'
@@ -7,7 +7,8 @@ import { verifySmartCaptcha } from '../../../server/smartcaptcha'
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: Request) {
-  try { await requirePublicRequestLimit(request, 'lead') } catch (error) { return requestFailure(error) }
+  let rateLimit: RequestLimitState
+  try { rateLimit = await requirePublicRequestLimit(request, 'lead') } catch (error) { return requestFailure(error) }
   let input
   try { input = leadInputSchema.safeParse(await readJsonLimited(request)) } catch (error) { return requestFailure(error) }
   if (!input.success || !input.data.formId || !input.data.captchaToken) return NextResponse.json({ error: 'invalid-input' }, { status: 400 })
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
   const { captchaToken: _captchaToken, ...lead } = input.data
   if (!lead.sourceUrl) lead.sourceUrl = request.headers.get('referer')?.slice(0, 2000) || undefined
   lead.meta = { ...lead.meta, ...leadAttribution(lead.sourceUrl, request.headers.get('cookie') || '') }
+  if (rateLimit === 'unchecked') lead.meta = { ...lead.meta, rateLimitUnchecked: true }
   const key = process.env.CMS_SITE_API_KEY
   if (!key) return NextResponse.json({ error: 'integration-not-configured' }, { status: 503 })
   try {

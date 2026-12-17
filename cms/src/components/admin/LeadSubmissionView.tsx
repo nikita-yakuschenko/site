@@ -42,6 +42,7 @@ export function LeadSubmissionDetails() {
     ['Визит Roistat', text(meta.roistatVisit)],
     ['Идентификатор', text(data?.requestId)],
     ['Создано', formatDate(data?.createdAt)],
+    ...(meta.rateLimitUnchecked ? [['Проверка на спам', 'Не выполнена — лимитер был недоступен']] : []),
   ].filter(([, value]) => value)
   return <Card className="shadcn-surface shadow-none">
     <CardHeader>
