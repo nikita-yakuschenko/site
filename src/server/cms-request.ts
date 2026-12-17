@@ -2,8 +2,8 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import type { CatalogProject } from '../lib/catalog/types'
 
-export type CMSOperation = 'catalog' | 'catalog.readiness' | 'content' | 'settings.metrica' | 'settings.roistat' | 'settings.maps' | 'settings.messengers'
-type Failure = 'not-configured' | 'http' | 'timeout' | 'network' | 'invalid-response'
+export type CMSOperation = 'catalog' | 'catalog.readiness' | 'content' | 'stories' | 'events' | 'plans' | 'configurations' | 'exteriors' | 'interiors' | 'built' | 'next-steps' | 'page-order' | 'reactions' | 'settings.metrica' | 'settings.roistat' | 'settings.maps' | 'settings.messengers'
+type Failure = 'not-configured' | 'http' | 'timeout' | 'network' | 'invalid-response' | 'budget'
 type CMSRequestInit = RequestInit & { next?: { revalidate?: number | false; tags?: string[] } }
 type Context = { requestId?: string; route?: string; rethrow?: (error: unknown) => void }
 

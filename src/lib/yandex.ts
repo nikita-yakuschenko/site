@@ -1,5 +1,6 @@
-import { unstable_rethrow } from 'next/navigation'
 import { readCMSJSON } from './cms/request'
+import { cmsReadTimeout } from './cms/budget'
+import { readSnapshot } from './cms/snapshot'
 import { decodeObject } from '../server/cms-request'
 import type { TrafficRegion } from './region-traffic'
 import type { CmsTag } from './cms/tags'
@@ -25,36 +26,28 @@ export async function activeMetricaCounterId(siteRegion: TrafficRegion | null) {
   const fallbackCounter = siteRegion === 'msk'
     ? moscowMetricaCounterId
     : Number(envMetricaCounterId() || fallbackMetricaCounterId)
-  try {
-    const data = await readCMSJSON('settings.metrica', `${cmsOrigin()}/api/globals/lead-delivery/metrica`, {
-      next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
-      signal: AbortSignal.timeout(3000),
-    }, decodeObject)
-    if (data.enabled === false) return 0
-    if (siteRegion === 'msk') return moscowMetricaCounterId
-    if (data.configured && !data.counterId) return 0
-    const counterId = typeof data.counterId === 'string' ? data.counterId.trim() : ''
-    if (/^\d{6,12}$/.test(counterId)) return Number(counterId)
-    return fallbackCounter
-  } catch (error) {
-    unstable_rethrow(error)
-    return fallbackCounter
-  }
+  const data = await readSnapshot('settings.metrica', 'lead-delivery', () => readCMSJSON('settings.metrica', `${cmsOrigin()}/api/globals/lead-delivery/metrica`, {
+    next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
+    signal: AbortSignal.timeout(cmsReadTimeout('settings.metrica', 3000)),
+  }, decodeObject), () => null)
+  if (!data) return fallbackCounter
+  if (data.enabled === false) return 0
+  if (siteRegion === 'msk') return moscowMetricaCounterId
+  if (data.configured && !data.counterId) return 0
+  const counterId = typeof data.counterId === 'string' ? data.counterId.trim() : ''
+  if (/^\d{6,12}$/.test(counterId)) return Number(counterId)
+  return fallbackCounter
 }
 
 export async function activeMapsApiKey() {
-  try {
-    const data = await readCMSJSON('settings.maps', `${cmsOrigin()}/api/globals/lead-delivery/maps-key`, {
-      next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
-      signal: AbortSignal.timeout(3000),
-    }, decodeObject)
-    if (data.enabled === false) return ''
-    const key = typeof data.key === 'string' ? data.key.trim() : ''
-    if (/^[a-zA-Z0-9-]{20,80}$/.test(key)) return key
-    // Пока ключ не сохранён в CMS — берём ENV сайта, чтобы карта не пропала.
-    return envMapsApiKey()
-  } catch (error) {
-    unstable_rethrow(error)
-    return envMapsApiKey()
-  }
+  const data = await readSnapshot('settings.maps', 'lead-delivery', () => readCMSJSON('settings.maps', `${cmsOrigin()}/api/globals/lead-delivery/maps-key`, {
+    next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
+    signal: AbortSignal.timeout(cmsReadTimeout('settings.maps', 3000)),
+  }, decodeObject), () => null)
+  if (!data) return envMapsApiKey()
+  if (data.enabled === false) return ''
+  const key = typeof data.key === 'string' ? data.key.trim() : ''
+  if (/^[a-zA-Z0-9-]{20,80}$/.test(key)) return key
+  // Ключ может ещё не быть в CMS — берём ENV раньше, чтобы карта не мигала.
+  return envMapsApiKey()
 }

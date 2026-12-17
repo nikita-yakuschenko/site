@@ -38,6 +38,7 @@ import { DraftPreviewGate } from '../../../components/draft-preview-gate'
 import { SITE } from '../../../lib/site'
 import { getProjectPageOrder } from '../../../lib/catalog/page-order'
 import { searchOrigin } from '../../../server/search-origin'
+import { failProjectCard } from '../../../lib/catalog/project-card-error'
 import { catalogFromConfiguration } from '../../../lib/catalog/configuration-rules'
 
 const catalog = new CmsCatalogProvider()
@@ -67,7 +68,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params
   if (slug === DRAFT_SLUG) return { title: 'Без названия', robots: { index: false, follow: false } }
-  const result = await resolveProjectHero(slug)
+  const result = await resolveProjectHero(slug).catch(error => failProjectCard(slug, error))
   if (!result) return { title: copy.notFound }
   const { hero } = result
   const title = `${hero.name} от Авангард Строй`
@@ -100,7 +101,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   // CMS preview of an unpublished project: empty page filled by form drafts
   const draft = slug === DRAFT_SLUG
   if (draft && query.cmsPreview !== '1') notFound()
-  const result = draft ? draftProject : await resolveProjectHero(slug)
+  const result = draft ? draftProject : await resolveProjectHero(slug).catch(error => failProjectCard(slug, error))
   if (!result) notFound()
   const { project, hero, source } = result
   if (!draft && hero.slug !== slug) redirect(`/catalog/${hero.slug}${query.cmsPreview === '1' ? '?cmsPreview=1' : ''}`)

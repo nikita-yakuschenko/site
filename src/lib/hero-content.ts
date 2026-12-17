@@ -7,6 +7,9 @@ import { DEFAULT_REGIONAL_SUFFIX } from './regional-suffix'
 import type { LayoutBlock } from '../components/block-renderer'
 import type { HeroMessage, HeroPromo } from '../components/hero-carousel'
 import type { CmsTag } from './cms/tags'
+import { cmsReadTimeout } from './cms/budget'
+import { readSnapshot } from './cms/snapshot'
+import { CMSUnavailableError } from '../server/cms-request'
 
 type Part = { key?: string; title?: string; text?: string; textMore?: string; href?: string; action?: string; url?: string; form?: string; image?: string; imageMobile?: string }
 
@@ -14,13 +17,13 @@ const readHeroParts = cache(async (): Promise<Part[] | null> => {
   await connection()
   const key = process.env.CMS_SITE_API_KEY
   if (!key) return null
-  try {
-    const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
-    const response = await fetch(`${origin}/api/blocks/content?key=hero`, { headers: { Authorization: `Bearer ${key}` }, next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] }, signal: AbortSignal.timeout(5000) })
-    if (!response.ok) return null
+  const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
+  return readSnapshot('content', 'hero', async () => {
+    const response = await fetch(`${origin}/api/blocks/content?key=hero`, { headers: { Authorization: `Bearer ${key}` }, next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] }, signal: AbortSignal.timeout(cmsReadTimeout('content', 3000)) })
+    if (!response.ok) throw new CMSUnavailableError('content', 'http', response.status)
     const data = await response.json()
-    return Array.isArray(data.parts) ? data.parts : null
-  } catch { return null }
+    return Array.isArray(data.parts) ? data.parts as Part[] : null
+  }, () => null)
 })
 
 // Saved hero copy replaces the coded banner. A cleared subtitle is removed.

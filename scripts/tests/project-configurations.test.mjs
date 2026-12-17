@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { resolveProjectConfigurations } from '../../src/lib/catalog/project-configurations.ts'
 import { configurationTiers } from '../../src/lib/catalog/project-configurations-data.ts'
 import { recordConfigurationOutcome } from '../../src/server/cms-request.ts'
+import { resetSnapshotStore } from '../../src/lib/cms/snapshot.ts'
 
 const id = '12345678-1234-1234-1234-123456789abc'
 const secret = 'PRIVATE_SENTINEL'
@@ -10,6 +11,7 @@ const valid = { configurations: ['low', 'middle', 'high'].map((key, i) => ({ key
 const keys = ['event', 'operation', 'requestId', 'route', 'slug', 'status', 'durationMs', 'outcome', 'resultKind', 'inputEmpty', 'buildId'].sort()
 
 function setup(t) {
+  resetSnapshotStore()
   const records = [], calls = []
   const fetch = globalThis.fetch, info = console.info, warn = console.warn, timeout = AbortSignal.timeout
   const env = Object.fromEntries(['CMS_SITE_API_KEY', 'CMS_PUBLIC_URL', 'APP_BUILD_ID', 'BROWSER_DIAGNOSTICS_FIXTURE_CATALOG', 'CMS_REQUEST_LOGS'].map(key => [key, process.env[key]]))
@@ -19,7 +21,7 @@ function setup(t) {
   delete process.env.BROWSER_DIAGNOSTICS_FIXTURE_CATALOG
   delete process.env.CMS_REQUEST_LOGS
   console.info = console.warn = value => records.push(value)
-  AbortSignal.timeout = ms => { assert.equal(ms, 5000); return new AbortController().signal }
+  AbortSignal.timeout = ms => { assert.equal(ms, 2500); return new AbortController().signal }
   globalThis.fetch = async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200, json: async () => valid } }
   t.after(() => {
     globalThis.fetch = fetch; console.info = info; console.warn = warn; AbortSignal.timeout = timeout
