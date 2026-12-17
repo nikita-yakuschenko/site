@@ -1,68 +1,107 @@
 'use server'
 
 import { randomUUID } from 'node:crypto'
-import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import { cookies } from 'next/headers'
+import { cmsReadTimeout } from '../../lib/cms/budget'
+import { isCMSUnavailable, recordCMSFailure } from '../../server/cms-request'
 import { getJournalPost } from './archive'
 
 const voterCookie = 'avgst_journal_voter'
-const dbPath = join(process.cwd(), '.local', 'journal-reactions.sqlite')
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const voterPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const maxSlugs = 24
 
-function openReactions() {
-  const db = new DatabaseSync(dbPath)
-  db.exec(`CREATE TABLE IF NOT EXISTS journal_likes (slug TEXT, voter TEXT, PRIMARY KEY (slug, voter));
-    CREATE TABLE IF NOT EXISTS journal_shares (slug TEXT PRIMARY KEY, total INTEGER NOT NULL)`)
-  return db
+type Counts = { likes: number; shares: number; liked: boolean }
+
+function cmsURL(path: string) {
+  const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
+  return `${origin}${path}`
 }
 
-function counts(db: DatabaseSync, slug: string, voter?: string) {
-  const likes = Number(db.prepare('SELECT count(*) AS total FROM journal_likes WHERE slug = ?').get(slug)?.total ?? 0)
-  const shares = Number(db.prepare('SELECT total FROM journal_shares WHERE slug = ?').get(slug)?.total ?? 0)
-  const liked = voter ? Boolean(db.prepare('SELECT 1 FROM journal_likes WHERE slug = ? AND voter = ?').get(slug, voter)) : false
-  return { likes, shares, liked }
+function voterKey(value: string | undefined) {
+  return value && voterPattern.test(value) ? `v:${value}` : ''
+}
+
+function counts(value: unknown): Counts {
+  const data = value && typeof value === 'object' ? value as Record<string, unknown> : {}
+  return { likes: Math.max(0, Number(data.likes) || 0), shares: Math.max(0, Number(data.shares) || 0), liked: data.liked === true }
+}
+
+function cmsFailed(error: unknown) {
+  if (isCMSUnavailable(error) && error.reason === 'budget') recordCMSFailure('reactions', 'budget')
+  return undefined
 }
 
 export async function getJournalReactionTotals(slugs: string[]) {
+  const wanted = [...new Set(slugs.filter(slug => slugPattern.test(slug)))].slice(0, maxSlugs)
   const result: Record<string, { likes: number; shares: number }> = Object.create(null)
-  if (process.env.NODE_ENV !== 'development' || !slugs.length) return result
-  const db = openReactions()
-  const wanted = new Set(slugs)
+  if (!wanted.length) return result
+  const key = process.env.CMS_SITE_API_KEY
+  if (!key) return result
   try {
-    for (const row of db.prepare('SELECT slug, count(*) AS likes FROM journal_likes GROUP BY slug').all()) {
-      if (typeof row.slug === 'string' && wanted.has(row.slug)) result[row.slug] = { likes: Number(row.likes), shares: 0 }
-    }
-    for (const row of db.prepare('SELECT slug, total FROM journal_shares').all()) {
-      if (typeof row.slug === 'string' && wanted.has(row.slug)) {
-        const current = result[row.slug] ??= { likes: 0, shares: 0 }
-        current.shares = Number(row.total)
-      }
+    const response = await fetch(cmsURL(`/api/journal-reactions/reactions?slugs=${wanted.join(',')}`), {
+      headers: { Authorization: `Bearer ${key}` },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(cmsReadTimeout('reactions', 2500)),
+    })
+    if (!response.ok) return result
+    const data = await response.json() as { items?: Record<string, unknown> }
+    for (const slug of wanted) {
+      const item = counts(data.items?.[slug])
+      result[slug] = { likes: item.likes, shares: item.shares }
     }
     return result
-  } finally { db.close() }
+  } catch (error) {
+    cmsFailed(error)
+    return result
+  }
 }
 
 export async function getJournalReactions(slug: string) {
-  if (process.env.NODE_ENV !== 'development' || !getJournalPost(slug)) return { likes: 0, shares: 0, liked: false }
+  const empty: Counts = { likes: 0, shares: 0, liked: false }
+  if (!slugPattern.test(slug) || !getJournalPost(slug)) return empty
+  const key = process.env.CMS_SITE_API_KEY
+  if (!key) return empty
   const jar = await cookies()
-  const db = openReactions()
-  try { return counts(db, slug, jar.get(voterCookie)?.value) } finally { db.close() }
+  const voter = voterKey(jar.get(voterCookie)?.value)
+  try {
+    const query = new URLSearchParams({ slug })
+    if (voter) query.set('key', voter)
+    const response = await fetch(cmsURL(`/api/journal-reactions/reactions?${query}`), {
+      headers: { Authorization: `Bearer ${key}` },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(cmsReadTimeout('reactions', 2500)),
+    })
+    if (!response.ok) return empty
+    return counts(await response.json())
+  } catch (error) {
+    cmsFailed(error)
+    return empty
+  }
 }
 
 export async function recordJournalReaction(slug: string, action: 'like' | 'unlike' | 'share') {
-  if (process.env.NODE_ENV !== 'development' || typeof slug !== 'string' || !getJournalPost(slug)) return null
-  if (!['like', 'unlike', 'share'].includes(action)) return null
+  if (!slugPattern.test(slug) || !getJournalPost(slug) || !['like', 'unlike', 'share'].includes(action)) return null
+  const key = process.env.CMS_SITE_API_KEY
+  if (!key) return null
   const jar = await cookies()
   let voter = jar.get(voterCookie)?.value
   if (!voter && action === 'like') {
     voter = randomUUID()
     jar.set(voterCookie, voter, { httpOnly: true, sameSite: 'lax', path: '/journal', maxAge: 31_536_000 })
   }
-  const db = openReactions()
+  const visitor = voterKey(voter)
   try {
-    if (action === 'like' && voter) db.prepare('INSERT OR IGNORE INTO journal_likes VALUES (?, ?)').run(slug, voter)
-    if (action === 'unlike' && voter) db.prepare('DELETE FROM journal_likes WHERE slug = ? AND voter = ?').run(slug, voter)
-    if (action === 'share') db.prepare('INSERT INTO journal_shares VALUES (?, 1) ON CONFLICT(slug) DO UPDATE SET total = total + 1').run(slug)
-    return counts(db, slug, voter)
-  } finally { db.close() }
+    const response = await fetch(cmsURL('/api/journal-reactions/reactions'), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug, action, ...(visitor ? { key: visitor } : {}) }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!response.ok) return null
+    return counts(await response.json())
+  } catch {
+    return null
+  }
 }
