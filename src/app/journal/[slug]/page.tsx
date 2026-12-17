@@ -54,7 +54,7 @@ export default async function ArticlePage(props: Props) {
           </div>
         </div>
         <button type="button" className="journal-cover journal-article-cover" data-journal-cover aria-label="Открыть обложку">
-          <Image src={story.image} alt={story.alt} fill unoptimized={story.image.startsWith('https://')} sizes="(width < 1000px) calc(100vw - 32px), (width < 1192px) calc((100vw - 32px) * 2 / 3), 774px" preload />
+          <Image src={story.image} alt={story.alt} fill unoptimized={story.image.startsWith('https://') || story.image.startsWith('/api/journal/')} sizes="(width < 1000px) calc(100vw - 32px), (width < 1192px) calc((100vw - 32px) * 2 / 3), 774px" preload />
           <span className="journal-cover-expand"><IconArrowsDiagonal size={20} aria-hidden /></span>
         </button>
       </header>

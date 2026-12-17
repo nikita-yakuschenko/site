@@ -13,7 +13,7 @@ export function StoryCard({ story, featured = false, reactions }: {
   const TopicIcon = topic ? topicIcons[topic.slug] : null
   return <article className={featured ? "journal-card journal-card-featured" : "journal-card"}>
     <Link href={articleUrl(story.slug)}>
-      <div className="journal-cover"><Image src={story.image} alt={story.alt} fill unoptimized={story.image.startsWith('https://')} sizes={featured ? "(max-width: 759px) 100vw, 50vw" : "(max-width: 569px) 30vw, 252px"} preload={featured} />
+      <div className="journal-cover"><Image src={story.image} alt={story.alt} fill unoptimized={story.image.startsWith('https://') || story.image.startsWith('/api/journal/')} sizes={featured ? "(max-width: 759px) 100vw, 50vw" : "(max-width: 569px) 30vw, 252px"} preload={featured} />
         <span className="series-bento__go" aria-hidden="true"><IconArrowUpRight size={18} stroke={2} /></span>
       </div>
       <div className="journal-card-copy">

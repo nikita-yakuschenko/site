@@ -1,0 +1,64 @@
+import test, { mock } from 'node:test'
+import assert from 'node:assert/strict'
+import { journalCoverSrc } from '../../src/app/journal/cover.ts'
+import { GET } from '../../src/app/api/journal/cover/[id]/route.ts'
+
+const rutubeCovers = {
+  'norvegiya-l-v-tsifrah': 'https://pic.rtbcdn.ru/video/fb/67/fb6755c4b450f4564f3c09581dfc8c1c.jpg',
+  'derevyannie-stropilnie-fermi-na-mzp': 'https://pic.rtbcdn.ru/video/3e/e4/3ee4e95156268c7540ac96cfeb061b49.jpg',
+  'modulnii-dom-57-obzor-vnutri-i-snaruzhi': 'https://pic.rtbcdn.ru/video/eb/6a/eb6ade1c0599e0aa89de894697d8f9cf.jpg',
+  'modulnii-dom-57-otziv-chast-3': 'https://pic.rtbcdn.ru/video/2d/2b/2d2bdaee068dd13907ca1afe4d3a4036.jpg',
+  'modulnii-dom-banya-57': 'https://pic.rtbcdn.ru/video/2024-10-16/00/39/00399d7123c27d725d0d45fe7bf97478.jpg',
+}
+
+test('youtube covers go through the local route', () => {
+  assert.equal(journalCoverSrc('https://img.youtube.com/vi/h6wI-Y1wRaE/maxresdefault.jpg'), '/api/journal/cover/h6wI-Y1wRaE')
+  assert.equal(journalCoverSrc('https://i.ytimg.com/vi/h6wI-Y1wRaE/hqdefault.jpg', 'slug'), '/api/journal/cover/h6wI-Y1wRaE')
+})
+
+test('empty covers get the rutube preview, other empties stay empty', () => {
+  for (const [slug, cover] of Object.entries(rutubeCovers)) assert.equal(journalCoverSrc('', slug), cover, slug)
+  assert.equal(journalCoverSrc('', 'unknown-slug'), '')
+  assert.equal(journalCoverSrc(''), '')
+})
+
+test('other covers stay as is', () => {
+  const tildacdn = 'https://static.tildacdn.com/tild3633-3835-4331-b534-653936656537/photo.jpg'
+  assert.equal(journalCoverSrc(tildacdn, 'slug'), tildacdn)
+  assert.equal(journalCoverSrc('/media/reviews/review-barn.jpg'), '/media/reviews/review-barn.jpg')
+})
+
+test('route falls back to the next quality when maxresdefault is missing', async t => {
+  const calls = []
+  mock.method(globalThis, 'fetch', async url => {
+    calls.push(String(url))
+    return String(url).endsWith('/hqdefault.jpg')
+      ? new Response('jpeg-bytes', { headers: { 'content-type': 'image/jpeg' } })
+      : new Response(null, { status: 404 })
+  })
+  t.after(() => mock.restoreAll())
+
+  const response = await GET(new Request('http://localhost/api/journal/cover/h6wI-Y1wRaE'), { params: Promise.resolve({ id: 'h6wI-Y1wRaE' }) })
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('cache-control'), 'public, max-age=604800, s-maxage=31536000, immutable')
+  assert.equal(response.headers.get('content-type'), 'image/jpeg')
+  assert.equal(await response.text(), 'jpeg-bytes')
+  assert.deepEqual(calls, [
+    'https://i.ytimg.com/vi/h6wI-Y1wRaE/maxresdefault.jpg',
+    'https://i.ytimg.com/vi/h6wI-Y1wRaE/sddefault.jpg',
+    'https://i.ytimg.com/vi/h6wI-Y1wRaE/hqdefault.jpg',
+  ])
+})
+
+test('route answers 404 for a malformed id without network', async t => {
+  let called = false
+  mock.method(globalThis, 'fetch', async () => {
+    called = true
+    return new Response(null)
+  })
+  t.after(() => mock.restoreAll())
+
+  const response = await GET(new Request('http://localhost/api/journal/cover/short'), { params: Promise.resolve({ id: 'short' }) })
+  assert.equal(response.status, 404)
+  assert.equal(called, false)
+})
