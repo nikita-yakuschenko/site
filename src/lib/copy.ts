@@ -185,6 +185,7 @@ export const copy = {
   configGift: "В подарок",
   configPerMonth: "в месяц",
   configPayNote: "семейная ипотека 3,9%, взнос 20%, 30 лет",
+  configMortgageBadge: "Цена в ипотеку до 31 декабря",
   configDelivery: "Доставка и сборка включены",
   configDeliveryNote: "в радиусе 50 км от Нижнего Новгорода и Москвы",
   included: "Включено",

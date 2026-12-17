@@ -34,7 +34,7 @@ export function JournalMortgageBanner() {
   return <a className="journal-mortgage-banner" href={`${siteOrigin}/family-mortgage`}>
     <picture>
       <source media="(max-width: 599px)" srcSet={mobileBanner.src} width={mobileBanner.width} height={mobileBanner.height} />
-      <Image src={desktopBanner} alt="Авангард Строй и Сбер. Семейная ипотека на строительство дома под 3,9% на срок до 30 лет. Получите одобрение до 11 декабря." unoptimized />
+      <Image src={desktopBanner} alt="Авангард Строй и Сбер. Семейная ипотека на строительство дома под 3,9% на срок до 30 лет. Получите одобрение до 31 декабря." unoptimized />
     </picture>
   </a>
 }

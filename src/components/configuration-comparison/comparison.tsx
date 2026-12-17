@@ -850,7 +850,7 @@ function ComparisonBody({
                       </b>
                       {monthly ? (
                         <p className="comparison-mobile-sheet__mortgage">
-                          <span className="project-config__special-badge">Цена в ипотеку до 11 декабря</span>
+                          <span className="project-config__special-badge">{copy.configMortgageBadge}</span>
                           {text(`от ${formatRub(monthly).replace(RUB_UNIT, "руб./мес.")}`)}
                           <span>{text(copy.configPayNote)}</span>
                         </p>
