@@ -23,12 +23,13 @@ permissions:
   packages: write
 
 # cancel-in-progress: false protects the running deploy from being cancelled by the audit, and the
-# audit from being cancelled by a deploy. It does not queue later runs: GitHub keeps one waiting run
-# per group and cancels it when the next arrival replaces it.
+# audit from being cancelled by a deploy. queue: max keeps up to 100 pending runs instead of the
+# single waiting slot that a new arrival replaces, so queues hold releases instead of dropping them.
 # One production gate is shared with the CMS release and the scheduled browser audit.
 concurrency:
   group: production-release-gate
   cancel-in-progress: false
+  queue: max
 
 jobs:
   publish:
@@ -74,7 +75,47 @@ jobs:
     permissions:
       contents: none
       packages: none
+      actions: read
     steps:
+      # Спутник к queue: max: после переупорядочивания очереди старый запуск может доехать позже
+      # нового и откатить прод. Раннер не видит Docker socket, поэтому sha живого выпуска берём
+      # из head_sha последнего успешного запуска — образом этот же коммит и помечен.
+      - name: Не выпускать устаревший коммит
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request
+          from datetime import datetime
+
+          def fetch(url):
+              def once():
+                  request = urllib.request.Request(url, headers={
+                      'Accept': 'application/vnd.github+json',
+                      'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN'],
+                      'User-Agent': 'release-guard',
+                  })
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      return json.load(response)
+              try:
+                  return once()
+              except Exception:
+                  return once()
+
+          def at(value):
+              return datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+          base = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY']
+          try:
+              own = at(fetch(base + '/actions/runs/' + os.environ['GITHUB_RUN_ID'])['created_at'])
+              newest = (fetch(base + '/actions/workflows/site-image.yml/runs?status=success&per_page=1').get('workflow_runs') or [{}])[0]
+          except Exception:
+              print('::error::не удалось проверить, выкачен ли более поздний выпуск')
+              sys.exit(1)
+          if newest.get('created_at') and at(newest['created_at']) > own and newest.get('head_sha') != os.environ['GITHUB_SHA']:
+              print('::error::устарел: прод не тронут; живой выпуск ' + (newest.get('head_sha') or 'sha неизвестен') + '; ' + newest.get('html_url', ''))
+              sys.exit(1)
+          PY
       - name: Выпустить проверенный образ через Dokploy
         env:
           IMAGE: ghcr.io/nikita-yakuschenko/avgst-site@${{ needs.publish.outputs.digest }}

@@ -9,13 +9,14 @@ permissions:
   contents: read
 
 jobs:
-  # A pending run in a concurrency group is replaced by the next arrival, so the audit must not
-  # queue behind a release: it waits here, outside the gate, until the gate is free.
+  # The audit does not take a gate slot while releases are still finishing: it waits here, outside
+  # the gate, and only the short audit job joins the queue. With queue: max an incoming audit no
+  # longer replaces a pending release; the wait is bounded by progress, not by a fixed budget.
   wait-for-releases:
     name: Wait until releases finish
     runs-on: ubuntu-24.04
-    # The wait gives up after 15 minutes (see WAIT_LIMIT_SECONDS); the rest is job overhead.
-    timeout-minutes: 20
+    # Insurance for the runner: the watchdog below fails after 20 minutes without gate progress.
+    timeout-minutes: 45
     permissions:
       contents: read
       actions: read
@@ -23,23 +24,28 @@ jobs:
       - name: Wait for running and queued release runs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          WAIT_LIMIT_SECONDS: '900'
         run: |
-          started=$(date +%s)
-          iterations=0
+          last=''
+          unchanged=0
           while :; do
-            iterations=$((iterations + 1))
-            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" --jq '[.workflow_runs[]
+            active=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" --jq '[.workflow_runs[]
               | select(.path == ".github/workflows/site-image.yml" or .path == ".github/workflows/cms-image.yml")
-              | select(.status == "in_progress" or .status == "queued" or .status == "waiting")] | length')
-            waited=$(($(date +%s) - started))
-            echo "$(date -u +%FT%TZ) active or queued release runs: $busy, waited ${waited}s"
-            if [ "$busy" -eq 0 ]; then
-              echo "ждал ${waited} секунд, итераций ${iterations}"
+              | select(.status == "in_progress" or .status == "queued" or .status == "waiting")]
+              | sort_by(.id) | map("\(.id):\(.status)") | join(",")')
+            now=$(date -u +%FT%TZ)
+            if [ -z "$active" ]; then
+              echo "$now выпуски закончились"
               break
             fi
-            if [ "$waited" -ge "$WAIT_LIMIT_SECONDS" ]; then
-              echo "::error::аудит не состоялся: выпуски шли дольше 15 минут (ждал ${waited} секунд, итераций ${iterations})"
+            if [ "$active" = "$last" ]; then
+              unchanged=$((unchanged + 1))
+            else
+              unchanged=0
+              last=$active
+            fi
+            echo "$now состояние гейта: $active, без изменений ${unchanged} по 30s"
+            if [ "$unchanged" -ge 40 ]; then
+              echo "::error::аудит не состоялся: состояние гейта не менялось 20 минут ($active)"
               exit 1
             fi
             sleep 30
@@ -47,10 +53,12 @@ jobs:
   browser-audit:
     needs: wait-for-releases
     # The audit holds the same production gate for its whole run: a release triggered while the
-    # audit runs waits instead of restarting the site under test.
+    # audit runs waits instead of restarting the site under test. queue: max is required here too:
+    # an incoming run with the default queue would again replace the pending release.
     concurrency:
       group: production-release-gate
       cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
