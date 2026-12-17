@@ -6,10 +6,11 @@ import { createFirstAdmin } from '../../src/access/bootstrap'
 import { copyProject, projectCopyEndpoint } from '../../src/collections/project-copy-endpoint'
 import { projectCopyData } from '../../src/config/project-copy'
 import { projectCatalogEndpoint } from '../../src/collections/project-catalog-endpoint'
+import { loadPayloadConfig } from './payload-config'
 
 const enabled = process.env.CMS_PROJECT_COPY_TEST_DATABASE === 'true'
 // Load Payload before the test runner starts waiting on the test callback.
-const config = enabled ? (await import('../../src/payload.config')).default : undefined
+const config = enabled ? await loadPayloadConfig() : undefined
 
 test('complete project copies are independent drafts with atomic prices, unique slugs and separate catalogue entries', { skip: !enabled, timeout: 120000 }, async () => {
   assert.ok(['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL!).hostname))
