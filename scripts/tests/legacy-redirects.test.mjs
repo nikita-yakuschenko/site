@@ -8,27 +8,34 @@ import { legacyRedirect } from '../../config/legacy-redirects.ts'
 const journal = new DatabaseSync(fileURLToPath(new URL('../../data/journal.sqlite', import.meta.url)), { readOnly: true })
 const journalSlugs = () => journal.prepare('SELECT slug FROM journal_posts ORDER BY slug').all().map(row => row.slug)
 
+// Оба старых шаблона и оба хоста — четыре сочетания из замера индекса:
+// avgst 227 адресов /tpost и 72 /articles/tpost, msk 216 /tpost.
+const combinations = [
+  ['avgst.ru', '/tpost'],
+  ['avgst.ru', '/articles/tpost'],
+  ['msk.avgst.ru', '/tpost'],
+  ['msk.avgst.ru', '/articles/tpost'],
+]
+
 test('каждый старый адрес статьи блога ведёт в журнал на том же хосте', () => {
   const slugs = journalSlugs()
   assert.ok(slugs.length > 300, `в журнале всего ${slugs.length} статей`)
-  for (const slug of slugs) {
-    for (const prefix of ['/tpost', '/articles/tpost']) {
-      for (const host of ['avgst.ru', 'msk.avgst.ru']) {
-        const source = new URL(`https://${host}${prefix}/abcdefghij-${slug}`)
-        const redirect = legacyJournalRedirect(source, () => slugs)
-        assert.equal(redirect?.status, 301, `${host}${source.pathname}`)
-        assert.equal(redirect?.url.origin, source.origin, `${host}${source.pathname}`)
-        assert.equal(redirect?.url.pathname, `/journal/${slug}`, `${host}${source.pathname}`)
-      }
+  for (const [host, prefix] of combinations) {
+    for (const slug of slugs) {
+      const source = new URL(`https://${host}${prefix}/abcdefghij-${slug}`)
+      const redirect = legacyJournalRedirect(source, () => slugs)
+      assert.equal(redirect?.status, 301, `${host}${source.pathname}`)
+      assert.equal(redirect?.url.origin, source.origin, `${host}${source.pathname}`)
+      assert.equal(redirect?.url.pathname, `/journal/${slug}`, `${host}${source.pathname}`)
     }
   }
 })
 
 test('слаг без статьи в журнале отдаёт 404, а не редирект на старый сайт', () => {
-  for (const path of ['/tpost/0000000000-nesushchestvuyushchiy-slag', '/articles/tpost/0000000000-nesushchestvuyushchiy-slag']) {
-    const source = new URL(`https://avgst.ru${path}`)
-    assert.equal(legacyJournalRedirect(source, journalSlugs), null, path)
-    assert.equal(legacyRedirect(source), null, path)
+  for (const [host, prefix] of combinations) {
+    const source = new URL(`https://${host}${prefix}/0000000000-nesushchestvuyushchiy-slag`)
+    assert.equal(legacyJournalRedirect(source, journalSlugs), null, source.href)
+    assert.equal(legacyRedirect(source), null, source.href)
   }
 })
 
