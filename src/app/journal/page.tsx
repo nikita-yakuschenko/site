@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { journalIndexable } from './indexing'
 import { journalPageFromParam } from './content'
 import { JournalView } from './journal-view'
 
@@ -11,7 +12,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Journal
     title: 'Журнал о строительстве и загородной жизни',
     description: 'Практические материалы о выборе проекта, строительстве дома и жизни за городом.',
     alternates: { canonical: current > 1 && !q ? `/journal?page=${current}` : '/journal' },
-    robots: { index: true, follow: true },
+    robots: { index: await journalIndexable(), follow: true },
   }
 }
 

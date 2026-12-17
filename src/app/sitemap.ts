@@ -6,6 +6,7 @@ import { SITE } from '../lib/site'
 import { isCMSUnavailable } from '../server/cms-request'
 import { searchOrigin } from '../server/search-origin'
 import { listJournalPosts } from './journal/archive'
+import { journalIndexable } from './journal/indexing'
 import { articleTopics, headerTopics } from './journal/content'
 
 const PAGES = [
@@ -65,11 +66,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const path = projectPath(project.slug)
     return path && project.updatedAt ? [[path, project.updatedAt] as const] : []
   }))
-  const journal = [
+  const journal = (await journalIndexable()) ? [
     journalEntry('/journal'),
     ...JOURNAL_TOPICS.map(slug => journalEntry(`/journal/topic/${slug}`)),
     ...listJournalPosts().map(post => journalEntry(`/journal/${post.slug}`, post.publishedAt)),
-  ]
+  ] : []
   return [
     ...[...new Set(paths)].map(path => {
       // lastmod только там, где у записи есть дата обновления: у страниц и площадок её нет.

@@ -11,6 +11,7 @@ import { splitArticleBody } from '../article-body'
 import { JournalMortgageBanner, JournalProjectRecommendations } from '../journal-inserts'
 import { getJournalPost, listJournalPosts } from '../archive'
 import { sanitizeArticleHtml } from '../../../lib/sanitize-article-html'
+import { journalIndexable } from '../indexing'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -23,7 +24,7 @@ async function getArticle({ params }: Props) {
 
 export async function generateMetadata(props: Props) {
   const story = await getArticle(props)
-  return { title: story.title, description: story.description, alternates: { canonical: `/journal/${story.slug}` }, robots: { index: true, follow: true }, openGraph: { type: 'article' as const, title: story.title, description: story.description, images: [story.image] } }
+  return { title: story.title, description: story.description, alternates: { canonical: `/journal/${story.slug}` }, robots: { index: await journalIndexable(), follow: true }, openGraph: { type: 'article' as const, title: story.title, description: story.description, images: [story.image] } }
 }
 
 export default async function ArticlePage(props: Props) {

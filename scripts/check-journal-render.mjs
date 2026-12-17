@@ -43,10 +43,18 @@ let log = ''
 child.stdout.on('data', chunk => { log += chunk })
 child.stderr.on('data', chunk => { log += chunk })
 
-async function request(pathname) {
-  const response = await fetch(base + pathname, { redirect: 'manual' })
-  const body = await response.text()
-  return { status: response.status, body }
+// Node fetch не даёт подменить Host, а от него зависит выбор сегмента сайта.
+function request(pathname, host) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: pathname, headers: host ? { host } : {} }, res => {
+      let body = ''
+      res.setEncoding('utf8')
+      res.on('data', chunk => { body += chunk })
+      res.on('end', () => resolve({ status: res.statusCode, body, location: res.headers.location }))
+    })
+    req.on('error', reject)
+    req.end()
+  })
 }
 
 try {
@@ -66,7 +74,38 @@ try {
   if (page.status !== 200) throw new Error(`/journal/${article} ответил ${page.status}\n${log.slice(-2000)}`)
   if (!page.body.includes('journal-imported-body')) throw new Error('Статья отдала 200 без тела статьи')
 
-  console.log(`journal render OK: / ${home.status}, /journal/${article} ${page.status}`)
+  // Журнал индексируется только на основном хосте: на msk те же статьи — дубли,
+  // поэтому там они закрыты в meta robots и выпадают из карты сайта.
+  const journalPages = ['/journal', '/journal/topic/technology', `/journal/${article}`]
+  const counts = {}
+  for (const host of ['avgst.ru', 'msk.avgst.ru']) {
+    const indexable = host === 'avgst.ru'
+    for (const pathname of journalPages) {
+      const target = await request(pathname, host)
+      if (target.status !== 200) throw new Error(`${host} ${pathname} ответил ${target.status}\n${log.slice(-2000)}`)
+      const robots = /<meta name="robots" content="([^"]+)"/.exec(target.body)?.[1]
+      const expected = indexable ? 'index, follow' : 'noindex, follow'
+      if (robots !== expected) throw new Error(`${host} ${pathname}: robots "${robots}", ожидалось "${expected}"`)
+    }
+    const map = await request('/sitemap.xml', host)
+    if (map.status !== 200) throw new Error(`${host} /sitemap.xml ответил ${map.status}`)
+    const blocks = map.body.split('<url>').slice(1)
+    const journalBlocks = blocks.filter(block => /<loc>[^<]*\/journal/.test(block))
+    counts[host] = {
+      total: blocks.length,
+      journal: journalBlocks.length,
+      journalLastmod: journalBlocks.filter(block => block.includes('<lastmod>')).length,
+    }
+  }
+  if (counts['avgst.ru'].journal !== 320) throw new Error(`avgst.ru sitemap: журнальных адресов ${counts['avgst.ru'].journal}, ожидалось 320`)
+  if (counts['avgst.ru'].journalLastmod !== 311) throw new Error(`avgst.ru sitemap: lastmod у ${counts['avgst.ru'].journalLastmod} журнальных адресов, ожидалось 311`)
+  if (counts['msk.avgst.ru'].journal !== 0) throw new Error(`msk.avgst.ru sitemap: остались журнальные адреса (${counts['msk.avgst.ru'].journal})`)
+  if (counts['msk.avgst.ru'].total !== counts['avgst.ru'].total - 320) throw new Error(`msk.avgst.ru sitemap: ${counts['msk.avgst.ru'].total} адресов вместо ${counts['avgst.ru'].total - 320}`)
+
+  const legacy = await request('/articles/tpost/0123456789-4-laifhaka-kotorie-pomogut-vam-sdelat-in', 'msk.avgst.ru')
+  if (legacy.status !== 301 || !/\/journal\//.test(legacy.location ?? '')) throw new Error(`msk: старый адрес статьи отдал ${legacy.status} ${legacy.location}`)
+
+  console.log(`journal render OK: / ${home.status}, /journal/${article} ${page.status}, sitemap avgst ${counts['avgst.ru'].total} / msk ${counts['msk.avgst.ru'].total}`)
 } finally {
   child.kill('SIGTERM')
 }
