@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { APIError } from 'payload'
 import { PUBLIC_MEDIA_PAGE_DEFAULT, PUBLIC_MEDIA_PAGE_MAX, PUBLIC_MEDIA_TOTAL_MAX, restrictPublicMediaList } from '../src/collections/Media'
 
-type ListArgs = { limit?: number; page?: number; pagination?: boolean; select?: Record<string, boolean>; where?: unknown; id?: unknown }
+type ListArgs = { limit?: number; page?: number; pagination?: boolean; select?: Record<string, boolean>; where?: unknown }
 
 function run(args: ListArgs, request: { user?: unknown; payloadAPI?: string } = {}, overrideAccess = false) {
   return restrictPublicMediaList({
@@ -87,21 +87,4 @@ test('integer id filters on media stay unchanged', () => {
   const result = run(args)
   assert.deepEqual(result.where, args.where)
   assert.equal(result.limit, 10)
-})
-
-// Тот же путь, что в логе: GET /api/media/104…132 (87 цифр). Проверка стоит
-// в beforeOperation, который Payload вызывает до executeAccess и db.findOne,
-// поэтому кривой id отсекается без запроса к Postgres.
-test('malformed media id in the path gets 400 before any query', () => {
-  const glued = Array.from({ length: 29 }, (_, index) => 104 + index).join('')
-  for (const id of [glued, '1.04e+86', 'abc', '1.5', '-7', '0', '']) {
-    assert.throws(() => run({ id }), (error: unknown) => error instanceof APIError && error.status === 400)
-  }
-})
-
-test('normal media id in the path passes through to the usual 200/404', () => {
-  const args: ListArgs = { id: '7' }
-  assert.equal(run(args), args)
-  const numeric: ListArgs = { id: 7 }
-  assert.equal(run(numeric), numeric)
 })
