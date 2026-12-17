@@ -1,0 +1,51 @@
+# Temporary stand for the audit wait limit. Lives only on this branch, never in the PR.
+name: Gate verify audit
+
+on:
+  pull_request:
+    types: [labeled]
+
+jobs:
+  wait-for-releases:
+    if: github.event.label.name == 'gate-verify-audit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Wait for running and queued release runs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WAIT_LIMIT_SECONDS: '900'
+        run: |
+          started=$(date +%s)
+          iterations=0
+          while :; do
+            iterations=$((iterations + 1))
+            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" --jq '[.workflow_runs[]
+              | select(.path == ".github/workflows/gate-verify-release.yml")
+              | select(.status == "in_progress" or .status == "queued" or .status == "waiting")] | length')
+            waited=$(($(date +%s) - started))
+            echo "$(date -u +%FT%TZ) active or queued release runs: $busy, waited ${waited}s"
+            if [ "$busy" -eq 0 ]; then
+              echo "ждал ${waited} секунд, итераций ${iterations}"
+              break
+            fi
+            if [ "$waited" -ge "$WAIT_LIMIT_SECONDS" ]; then
+              echo "аудит не состоялся: выпуски шли дольше 15 минут (ждал ${waited} секунд, итераций ${iterations})" >&2
+              exit 1
+            fi
+            sleep 30
+          done
+
+  audit:
+    needs: wait-for-releases
+    if: github.event.label.name == 'gate-verify-audit'
+    concurrency:
+      group: production-release-gate-verify
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - run: echo "audit body runs here"
