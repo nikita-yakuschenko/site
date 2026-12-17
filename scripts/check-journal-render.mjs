@@ -112,8 +112,10 @@ try {
         throw new Error(`${host} ${prefix}: старый адрес отдал ${legacy.status} ${legacy.location}`)
       }
     }
-    const missing = await request('/tpost/0000000000-nesushchestvuyushchiy-slag', host)
-    if (missing.status !== 404 || missing.location) throw new Error(`${host}: неизвестный старый адрес отдал ${missing.status} ${missing.location}`)
+    for (const prefix of ['/tpost', '/articles/tpost']) {
+      const missing = await request(`${prefix}/0000000000-nesushchestvuyushchiy-slag`, host)
+      if (missing.status !== 404 || missing.location) throw new Error(`${host} ${prefix}: неизвестный старый адрес отдал ${missing.status} ${missing.location}`)
+    }
   }
 
   console.log(`journal render OK: / ${home.status}, /journal/${article} ${page.status}, sitemap avgst ${counts['avgst.ru'].total} / msk ${counts['msk.avgst.ru'].total}`)
