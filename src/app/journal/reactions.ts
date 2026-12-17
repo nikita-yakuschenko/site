@@ -27,9 +27,8 @@ function counts(value: unknown): Counts {
   return { likes: Math.max(0, Number(data.likes) || 0), shares: Math.max(0, Number(data.shares) || 0), liked: data.liked === true }
 }
 
-function cmsFailed(error: unknown) {
+function reportReadFailure(error: unknown) {
   if (isCMSUnavailable(error) && error.reason === 'budget') recordCMSFailure('reactions', 'budget')
-  return undefined
 }
 
 export async function getJournalReactionTotals(slugs: string[]) {
@@ -52,7 +51,7 @@ export async function getJournalReactionTotals(slugs: string[]) {
     }
     return result
   } catch (error) {
-    cmsFailed(error)
+    reportReadFailure(error)
     return result
   }
 }
@@ -75,7 +74,7 @@ export async function getJournalReactions(slug: string) {
     if (!response.ok) return empty
     return counts(await response.json())
   } catch (error) {
-    cmsFailed(error)
+    reportReadFailure(error)
     return empty
   }
 }
