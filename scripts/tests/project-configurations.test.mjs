@@ -8,7 +8,7 @@ import { resetSnapshotStore } from '../../src/lib/cms/snapshot.ts'
 const id = '12345678-1234-1234-1234-123456789abc'
 const secret = 'PRIVATE_SENTINEL'
 const valid = { configurations: ['low', 'middle', 'high'].map((key, i) => ({ key, price: (i + 1) * 1000000 })), technologyBadge: 'panel', private: secret }
-const keys = ['event', 'operation', 'requestId', 'route', 'slug', 'status', 'durationMs', 'outcome', 'resultKind', 'inputEmpty', 'buildId'].sort()
+const keys = ['event', 'operation', 'requestId', 'route', 'pageRoute', 'slug', 'status', 'durationMs', 'outcome', 'resultKind', 'inputEmpty', 'buildId'].sort()
 
 function setup(t) {
   resetSnapshotStore()
@@ -46,9 +46,10 @@ function record(records, outcome, status = 200) {
 
 test('fast success preserves tiers, request correlation and original fetch options, without duplicate logs', async t => {
   const { records, calls } = setup(t)
-  assert.deepEqual(await resolveProjectConfigurations('barnhouse-115', id), configurationTiers(valid.configurations, valid.technologyBadge))
+  assert.deepEqual(await resolveProjectConfigurations('barnhouse-115', id, '/catalog/barnhouse-115?cmsPreview=1'), configurationTiers(valid.configurations, valid.technologyBadge))
   const e = record(records, 'success')
   assert.equal(e.requestId, id); assert.equal(e.slug, 'barnhouse-115'); assert.equal(e.inputEmpty, false)
+  assert.equal(e.pageRoute, '/catalog/barnhouse-115')
   assert.equal(e.buildId, 'a'.repeat(64))
   assert.equal(calls.length, 1)
   assert.equal(calls[0].url, `${process.env.CMS_PUBLIC_URL}/api/projects/configurations?slug=barnhouse-115`)
@@ -106,7 +107,7 @@ test('malicious and oversized fields are replaced, not clipped or serialized', t
   const { records } = setup(t); process.env.APP_BUILD_ID = secret
   recordConfigurationOutcome(`${secret}?token=${secret}`, secret, 'network', 900, Infinity, null)
   const e = record(records, 'network', null)
-  assert.equal(e.slug, 'unknown'); assert.equal(e.buildId, 'unknown'); assert.equal(e.durationMs, 0)
+  assert.equal(e.slug, 'unknown'); assert.equal(e.buildId, 'unknown'); assert.equal(e.durationMs, 0); assert.equal(e.pageRoute, null)
   records.length = 0
   recordConfigurationOutcome('a'.repeat(121), undefined, 'missing-key', null, -1, null)
   assert.equal(record(records, 'missing-key', null).slug, 'unknown')

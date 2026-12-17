@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
-import { CMSUnavailableError, decodeCatalog, decodeObject, requestCMSJSON, routeTemplate } from '../../src/server/cms-request.ts'
+import { CMSUnavailableError, decodeCatalog, decodeObject, recordCMSFailure, requestCMSJSON, routeTemplate, safePageRoute } from '../../src/server/cms-request.ts'
 
 async function server(t, handler) {
   const app = http.createServer(handler)
@@ -30,10 +30,33 @@ test('successful empty catalog is data, with bounded structured timing and no pa
   assert.equal(event.outcome, 'ok')
   assert.equal(event.cachePolicy, 60)
   assert.equal(event.route, '/catalog/[slug]')
+  assert.equal(event.pageRoute, '/catalog/private-slug')
+  assert.deepEqual(Object.keys(event).sort(), ['buildId', 'cachePolicy', 'durationMs', 'event', 'operation', 'outcome', 'pageRoute', 'requestId', 'route', 'status'])
   assert.match(event.requestId, /^[a-f0-9-]{36}$/)
   assert.ok(event.durationMs >= 0)
   assert.ok(!records.join('').includes('never-log-this'))
-  assert.ok(!records.join('').includes('private-slug'))
+  assert.ok(!records.join('').includes('email=private'))
+})
+
+test('cms.request keeps the route template and adds the real pathname', t => {
+  const records = logs(t)
+  for (const [route, template, pageRoute] of [
+    ['/catalog/barnhouse-79', '/catalog/[slug]', '/catalog/barnhouse-79'],
+    ['/catalog/barnhouse-79?utm_source=mail', '/catalog/[slug]', '/catalog/barnhouse-79'],
+    ['/journal/x', '/other', '/journal/x'],
+    ['/', '/', '/'],
+  ]) {
+    recordCMSFailure('content', 'timeout', { route })
+    const event = JSON.parse(records.at(-1))
+    assert.deepEqual(Object.keys(event).sort(), ['buildId', 'event', 'operation', 'outcome', 'pageRoute', 'requestId', 'route'])
+    assert.equal(event.route, template)
+    assert.equal(event.pageRoute, pageRoute)
+  }
+  for (const route of [undefined, '', '/catalog/%D0%B4%D0%BE%D0%BC', '/catalog/x y', '/catalog/x\n', '/' + 'a'.repeat(200)]) {
+    recordCMSFailure('content', 'timeout', route === undefined ? {} : { route })
+    assert.equal(JSON.parse(records.at(-1)).pageRoute, null)
+  }
+  assert.equal(safePageRoute('/' + 'a'.repeat(199)), '/' + 'a'.repeat(199))
 })
 
 for (const status of [401, 503]) test(`HTTP ${status} cannot become an empty successful catalog`, async t => {
