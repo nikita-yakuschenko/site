@@ -6,9 +6,10 @@ import type { CmsCatalogProvider } from './catalog/cms-provider'
 import { isCatalogSeries } from './catalog/types'
 import { collectionHref, countCollectionProjects, isTechnologyCollection } from './catalog/collection'
 import type { CmsTag } from './cms/tags'
+import { readCMSJSON } from './cms/request'
 import { cmsReadTimeout } from './cms/budget'
 import { readSnapshot } from './cms/snapshot'
-import { CMSUnavailableError } from '../server/cms-request'
+import { decodeObject } from '../server/cms-request'
 
 type Part = { key?: string; text?: string; href?: string; image?: string }
 
@@ -17,12 +18,10 @@ const readParts = cache(async (key: string): Promise<Part[] | null> => {
   const apiKey = process.env.CMS_SITE_API_KEY
   if (!apiKey) return null
   const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
-  return readSnapshot('content', key, async () => {
-    const response = await fetch(`${origin}/api/blocks/content?key=${encodeURIComponent(key)}`, { headers: { Authorization: `Bearer ${apiKey}` }, next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] }, signal: AbortSignal.timeout(cmsReadTimeout('content', 3000)) })
-    if (!response.ok) throw new CMSUnavailableError('content', 'http', response.status)
-    const data = await response.json()
-    return Array.isArray(data.parts) ? data.parts as Part[] : null
-  }, () => null)
+  return readSnapshot('content', `key:${key}`, () => readCMSJSON('content', `${origin}/api/blocks/content?key=${encodeURIComponent(key)}`, { headers: { Authorization: `Bearer ${apiKey}` }, next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] }, signal: AbortSignal.timeout(cmsReadTimeout('content', 3000)) }, data => {
+    const { parts } = decodeObject(data)
+    return Array.isArray(parts) ? parts as Part[] : null
+  }), () => null)
 })
 
 const places = ['panel', 'barn', 'classic', 'modular'] as const

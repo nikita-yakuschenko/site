@@ -1,5 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto'
-import { isCMSUnavailable, recordCMSFailure } from '../server/cms-request'
+import { fetchCMS, isCMSUnavailable, recordCMSFailure } from '../server/cms-request'
 import { cmsReadTimeout } from './cms/budget'
 
 export const VOTER_COOKIE = 'avgst_voter'
@@ -38,7 +38,7 @@ export async function readProjectReactions(slug: string, voterId?: string): Prom
     const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
     const query = new URLSearchParams({ slug })
     if (voterId) query.set('key', `c:${voterId}`)
-    const response = await fetch(`${origin}/api/projects/reactions?${query}`, {
+    const response = await fetchCMS(`${origin}/api/projects/reactions?${query}`, {
       headers: { Authorization: `Bearer ${key}` },
       cache: 'no-store',
       signal: AbortSignal.timeout(cmsReadTimeout('reactions', 2500)),
