@@ -1,3 +1,5 @@
+import { clearBlockContentCache } from '../collections/block-content-cache'
+
 // Окно склейки: импорт прайса или сохранение с несколькими хуками дают один POST вместо десятков.
 const WINDOW_MS = 500
 
@@ -20,6 +22,8 @@ function send(url: string, secret: string, tags: string[]) {
 
 // Сайт держит ISR-кэш по тегам. Сохранение не ждёт сайт: ошибка доставки только пишется в лог.
 export function notifySiteRevalidate(tags: string[]) {
+  // blocks/content отвечает из кэша этого процесса, поэтому тег blocks чистит его первым.
+  if (tags.includes('blocks')) clearBlockContentCache()
   const url = process.env.CMS_REVALIDATE_URL
   const secret = process.env.CMS_REVALIDATE_SECRET
   if (!url || !secret) {
