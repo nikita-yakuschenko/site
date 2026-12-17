@@ -31,6 +31,7 @@ class DiagnosticReporter implements Reporter {
     // green run (Playwright exits 0 on flaky) cannot absorb a render degradation.
     const flaky = cases.filter(caseResult => caseResult.statuses.length > 1 && lastStatus(caseResult) === 'passed'
       && caseResult.statuses.some(status => status !== 'passed'))
+    const count = (status: string) => cases.filter(caseResult => lastStatus(caseResult) === status).length
 
     mkdirSync('diagnostics-results', { recursive: true })
     writeFileSync('diagnostics-results/diagnostics.json', JSON.stringify({
@@ -45,7 +46,7 @@ class DiagnosticReporter implements Reporter {
     const lines = [
       '# Browser diagnostics',
       '',
-      `Runs: ${this.runs.length}; failed: ${this.runs.filter(run => run.status !== 'passed').length}; grouped findings: ${findings.length}.`,
+      `Runs: ${cases.length}; passed: ${count('passed')}; failed: ${count('failed')}; skipped: ${count('skipped')}; grouped findings: ${findings.length}.`,
       flaky.length
         ? `Flaky: ${flaky.length} — ${flaky.map(caseResult => `[${caseResult.browser}] ${caseResult.scenario}`).join('; ')}.`
         : 'Flaky: 0.',
