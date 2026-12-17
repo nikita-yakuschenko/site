@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { getTopic, type Story, type JournalFeedFilters } from './content'
 import legacyRubrics from './legacy-rubrics.json'
 import duplicateCovers from './duplicate-covers.json'
+import { journalCoverSrc } from './cover'
 
 const databasePath = process.env.JOURNAL_DB_PATH || join(process.cwd(), '.local', 'journal.sqlite')
 
@@ -48,7 +49,7 @@ function storyFromRow(row: PostRow): Story {
       title: row.title,
       description: row.description,
       publishedAt: row.published_at,
-      image: row.cover || '/media/reviews/review-barn.jpg',
+      image: journalCoverSrc(row.cover, row.slug) || '/media/reviews/review-barn.jpg',
       alt: '',
       bodyHtml: withoutRepeatedCover(row),
       bodyText: row.body_text,
