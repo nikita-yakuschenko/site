@@ -13,6 +13,7 @@ import { Stories } from './collections/Stories'
 import { ProjectPrices } from './collections/ProjectPrices'
 import { LeadDelivery, LeadSubmissions } from './collections/LeadSubmissions'
 import { AutomationImports, AutomationJobs, AutomationSettings, EventRegistrations, Events, ReferralParticipants } from './collections/Automation'
+import { JournalReactions } from './collections/JournalReactions'
 import { createMedia } from './collections/Media'
 import { withNumericIdGuard } from './collections/numeric-id'
 import { readEnvironment } from './config/environment'
@@ -90,7 +91,7 @@ export default buildConfig({
   debug: false,
   defaultDepth: 0,
   maxDepth: 3,
-  collections: [RequestLimits, Users, Pages, Blocks, Forms, Projects, Stories, ProjectPrices, LeadSubmissions, ReferralParticipants, Events, EventRegistrations, AutomationJobs, AutomationImports, createMedia({ directory: path.resolve(environment.mediaDir), uploadsEnabled: environment.uploadsEnabled })].map(withNumericIdGuard),
+  collections: [RequestLimits, JournalReactions, Users, Pages, Blocks, Forms, Projects, Stories, ProjectPrices, LeadSubmissions, ReferralParticipants, Events, EventRegistrations, AutomationJobs, AutomationImports, createMedia({ directory: path.resolve(environment.mediaDir), uploadsEnabled: environment.uploadsEnabled })].map(withNumericIdGuard),
   globals: [LeadDelivery, AutomationSettings],
   editor: lexicalEditor(),
   sharp,

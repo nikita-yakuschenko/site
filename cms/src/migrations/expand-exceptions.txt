@@ -26,3 +26,6 @@
 20261209_130000_price_settlement_keys
 20261209_140000_december_frame_prices
 20261209_150000_frame_regulation_copy
+
+# Standalone journal reaction counters. New table only; existing tables and data are untouched.
+20261217_130000_journal_reactions

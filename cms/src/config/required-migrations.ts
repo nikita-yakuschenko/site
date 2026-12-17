@@ -38,4 +38,5 @@ export const requiredMigrations = [
   '20261209_140000_december_frame_prices',
   '20261209_150000_frame_regulation_copy',
   '20261217_120000_project_media_links',
+  '20261217_130000_journal_reactions',
 ]
