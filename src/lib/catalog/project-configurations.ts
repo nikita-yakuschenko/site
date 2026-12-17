@@ -7,7 +7,7 @@ import { cmsReadTimeout } from '../cms/budget'
 import type { CmsTag } from '../cms/tags'
 import { rememberSnapshot, recallFailed } from '../cms/snapshot'
 
-export async function resolveProjectConfigurations(slug: string, requestId?: string): Promise<PricedTier[] | null> {
+export async function resolveProjectConfigurations(slug: string, requestId?: string, pageRoute?: string): Promise<PricedTier[] | null> {
   if (process.env.BROWSER_DIAGNOSTICS_FIXTURE_CATALOG === '1') {
     const { CATALOG_PROJECTS } = await import('./projects')
     const { configurationKeys } = await import('./configuration-rules')
@@ -49,6 +49,6 @@ export async function resolveProjectConfigurations(slug: string, requestId?: str
     const saved = await recallFailed<PricedTier[]>('configurations', slug, error)
     return saved?.data ?? null
   } finally {
-    recordConfigurationOutcome(slug, requestId, outcome, status, performance.now() - started, inputEmpty)
+    recordConfigurationOutcome(slug, requestId, outcome, status, performance.now() - started, inputEmpty, pageRoute)
   }
 }

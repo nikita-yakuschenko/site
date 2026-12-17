@@ -40,18 +40,26 @@ export function routeTemplate(path: string | null | undefined): string {
   return '/other'
 }
 
+const pageRoutePattern = /^\/[\w.\/-]{0,199}$/
+
+/** The real pathname for logs: no query, safe path characters only, at most 200. */
+export function safePageRoute(path: string | null | undefined): string | null {
+  const pathname = path?.split('?')[0] || ''
+  return pageRoutePattern.test(pathname) ? pathname : null
+}
+
 export function recordCMSFailure(operation: CMSOperation, reason: Failure, context: Context = {}, status?: number) {
-  console.warn(JSON.stringify({ event: 'cms.request', operation, outcome: reason, status, requestId: requestId(context.requestId), route: routeTemplate(context.route), buildId: process.env.APP_BUILD_ID || 'unknown' }))
+  console.warn(JSON.stringify({ event: 'cms.request', operation, outcome: reason, status, requestId: requestId(context.requestId), route: routeTemplate(context.route), pageRoute: safePageRoute(context.route), buildId: process.env.APP_BUILD_ID || 'unknown' }))
 }
 
 export type ConfigurationOutcome = 'missing-key' | 'non-OK' | 'timeout' | 'network' | 'JSON' | 'transform' | 'empty' | 'success'
 
 /** Closed fields only: never serialize upstream errors, headers, bodies or URLs. */
-export function recordConfigurationOutcome(slug: string, id: string | undefined, outcome: ConfigurationOutcome, status: number | null, durationMs: number, inputEmpty: boolean | null) {
+export function recordConfigurationOutcome(slug: string, id: string | undefined, outcome: ConfigurationOutcome, status: number | null, durationMs: number, inputEmpty: boolean | null, pageRoute?: string | null) {
   const buildId = process.env.APP_BUILD_ID || ''
   try {
     console[outcome === 'success' ? 'info' : 'warn'](JSON.stringify({
-      event: 'cms.request', operation: 'catalog.configurations', requestId: requestId(id), route: '/catalog/[slug]',
+      event: 'cms.request', operation: 'catalog.configurations', requestId: requestId(id), route: '/catalog/[slug]', pageRoute: safePageRoute(pageRoute),
       slug: slug.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ? slug : 'unknown',
       status: status !== null && Number.isInteger(status) && status >= 100 && status <= 599 ? status : null,
       durationMs: Number.isFinite(durationMs) ? Math.round(Math.min(60000, Math.max(0, durationMs)) * 10) / 10 : 0,
@@ -88,7 +96,7 @@ export async function requestCMSJSON<T>(operation: CMSOperation, url: string, in
     const durationMs = Math.round((performance.now() - started) * 10) / 10
     if (outcome && (outcome !== 'ok' || durationMs >= 500 || process.env.CMS_REQUEST_LOGS === 'all')) {
       console[outcome === 'ok' ? 'info' : 'warn'](JSON.stringify({
-        event: 'cms.request', operation, requestId: id, route: routeTemplate(context.route),
+        event: 'cms.request', operation, requestId: id, route: routeTemplate(context.route), pageRoute: safePageRoute(context.route),
         outcome, status, durationMs, buildId: process.env.APP_BUILD_ID || 'unknown',
         cachePolicy: init.cache === 'no-store' ? 'no-store' : init.next?.revalidate ?? 'default',
       }))

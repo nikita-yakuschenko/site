@@ -108,11 +108,18 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const heroProject = { ...project, name: hero.name, slug: hero.slug }
   const voter = draft ? undefined : (await cookies()).get(VOTER_COOKIE)?.value
   let configurationRequestId: string | undefined
-  try { if (!draft) configurationRequestId = (await headers()).get('x-avgst-request-id') || undefined } catch { /* Correlation is optional, not a prerequisite for loading tiers. */ }
+  let configurationPageRoute: string | undefined
+  try {
+    if (!draft) {
+      const incoming = await headers()
+      configurationRequestId = incoming.get('x-avgst-request-id') || undefined
+      configurationPageRoute = incoming.get('x-cms-page-route') || undefined
+    }
+  } catch { /* Correlation is optional, not a prerequisite for loading tiers. */ }
   // These sections depend on the resolved hero, not on each other's responses.
   const [reactions, sections, pageOrder, similarCatalog] = await Promise.all([
     draft ? { likes: 0, shares: 0, liked: false } : readProjectReactions(hero.slug, voter),
-    draft ? [[], [], [], undefined, [], []] as [[], [], [], undefined, [], []] : Promise.all([resolveProjectExteriors(hero.slug), resolveProjectInteriors(hero.slug), resolveProjectBuilt(hero.slug), resolveProjectNextSteps(hero.slug), resolveProjectPlans(hero.slug), resolveProjectConfigurations(hero.slug, configurationRequestId)]),
+    draft ? [[], [], [], undefined, [], []] as [[], [], [], undefined, [], []] : Promise.all([resolveProjectExteriors(hero.slug), resolveProjectInteriors(hero.slug), resolveProjectBuilt(hero.slug), resolveProjectNextSteps(hero.slug), resolveProjectPlans(hero.slug), resolveProjectConfigurations(hero.slug, configurationRequestId, configurationPageRoute)]),
     getProjectPageOrder(slug),
     draft ? { items: [] } : catalog.list({ siteCode: SITE.code }),
   ])
