@@ -46,7 +46,7 @@ function journalEntry(path: string, publishedAt?: string): MetadataRoute.Sitemap
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = await searchOrigin()
-  const projects = await new CmsCatalogProvider()
+  const projects = await new CmsCatalogProvider('live')
     .list({ siteCode: SITE.code })
     .then(result => result.items)
     .catch((error: unknown) => {
