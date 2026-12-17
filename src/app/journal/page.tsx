@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: 'Журнал о строительстве и загородной жизни',
   description: 'Практические материалы о выборе проекта, строительстве дома и жизни за городом.',
   alternates: { canonical: '/journal' },
-  robots: { index: false, follow: true },
+  robots: { index: true, follow: true },
 }
 
 export default async function JournalPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {

@@ -5,7 +5,7 @@ import { JournalView } from '../../journal-view'
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const topic = getJournalSection((await params).slug)
   if (!topic) notFound()
-  return { title: topic.title, description: topic.description, alternates: { canonical: `/journal/topic/${topic.slug}` }, robots: { index: false, follow: true } }
+  return { title: topic.title, description: topic.description, alternates: { canonical: `/journal/topic/${topic.slug}` }, robots: { index: true, follow: true } }
 }
 
 export default async function TopicPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; format?: string }> }) {

@@ -23,7 +23,7 @@ async function getArticle({ params }: Props) {
 
 export async function generateMetadata(props: Props) {
   const story = await getArticle(props)
-  return { title: story.title, description: story.description, alternates: { canonical: `/journal/${story.slug}` }, robots: { index: false, follow: true }, openGraph: { type: 'article' as const, title: story.title, description: story.description, images: [story.image] } }
+  return { title: story.title, description: story.description, alternates: { canonical: `/journal/${story.slug}` }, robots: { index: true, follow: true }, openGraph: { type: 'article' as const, title: story.title, description: story.description, images: [story.image] } }
 }
 
 export default async function ArticlePage(props: Props) {
