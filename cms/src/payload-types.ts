@@ -21,6 +21,7 @@ export interface Config {
   blocks: {};
   collections: {
     'request-limits': RequestLimit;
+    'journal-reactions': JournalReaction;
     users: User;
     pages: Page;
     blocks: Block;
@@ -43,6 +44,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     'request-limits': RequestLimitsSelect<false> | RequestLimitsSelect<true>;
+    'journal-reactions': JournalReactionsSelect<false> | JournalReactionsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     blocks: BlocksSelect<false> | BlocksSelect<true>;
@@ -111,6 +113,24 @@ export interface RequestLimit {
   key: string;
   hits: number;
   expiresAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "journal-reactions".
+ */
+export interface JournalReaction {
+  id: number;
+  slug: string;
+  shares?: number | null;
+  voters?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1375,6 +1395,15 @@ export interface RequestLimitsSelect<T extends boolean = true> {
   key?: T;
   hits?: T;
   expiresAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "journal-reactions_select".
+ */
+export interface JournalReactionsSelect<T extends boolean = true> {
+  slug?: T;
+  shares?: T;
+  voters?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
