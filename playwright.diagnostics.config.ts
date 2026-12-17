@@ -9,6 +9,10 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 12_000 },
   workers: 2,
+  // Ретраи не лечат эти падения и потому отключены: в 15:26Z цель молчала 11 минут
+  // (повтор просто удвоил бы ожидание), а единственное падение 21:27Z пришлось на
+  // пересоздание контейнера во время выпуска. Флаки, если появятся, видны в
+  // diagnostics-results/summary.md строкой `Flaky:`.
   retries: 0,
   outputDir: 'diagnostics-results/artifacts',
   reporter: [
