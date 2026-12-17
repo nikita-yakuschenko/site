@@ -3,7 +3,7 @@ import { cmsReadTimeout } from './cms/budget'
 import { readSnapshot } from './cms/snapshot'
 import { decodeObject } from '../server/cms-request'
 import type { TrafficRegion } from './region-traffic'
-import type { CmsTag } from './cms/tags'
+import { SETTINGS_REVALIDATE_SECONDS, type CmsTag } from './cms/tags'
 
 // Публичный номер счётчика с прода. Пока в CMS пусто — сайт берёт его или ENV.
 export const fallbackMetricaCounterId = '96524478'
@@ -27,7 +27,7 @@ export async function activeMetricaCounterId(siteRegion: TrafficRegion | null) {
     ? moscowMetricaCounterId
     : Number(envMetricaCounterId() || fallbackMetricaCounterId)
   const data = await readSnapshot('settings.metrica', 'lead-delivery', () => readCMSJSON('settings.metrica', `${cmsOrigin()}/api/globals/lead-delivery/metrica`, {
-    next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
+    next: { revalidate: SETTINGS_REVALIDATE_SECONDS, tags: ['settings'] satisfies CmsTag[] },
     signal: AbortSignal.timeout(cmsReadTimeout('settings.metrica', 3000)),
   }, decodeObject), () => null)
   if (!data) return fallbackCounter
@@ -41,7 +41,7 @@ export async function activeMetricaCounterId(siteRegion: TrafficRegion | null) {
 
 export async function activeMapsApiKey() {
   const data = await readSnapshot('settings.maps', 'lead-delivery', () => readCMSJSON('settings.maps', `${cmsOrigin()}/api/globals/lead-delivery/maps-key`, {
-    next: { revalidate: 30, tags: ['settings'] satisfies CmsTag[] },
+    next: { revalidate: SETTINGS_REVALIDATE_SECONDS, tags: ['settings'] satisfies CmsTag[] },
     signal: AbortSignal.timeout(cmsReadTimeout('settings.maps', 3000)),
   }, decodeObject), () => null)
   if (!data) return envMapsApiKey()

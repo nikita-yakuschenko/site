@@ -55,6 +55,13 @@ test('a page change expires the pages tag that the project page-order reads with
   assert.deepEqual(calls, [{ tag: 'pages', profile: { expire: 0 } }])
 })
 
+test('a settings change expires the settings tag that messengers, Roistat and Metrica read with', async () => {
+  const response = await POST(post({ tags: ['settings'] }))
+  assert.equal(response.status, 202)
+  assert.deepEqual(await response.json(), { revalidated: ['settings'] })
+  assert.deepEqual(calls, [{ tag: 'settings', profile: { expire: 0 } }])
+})
+
 test('empty after filtering, malformed bodies and too many tags are 400', async () => {
   const bodies = [
     { tags: ['unknown'] },
