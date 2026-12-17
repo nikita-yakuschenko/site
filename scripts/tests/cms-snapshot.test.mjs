@@ -189,22 +189,23 @@ test('the entry count limit evicts the least recently read entry and logs the ba
   const infos = logs(t, 'info')
   render(t)
 
-  for (let index = 0; index < 138; index += 1) rememberSnapshot('content', `key-${index}`, { index })
+  // 1024 / 9 ~ 113 project cards fit; the first write past the count evicts the oldest.
+  for (let index = 0; index < SNAPSHOT_MAX_ENTRIES + 10; index += 1) rememberSnapshot('content', `key-${index}`, { index })
   const size = snapshotStoreSize()
-  assert.equal(size.entries, 128)
+  assert.equal(size.entries, 1024)
   assert.equal(size.evicted, 10)
   assert.equal(recallSnapshot('content', 'key-0'), undefined)
-  assert.ok(recallSnapshot('content', 'key-137'))
+  assert.ok(recallSnapshot('content', `key-${SNAPSHOT_MAX_ENTRIES + 9}`))
 
   await delay(1100)
   const first = events(infos, 'cms.snapshot')
   assert.equal(first.length, 1)
   assert.equal(first[0].evicted, 10)
-  assert.equal(first[0].entries, 128)
+  assert.equal(first[0].entries, 1024)
 
   // The next minute accumulates a new batch instead of logging every eviction.
   time.advance(61_000)
-  for (let index = 138; index < 148; index += 1) rememberSnapshot('content', `key-${index}`, { index })
+  for (let index = SNAPSHOT_MAX_ENTRIES + 10; index < SNAPSHOT_MAX_ENTRIES + 20; index += 1) rememberSnapshot('content', `key-${index}`, { index })
   assert.equal(events(infos, 'cms.snapshot').length, 1)
   await delay(1100)
   assert.equal(events(infos, 'cms.snapshot').at(-1).evicted, 10)

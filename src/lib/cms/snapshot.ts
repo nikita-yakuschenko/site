@@ -7,7 +7,10 @@ export type RecalledSnapshot<T> = { data: T; ageMs: number; expired: boolean }
 
 type Entry = { data: unknown; storedAt: number; bytes: number }
 
-export const SNAPSHOT_MAX_ENTRIES = 128
+// 1024 entries: a project card takes ~9 keys, so the store covers 1024 / 9 ~ 113
+// cards (55 on production). At the measured 8 418 bytes per entry that is ~8.6 MB,
+// well under the 48 MB byte limit below. Callers, tests and logs use this export.
+export const SNAPSHOT_MAX_ENTRIES = 1024
 // 48 MB: the largest measured entry is 271 KB (all blocks of /privacy). The site
 // container runs without a memory limit (Memory=0, MemorySwap=0), the host has
 // 7423 MB with 5468 MB available, and the site RSS is 158 MB, so RSS plus a full
