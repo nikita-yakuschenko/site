@@ -52,6 +52,101 @@ export function recordCMSFailure(operation: CMSOperation, reason: Failure, conte
   console.warn(JSON.stringify({ event: 'cms.request', operation, outcome: reason, status, requestId: requestId(context.requestId), route: routeTemplate(context.route), pageRoute: safePageRoute(context.route), buildId: process.env.APP_BUILD_ID || 'unknown' }))
 }
 
+const DEFAULT_CMS_CONCURRENCY = 5
+const MAX_CMS_CONCURRENCY = 100
+
+function cmsConcurrencyLimit() {
+  const value = Number.parseInt(process.env.CMS_MAX_CONCURRENCY ?? '', 10)
+  return Number.isFinite(value) && value > 0 ? Math.min(value, MAX_CMS_CONCURRENCY) : DEFAULT_CMS_CONCURRENCY
+}
+
+type Waiter = { resolve: (release: () => void) => void; reject: (error: unknown) => void; signal?: AbortSignal; onAbort?: () => void }
+let activeCMSRequests = 0
+const cmsWaiters: Waiter[] = []
+
+function acquireCMSSlot(signal?: AbortSignal, onQueued?: () => void): Promise<() => void> {
+  if (signal?.aborted) return Promise.reject(signal.reason ?? new DOMException('Aborted', 'AbortError'))
+  const makeRelease = () => {
+    let released = false
+    return () => {
+      if (released) return
+      released = true
+      activeCMSRequests--
+      while (cmsWaiters.length && activeCMSRequests < cmsConcurrencyLimit()) {
+        const waiter = cmsWaiters.shift()!
+        if (waiter.signal && waiter.onAbort) waiter.signal.removeEventListener('abort', waiter.onAbort)
+        if (waiter.signal?.aborted) { waiter.reject(waiter.signal.reason); continue }
+        activeCMSRequests++
+        waiter.resolve(makeRelease())
+      }
+    }
+  }
+  if (activeCMSRequests < cmsConcurrencyLimit()) {
+    activeCMSRequests++
+    return Promise.resolve(makeRelease())
+  }
+  onQueued?.()
+  return new Promise((resolve, reject) => {
+    const waiter: Waiter = { resolve, reject, signal }
+    if (signal) {
+      waiter.onAbort = () => {
+        const index = cmsWaiters.indexOf(waiter)
+        if (index >= 0) cmsWaiters.splice(index, 1)
+        reject(signal.reason ?? new DOMException('Aborted', 'AbortError'))
+      }
+      signal.addEventListener('abort', waiter.onAbort, { once: true })
+    }
+    cmsWaiters.push(waiter)
+  })
+}
+
+function abortReason(signal: AbortSignal) {
+  return signal.reason ?? new DOMException('Aborted', 'AbortError')
+}
+
+function awaitWithSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise
+  if (signal.aborted) return Promise.reject(abortReason(signal))
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(abortReason(signal))
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(
+      value => { signal.removeEventListener('abort', onAbort); resolve(value) },
+      error => { signal.removeEventListener('abort', onAbort); reject(error) },
+    )
+  })
+}
+
+/**
+ * Every server-side CMS read goes through this FIFO gate, so a burst waits here
+ * instead of overloading the single CMS process. The caller's AbortSignal keeps its
+ * timeout while queued: an expired read is rejected without reaching the network.
+ */
+export async function fetchCMS(url: string, init: RequestInit = {}, onQueue?: (ms: number, waited: boolean) => void): Promise<Response> {
+  const queuedAt = performance.now()
+  let waited = false
+  let release: () => void
+  try {
+    release = await acquireCMSSlot(init.signal ?? undefined, () => { waited = true })
+  } finally {
+    onQueue?.(Math.round((performance.now() - queuedAt) * 10) / 10, waited)
+  }
+  try {
+    return await fetch(url, init)
+  } finally {
+    release()
+  }
+}
+
+function readKey(operation: CMSOperation, url: string, init: CMSRequestInit) {
+  const method = (init.method || 'GET').toUpperCase()
+  if (method !== 'GET') return null
+  const headers = [...new Headers(init.headers as HeadersInit).entries()].sort(([a], [b]) => a.localeCompare(b))
+  return JSON.stringify([operation, method, url, headers, init.cache ?? null, init.next ?? null])
+}
+
+const inFlightReads = new Map<string, Promise<unknown>>()
+
 export type ConfigurationOutcome = 'missing-key' | 'non-OK' | 'timeout' | 'network' | 'JSON' | 'transform' | 'empty' | 'success'
 
 /** Closed fields only: never serialize upstream errors, headers, bodies or URLs. */
@@ -69,20 +164,37 @@ export function recordConfigurationOutcome(slug: string, id: string | undefined,
   } catch { /* Telemetry must not change the resolver's return value. */ }
 }
 
-/** Timings include fetch + JSON decoding; cachePolicy is configured policy, not an inferred HIT. */
+/** Timings include semaphore queue wait, fetch + JSON decoding; cachePolicy is configured policy, not an inferred HIT. */
 export async function requestCMSJSON<T>(operation: CMSOperation, url: string, init: CMSRequestInit, decode: (data: unknown) => T, context: Context = {}): Promise<T> {
   const started = performance.now()
   const id = requestId(context.requestId)
+  const signal = init.signal ?? undefined
   let status: number | undefined
   let outcome: 'ok' | Failure | undefined
+  let queueMs = 0
+  let waitedSemaphore = false
+  let deduplicated = false
   try {
-    const response = await fetch(url, init)
-    status = response.status
-    if (!response.ok) throw new CMSUnavailableError(operation, 'http', status)
-    let data: unknown
-    try { data = await response.json() } catch { throw new CMSUnavailableError(operation, 'invalid-response', status) }
-    let decoded: T
-    try { decoded = decode(data) } catch { throw new CMSUnavailableError(operation, 'invalid-response', status) }
+    const key = readKey(operation, url, init)
+    let shared = key ? inFlightReads.get(key) as Promise<T> | undefined : undefined
+    if (shared) deduplicated = true
+    else {
+      shared = (async () => {
+        const response = await fetchCMS(url, init, (ms, waited) => { queueMs = ms; waitedSemaphore = waited })
+        status = response.status
+        if (!response.ok) throw new CMSUnavailableError(operation, 'http', status)
+        let data: unknown
+        try { data = await response.json() } catch { throw new CMSUnavailableError(operation, 'invalid-response', status) }
+        let decoded: T
+        try { decoded = decode(data) } catch { throw new CMSUnavailableError(operation, 'invalid-response', status) }
+        return decoded
+      })()
+      if (key) {
+        inFlightReads.set(key, shared)
+        shared.finally(() => { if (inFlightReads.get(key) === shared) inFlightReads.delete(key) }).catch(() => {})
+      }
+    }
+    const decoded = await (deduplicated ? awaitWithSignal(shared, signal) : shared)
     outcome = 'ok'
     return decoded
   } catch (error) {
@@ -94,10 +206,11 @@ export async function requestCMSJSON<T>(operation: CMSOperation, url: string, in
     throw error instanceof CMSUnavailableError ? error : new CMSUnavailableError(operation, reason, status)
   } finally {
     const durationMs = Math.round((performance.now() - started) * 10) / 10
-    if (outcome && (outcome !== 'ok' || durationMs >= 500 || process.env.CMS_REQUEST_LOGS === 'all')) {
+    if (outcome && (outcome !== 'ok' || durationMs >= 500 || waitedSemaphore || process.env.CMS_REQUEST_LOGS === 'all')) {
       console[outcome === 'ok' ? 'info' : 'warn'](JSON.stringify({
         event: 'cms.request', operation, requestId: id, route: routeTemplate(context.route), pageRoute: safePageRoute(context.route),
-        outcome, status, durationMs, buildId: process.env.APP_BUILD_ID || 'unknown',
+        outcome, status, durationMs, queueMs, waitedSemaphore, deduplicated,
+        buildId: process.env.APP_BUILD_ID || 'unknown',
         cachePolicy: init.cache === 'no-store' ? 'no-store' : init.next?.revalidate ?? 'default',
       }))
     }

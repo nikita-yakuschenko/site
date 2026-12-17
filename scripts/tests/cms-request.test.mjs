@@ -31,7 +31,7 @@ test('successful empty catalog is data, with bounded structured timing and no pa
   assert.equal(event.cachePolicy, 60)
   assert.equal(event.route, '/catalog/[slug]')
   assert.equal(event.pageRoute, '/catalog/private-slug')
-  assert.deepEqual(Object.keys(event).sort(), ['buildId', 'cachePolicy', 'durationMs', 'event', 'operation', 'outcome', 'pageRoute', 'requestId', 'route', 'status'])
+  assert.deepEqual(Object.keys(event).sort(), ['buildId', 'cachePolicy', 'deduplicated', 'durationMs', 'event', 'operation', 'outcome', 'pageRoute', 'queueMs', 'requestId', 'route', 'status', 'waitedSemaphore'])
   assert.match(event.requestId, /^[a-f0-9-]{36}$/)
   assert.ok(event.durationMs >= 0)
   assert.ok(!records.join('').includes('never-log-this'))
@@ -105,4 +105,70 @@ test('arbitrary network exceptions do not cross the safe error/log boundary', as
   await assert.rejects(requestCMSJSON('content', 'http://localhost', {}, decodeObject), error => error instanceof CMSUnavailableError && error.reason === 'network' && !error.message.includes('super-private-token'))
   assert.ok(!records.join('').includes('super-private-token'))
   assert.equal(routeTemplate('/secret-user-path?name=test'), '/other')
+})
+
+test('CMS concurrency limit bounds simultaneous reads and logs queue waits', async t => {
+  const records = logs(t), previous = process.env.CMS_MAX_CONCURRENCY
+  process.env.CMS_MAX_CONCURRENCY = '4'
+  t.after(() => { if (previous === undefined) delete process.env.CMS_MAX_CONCURRENCY; else process.env.CMS_MAX_CONCURRENCY = previous })
+  let active = 0, maximum = 0
+  const origin = await server(t, async (_req, res) => {
+    active++
+    maximum = Math.max(maximum, active)
+    await new Promise(resolve => setTimeout(resolve, 20))
+    active--
+    res.setHeader('Content-Type', 'application/json')
+    res.end('{}')
+  })
+  const results = await Promise.all(Array.from({ length: 20 }, (_, index) =>
+    requestCMSJSON('catalog', `${origin}/catalog?index=${index}`, {}, decodeObject)))
+  assert.equal(results.length, 20)
+  assert.equal(maximum, 4)
+  const events = records.map(JSON.parse).filter(event => event.event === 'cms.request')
+  assert.ok(events.length > 0)
+  assert.ok(events.every(event => event.outcome === 'ok'))
+  assert.ok(events.some(event => event.waitedSemaphore === true && event.queueMs > 0))
+})
+
+test('identical concurrent reads share a single CMS request', async t => {
+  logs(t)
+  let hits = 0
+  const origin = await server(t, async (_req, res) => {
+    hits++
+    await new Promise(resolve => setTimeout(resolve, 20))
+    res.setHeader('Content-Type', 'application/json')
+    res.end('{"items":[]}')
+  })
+  const read = () => requestCMSJSON('catalog', `${origin}/api/projects/catalog?slug=shared`, {}, data => decodeObject(data).items)
+  const results = await Promise.all(Array.from({ length: 5 }, read))
+  assert.deepEqual(results, [[], [], [], [], []])
+  assert.equal(hits, 1)
+  await read()
+  assert.equal(hits, 2)
+})
+
+test('a read waiting for a slot times out at its own timeout and never reaches CMS', async t => {
+  const records = logs(t), previous = process.env.CMS_MAX_CONCURRENCY
+  process.env.CMS_MAX_CONCURRENCY = '1'
+  t.after(() => { if (previous === undefined) delete process.env.CMS_MAX_CONCURRENCY; else process.env.CMS_MAX_CONCURRENCY = previous })
+  let hits = 0, release
+  const gate = new Promise(resolve => { release = resolve })
+  t.after(() => release())
+  const origin = await server(t, async (_req, res) => {
+    hits++
+    await gate
+    res.setHeader('Content-Type', 'application/json')
+    res.end('{}')
+  })
+  const first = requestCMSJSON('catalog', `${origin}/catalog?first`, {}, decodeObject)
+  while (hits === 0) await new Promise(resolve => setTimeout(resolve, 1))
+  const started = performance.now()
+  await assert.rejects(requestCMSJSON('catalog', `${origin}/catalog?second`, { signal: AbortSignal.timeout(30) }, decodeObject), error => error instanceof CMSUnavailableError && error.reason === 'timeout')
+  assert.ok(performance.now() - started < 1000)
+  assert.equal(hits, 1)
+  release()
+  await first
+  const event = records.map(JSON.parse).find(record => record.event === 'cms.request' && record.outcome === 'timeout')
+  assert.equal(event.waitedSemaphore, true)
+  assert.ok(event.queueMs > 0)
 })
