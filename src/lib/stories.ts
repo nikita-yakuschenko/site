@@ -3,6 +3,7 @@ import { cache } from 'react'
 import { connection } from 'next/server'
 import { unstable_rethrow } from 'next/navigation'
 import type { StoryProjectDetails } from './story-project-details'
+import type { CmsTag } from './cms/tags'
 
 export type StoryVideo = { provider: 'kinescope'; id: string } | { provider: 'vk'; oid: number; id: string }
 
@@ -47,7 +48,7 @@ export const listStories = cache(async (): Promise<PublicStory[]> => {
   try {
     const response = await fetch(`${cmsOrigin()}/api/stories/feed`, {
       headers: { Authorization: `Bearer ${key}` },
-      next: { revalidate: 60 },
+      next: { revalidate: 30, tags: ['stories'] satisfies CmsTag[] },
       signal: AbortSignal.timeout(15000),
     })
     if (!response.ok) return []

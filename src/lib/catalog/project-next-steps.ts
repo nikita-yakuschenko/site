@@ -1,12 +1,13 @@
 import 'server-only'
 import { cache } from 'react'
 import { defaultNextStepsSettings, isNextStepsSettings } from './project-next-steps-data'
+import type { CmsTag } from '../cms/tags'
 
 export const resolveProjectNextSteps = cache(async (slug: string) => {
   if (!process.env.CMS_SITE_API_KEY) return defaultNextStepsSettings
   try {
     const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
-    const response = await fetch(`${origin}/api/projects/next-steps?slug=${encodeURIComponent(slug)}`, { headers: { Authorization: `Bearer ${process.env.CMS_SITE_API_KEY}` }, cache: 'no-store', signal: AbortSignal.timeout(5000) })
+    const response = await fetch(`${origin}/api/projects/next-steps?slug=${encodeURIComponent(slug)}`, { headers: { Authorization: `Bearer ${process.env.CMS_SITE_API_KEY}` }, next: { revalidate: 30, tags: ['projects'] satisfies CmsTag[] }, signal: AbortSignal.timeout(5000) })
     if (response.ok) {
       const data = await response.json()
       if (isNextStepsSettings(data.settings)) return data.settings

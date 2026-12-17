@@ -5,6 +5,7 @@ import type { LayoutBlock } from '../components/block-renderer'
 import { catalogOrder } from './catalog/order'
 import type { CatalogProject } from './catalog/types'
 import type { CmsCatalogProvider } from './catalog/cms-provider'
+import type { CmsTag } from './cms/tags'
 
 type Part = { key?: string; text?: string; href?: string }
 
@@ -14,7 +15,7 @@ const readParts = cache(async (key: string): Promise<Part[] | null> => {
   if (!apiKey) return null
   try {
     const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
-    const response = await fetch(`${origin}/api/blocks/content?key=${encodeURIComponent(key)}`, { headers: { Authorization: `Bearer ${apiKey}` }, next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) })
+    const response = await fetch(`${origin}/api/blocks/content?key=${encodeURIComponent(key)}`, { headers: { Authorization: `Bearer ${apiKey}` }, next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] }, signal: AbortSignal.timeout(5000) })
     if (!response.ok) return null
     const data = await response.json()
     return Array.isArray(data.parts) ? data.parts : null
