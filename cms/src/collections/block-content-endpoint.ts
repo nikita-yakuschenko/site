@@ -20,7 +20,10 @@ export const blockContentEndpoint: Endpoint = {
     if (denied) return denied
     const params = new URL(req.url || '').searchParams
     if (params.get('all') === '1') {
-      const result = await req.payload.find({ collection: 'blocks', pagination: false, depth: 1, overrideAccess: true, req, select: { key: true, defaults: true, parts: true } })
+      // false переводит select Payload в режим исключения, и явные true рядом с ним перестают
+      // включать поля. Поэтому здесь только то, что в ответ не попадает: без этого адаптер
+      // читает из Postgres все массивы configurationTemplates.
+      const result = await req.payload.find({ collection: 'blocks', pagination: false, depth: 1, overrideAccess: true, req, select: { configurationTemplates: false, forms: false } })
       const route = params.get('route')
       return Response.json({ blocks: result.docs.filter(block => (block.defaults as { contentBinding?: string } | null)?.contentBinding === 'react' && (!route || !(block.defaults as { contentScope?: string } | null)?.contentScope || (block.defaults as { contentScope?: string }).contentScope === route)).map(block => ({
         key: block.key,
