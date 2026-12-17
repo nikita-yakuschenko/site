@@ -9,8 +9,9 @@ import { renderMdDoc } from "../../lib/md-doc";
 import { SITE } from "../../lib/site";
 
 export const metadata: Metadata = {
-  title: copy.cookiePolicyTitle,
+  title: copy.cookiePolicy,
   description: copy.cookiePolicyLead,
+  alternates: { canonical: '/cookies' },
 };
 
 export default function CookiePolicyPage() {

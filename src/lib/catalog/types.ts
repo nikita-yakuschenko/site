@@ -116,6 +116,8 @@ export type CatalogProject = {
   /** Место проекта-локомотива в начале каталога: 1 или 2. */
   hero_product?: number | null
   cmsId?: string
+  /** Дата обновления записи в CMS: только для lastmod в карте сайта. */
+  updatedAt?: string
   mobileImageUrl?: string | null
   slug: string
   name: string

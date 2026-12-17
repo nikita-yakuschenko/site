@@ -6,6 +6,7 @@ import { mortgageTitle } from "../../lib/mortgage";
 export const metadata: Metadata = {
   title: mortgageTitle("market"),
   description: copy.mortgageLead,
+  alternates: { canonical: '/basic-mortgage' },
 };
 
 export default function Page() {

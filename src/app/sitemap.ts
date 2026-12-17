@@ -60,13 +60,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return path ? [path] : []
     }),
   ]
+  const updatedAt = new Map(projects.flatMap(project => {
+    const path = projectPath(project.slug)
+    return path && project.updatedAt ? [[path, project.updatedAt] as const] : []
+  }))
   const journal = [
     journalEntry('/journal'),
     ...JOURNAL_TOPICS.map(slug => journalEntry(`/journal/topic/${slug}`)),
     ...listJournalPosts().map(post => journalEntry(`/journal/${post.slug}`, post.publishedAt)),
   ]
   return [
-    ...[...new Set(paths)].map(path => ({ url: new URL(path, origin).href })),
+    ...[...new Set(paths)].map(path => {
+      // lastmod только там, где у записи есть дата обновления: у страниц и площадок её нет.
+      const lastModified = updatedAt.get(path)
+      return { url: new URL(path, origin).href, ...(lastModified ? { lastModified } : {}) }
+    }),
     ...journal.map(entry => ({ ...entry, url: new URL(entry.url, origin).href })),
   ]
 }

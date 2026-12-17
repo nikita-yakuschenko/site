@@ -35,6 +35,7 @@ export const metadata: Metadata = {
   title: "Производственные решения для бизнеса",
   description:
     "Фермы на МЗП, кровельные панели, прекат, префаб и модульные здания. Контрактное производство и сотрудничество для строительных компаний и бизнеса.",
+  alternates: { canonical: '/business' },
 };
 
 const specialProducts = {

@@ -8,6 +8,7 @@ import { SITE } from "../../lib/site";
 export const metadata: Metadata = {
   title: copy.referralRulesTitle,
   description: copy.referralRulesLead,
+  alternates: { canonical: '/referral' },
 };
 
 /** Правила реферальной программы. */

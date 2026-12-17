@@ -8,8 +8,9 @@ import { renderMdDoc } from "../../lib/md-doc";
 import { SITE } from "../../lib/site";
 
 export const metadata: Metadata = {
-  title: copy.personalDataTitle,
+  title: copy.personalData,
   description: copy.personalDataLead,
+  alternates: { canonical: '/privacy' },
 };
 
 /** Политика обработки персональных данных. */

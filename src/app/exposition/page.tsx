@@ -16,6 +16,7 @@ import { ProjectCard } from '../../components/project-card'
 export const metadata: Metadata = {
   title: 'Выставочные площадки',
   description: 'Посмотрите дома вживую на площадках Авангард и Высокий Квартал. Запись на экскурсию.',
+  alternates: { canonical: '/exposition' },
 }
 const projects = ['norvegiya-132', 'barnhouse-90', 'barnhouse-115']
   .flatMap((slug) => CATALOG_PROJECTS.filter((project) => project.slug === slug))

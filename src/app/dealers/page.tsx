@@ -5,6 +5,7 @@ import { copy } from '../../lib/copy'
 export const metadata: Metadata = {
   title: copy.dealersTitle,
   description: copy.dealersLead,
+  alternates: { canonical: '/dealers' },
 }
 
 export default function DealersPage() {
