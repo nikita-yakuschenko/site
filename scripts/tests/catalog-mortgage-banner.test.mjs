@@ -28,14 +28,15 @@ test('desktop and mobile catalog use the approved banner with matching accessibl
   assert.match(css, /\.catalog__mortgage-trigger img\s*\{\s*display: block; width: 100%; height: auto;\s*\}/)
 })
 
-test('catalog dialog has the new deadline and no slots while other placements retain their terms', async () => {
+test('every mortgage placement announces the 31 December deadline and no slot count', async () => {
   const component = await readFile(new URL('src/components/project-passport-concept.tsx', root), 'utf8')
-  const deadline = component.match(/<li>Получите одобрение до \{(isCatalogBanner \? '31' : '11')\} декабря<\/li>/)
-  assert.ok(deadline)
-  const slots = component.match(/\{(!isCatalogBanner) && <li>Осталось <span className="passport-concept__mortgage-slots">2 из 11<\/span> мест<\/li>\}/)
-  assert.ok(slots)
-  for (const isCatalogBanner of [true, false]) {
-    assert.equal(Function('isCatalogBanner', `return ${deadline[1]}`)(isCatalogBanner), isCatalogBanner ? '31' : '11')
-    assert.equal(Function('isCatalogBanner', `return ${slots[1]}`)(isCatalogBanner), !isCatalogBanner)
-  }
+  assert.match(component, /<li>Получите одобрение до 31 декабря<\/li>/)
+  assert.doesNotMatch(component, /11 декабря|Осталось|из 11|mortgage-slots|'31' : '11'/)
+
+  const componentCss = await readFile(new URL('src/components/project-passport-concept.css', root), 'utf8')
+  assert.doesNotMatch(componentCss, /mortgage-slots/)
+
+  const journal = await readFile(new URL('src/app/journal/journal-inserts.tsx', root), 'utf8')
+  assert.match(journal, /до 31 декабря/)
+  assert.doesNotMatch(journal, /11 декабря|Осталось|из 11/)
 })
