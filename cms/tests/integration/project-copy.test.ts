@@ -54,7 +54,15 @@ test('complete project copies are independent drafts with atomic prices, unique 
     const copiedCard = catalogue.items.find((item: { slug: string }) => item.slug === copy.slug)
     const content = (value: Record<string, unknown>) => Object.fromEntries(Object.entries(value).filter(([key]) => !['id', 'cmsId', 'slug', 'href'].includes(key)))
     assert.ok(originalCard); assert.ok(copiedCard)
-    assert.deepEqual(content(copiedCard), content(originalCard), 'the public catalogue contains two identical cards with independent URLs and IDs')
+    const { updatedAt: originalUpdatedAt, ...originalContent } = content(originalCard)
+    const { updatedAt: copiedUpdatedAt, ...copiedContent } = content(copiedCard)
+    assert.deepEqual(copiedContent, originalContent, 'the public catalogue contains two identical cards with independent URLs and IDs')
+    // updatedAt остаётся в ответе ради lastmod карты сайта, но у двух записей он неизбежно разный.
+    for (const [card, value] of [['original', originalUpdatedAt], ['copy', copiedUpdatedAt]] as const) {
+      assert.equal(typeof value, 'string', `the ${card} card keeps updatedAt in the catalogue response`)
+      assert.match(value as string, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/, `the ${card} card updatedAt is an ISO 8601 timestamp`)
+      assert.equal(Number.isNaN(Date.parse(value as string)), false, `the ${card} card updatedAt parses as a valid date`)
+    }
     await p.update({ collection: 'project-prices', id: copiedPrices.docs[0].id, data: { price: 6000000 } })
     assert.equal((await p.findByID({ collection: 'project-prices', id: originalPrice.id })).price, 5700000)
     const before = (await p.count({ collection: 'projects' })).totalDocs
