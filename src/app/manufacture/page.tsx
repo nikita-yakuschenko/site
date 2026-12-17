@@ -20,6 +20,7 @@ import { SITE } from "../../lib/site";
 export const metadata: Metadata = {
   title: copy.productionTitle,
   description: copy.productionLead,
+  alternates: { canonical: '/manufacture' },
 };
 
 export default function ManufacturePage() {

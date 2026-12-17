@@ -18,6 +18,7 @@ import paintShop2020 from '../../../public/generated/imports/img/about/paint-sho
 export const metadata: Metadata = {
   title: 'О компании - Авангард Строй',
   description: 'Строим загородные дома с 2014 года. Собственное производство и история Авангард Строй.',
+  alternates: { canonical: '/about' },
 }
 
 export default async function AboutPage() {

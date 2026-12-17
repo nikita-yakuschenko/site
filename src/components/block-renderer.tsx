@@ -348,6 +348,7 @@ export function ContactsSection({
   form,
   defaultPlace,
   project,
+  headingTag,
 }: {
   block: LayoutBlock;
   contacts?: SiteContacts | null;
@@ -356,6 +357,7 @@ export function ContactsSection({
   form?: LayoutBlock | null;
   defaultPlace?: import('../lib/office').ContactPlaceId;
   project?: { id: string; cmsId?: string; slug: string; name: string };
+  headingTag?: 'h1' | 'h2';
 }) {
   const useSite = block.useSiteContacts !== false;
   const phone = useSite ? contacts?.phone : (block.phone as string | undefined);
@@ -375,7 +377,7 @@ export function ContactsSection({
               <p className="eyebrow">{copy.contactsEyebrow}</p>
             ) : null}
             {!block.heading || block.heading === copy.contacts ? (
-              <ContactsRegionHeading />
+              <ContactsRegionHeading as={headingTag} />
             ) : (
               <h2>{String(block.heading)}</h2>
             )}

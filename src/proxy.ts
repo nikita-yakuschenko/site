@@ -7,6 +7,11 @@ import { attributionFromUrl, LEAD_ATTRIBUTION_COOKIE, readAttribution } from './
 import { BUILT_GALLERY_COOKIE, BUILT_GALLERY_HEADER, BUILT_GALLERY_MAX_AGE, CATALOG_SESSION_COOKIE, CATALOG_SESSION_HEADER, catalogSessionSeed } from './lib/catalog/session'
 
 export async function proxy(request: NextRequest) {
+  // Один хоп: www — зеркало основного хоста, поиск должен знать только avgst.ru.
+  const host = (request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() || request.headers.get('host') || request.nextUrl.hostname).toLowerCase().split(':')[0]
+  if (host === `www.${PRIMARY_SITE_HOST}`) {
+    return NextResponse.redirect(new URL(`https://${PRIMARY_SITE_HOST}${request.nextUrl.pathname}${request.nextUrl.search}`), 301)
+  }
   const headers = new Headers(request.headers)
   const requestId = crypto.randomUUID()
   headers.set('x-avgst-request-id', requestId)
@@ -47,4 +52,6 @@ export async function proxy(request: NextRequest) {
   return response
 }
 
-export const config = { matcher: ['/((?!api|_next|.*\\.[^/]+$).*)'] }
+// robots.txt и sitemap.xml заканчиваются расширением, поэтому перечислены явно:
+// зеркало www должно отдавать 301 и для них.
+export const config = { matcher: ['/', '/robots.txt', '/sitemap.xml', '/((?!api|_next|.*\\.[^/]+$).*)'] }
