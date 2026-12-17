@@ -57,3 +57,25 @@ test('the guard is put on every collection of the CMS config', async () => {
     assert.equal(hooks[0], requireNumericId, collection.slug)
   }
 })
+
+test('internal Local API calls with numeric ids still pass every read hook', async () => {
+  const { default: configPromise } = await import('../src/payload.config')
+  const config = await configPromise
+  const content = config.collections.filter(collection => !collection.slug.startsWith('payload-'))
+  // Внутренние вызовы payload.findByID из кода CMS передают число и работают с
+  // overrideAccess: true — ровно как здесь. Хук не должен принять такой id за мусор.
+  for (const collection of content) {
+    for (const id of [1, 7, 123_456, NUMERIC_ID_MAX]) {
+      for (const hook of collection.hooks?.beforeOperation ?? []) {
+        await hook({
+          args: { id },
+          collection: collection as never,
+          context: {},
+          operation: 'read',
+          overrideAccess: true,
+          req: { payloadAPI: 'local' } as never,
+        } as never)
+      }
+    }
+  }
+})
