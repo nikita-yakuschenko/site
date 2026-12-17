@@ -61,7 +61,7 @@ export function JournalHeader() {
   const ThemeIcon = theme === 'light' ? IconMoon : IconSun
   return <header className="site-header__bar journal-technical-header" data-tech-theme={theme}>
     <div className="journal-technical-inner">
-      <Link href="/journal" aria-label="Главная журнала"><Image className="journal-technical-logo" src="/logo_journal.svg" alt="" width={155} height={17} unoptimized /></Link>
+      <Link href="/" aria-label="Авангард Строй — на главную"><Image className="journal-technical-logo" src="/logo_journal.svg" alt="" width={155} height={17} unoptimized /></Link>
       <form className="journal-header-search" action={pathname.startsWith('/journal/topic/') ? pathname : '/journal'} role="search">
         <IconSearch className="journal-header-search__icon" size={16} aria-hidden />
         <input ref={searchInput} type="search" name="q" value={search} onChange={event => setSearch(event.target.value)} aria-label="Поиск статей" placeholder="Поиск статей" maxLength={100} />
@@ -75,7 +75,6 @@ export function JournalHeader() {
         )}
       </form>
       <div className="journal-technical-actions">
-        <Link href="/">Основной сайт</Link>
         <button type="button" onClick={toggle} aria-label={theme === 'light' ? 'Включить тёмную тему шапки' : 'Включить светлую тему шапки'}>
           <ThemeIcon size={18} aria-hidden />
         </button>
