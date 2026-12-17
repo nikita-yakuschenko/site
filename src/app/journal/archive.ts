@@ -76,24 +76,33 @@ export const getJournalPost = (slug: string) => readPosts(slug)[0]
 
 const pageSize = 12
 
+const previewColumns = "slug, topic, format, title, description, published_at, cover, '' AS body_html, body_text, video_url, tags"
+
+function journalFilter(db: DatabaseSync, filters: JournalFeedFilters) {
+  const where: string[] = []
+  const values: (number | string)[] = []
+  if (filters.topic) {
+    const aliases = Object.keys(legacyTopics).filter(slug => legacyTopics[slug] === filters.topic)
+    where.push(aliases.length ? `(topic = ? OR (topic = 'articles' AND slug IN (${aliases.map(() => '?').join(', ')})))` : 'topic = ?')
+    values.push(filters.topic, ...aliases)
+  }
+  if (filters.videoOnly) where.push("(format = 'video' OR video_url <> '')")
+  if (filters.query) {
+    db.function('journal_lower', value => String(value ?? '').toLocaleLowerCase('ru'))
+    where.push("instr(journal_lower(title || ' ' || description || ' ' || body_text || ' ' || tags), ?) > 0")
+    values.push(filters.query)
+  }
+  return { where, values }
+}
+
+const whereClause = (where: string[]) => where.length ? 'WHERE ' + where.join(' AND ') : ''
+
 export function readJournalPage(filters: JournalFeedFilters, after?: string) {
   const empty = { items: [], next: null }
   if (!existsSync(databasePath)) return empty
   const db = new DatabaseSync(databasePath, { readOnly: true })
   try {
-    const where: string[] = []
-    const values: (number | string)[] = []
-    if (filters.topic) {
-      const aliases = Object.keys(legacyTopics).filter(slug => legacyTopics[slug] === filters.topic)
-      where.push(aliases.length ? `(topic = ? OR (topic = 'articles' AND slug IN (${aliases.map(() => '?').join(', ')})))` : 'topic = ?')
-      values.push(filters.topic, ...aliases)
-    }
-    if (filters.videoOnly) where.push("(format = 'video' OR video_url <> '')")
-    if (filters.query) {
-      db.function('journal_lower', value => String(value ?? '').toLocaleLowerCase('ru'))
-      where.push("instr(journal_lower(title || ' ' || description || ' ' || body_text || ' ' || tags), ?) > 0")
-      values.push(filters.query)
-    }
+    const { where, values } = journalFilter(db, filters)
     if (after) {
       const cursor = db.prepare('SELECT published_at FROM journal_posts WHERE slug = ?').get(after)
       if (typeof cursor?.published_at !== 'string') return empty
@@ -101,12 +110,31 @@ export function readJournalPage(filters: JournalFeedFilters, after?: string) {
       values.push(cursor.published_at, cursor.published_at, after)
     }
     const rows = db.prepare(`
-      SELECT slug, topic, format, title, description, published_at, cover, '' AS body_html, body_text, video_url, tags
-      FROM journal_posts ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+      SELECT ${previewColumns}
+      FROM journal_posts ${whereClause(where)}
       ORDER BY published_at DESC, slug LIMIT ?
     `).all(...values, pageSize + 1) as unknown as PostRow[]
     const items = rows.slice(0, pageSize).map(storyFromRow)
     return { items, next: rows.length > pageSize ? items.at(-1)?.slug ?? null : null }
+  } finally {
+    db.close()
+  }
+}
+
+export function readJournalPageAt(filters: JournalFeedFilters, page: number) {
+  const empty = { items: [], total: 0 }
+  if (!existsSync(databasePath)) return empty
+  const db = new DatabaseSync(databasePath, { readOnly: true })
+  try {
+    const { where, values } = journalFilter(db, filters)
+    const clause = whereClause(where)
+    const total = Number((db.prepare(`SELECT COUNT(*) AS total FROM journal_posts ${clause}`).get(...values) as { total?: number } | undefined)?.total ?? 0)
+    const rows = db.prepare(`
+      SELECT ${previewColumns}
+      FROM journal_posts ${clause}
+      ORDER BY published_at DESC, slug LIMIT ? OFFSET ?
+    `).all(...values, pageSize, (page - 1) * pageSize) as unknown as PostRow[]
+    return { items: rows.map(storyFromRow), total }
   } finally {
     db.close()
   }
