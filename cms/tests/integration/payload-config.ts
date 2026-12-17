@@ -7,11 +7,23 @@
 // pending import with "Detected unsettled top-level await" (exit 13) before a single test runs. Keep
 // one handle referenced for the duration of the import so loading Payload never depends on
 // unrelated live handles.
+//
+// The same keep-alive would hide a hung import behind an endless run, so the load has a hard limit:
+// after LOAD_TIMEOUT_MS the handle is released and the test fails with an explicit message.
+const LOAD_TIMEOUT_MS = 120_000
+
 export async function loadPayloadConfig() {
   const keepAlive = setInterval(() => {}, 1000)
+  let limit: ReturnType<typeof setTimeout> | undefined
   try {
-    return (await import('../../src/payload.config')).default
+    return await Promise.race([
+      import('../../src/payload.config').then(module => module.default),
+      new Promise<never>((_, reject) => {
+        limit = setTimeout(() => reject(new Error(`payload.config не загрузился за ${LOAD_TIMEOUT_MS / 1000} с`)), LOAD_TIMEOUT_MS)
+      }),
+    ])
   } finally {
     clearInterval(keepAlive)
+    clearTimeout(limit)
   }
 }
