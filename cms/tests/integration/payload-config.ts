@@ -9,8 +9,10 @@
 // unrelated live handles.
 //
 // The same keep-alive would hide a hung import behind an endless run, so the load has a hard limit:
-// after LOAD_TIMEOUT_MS the handle is released and the test fails with an explicit message.
-const LOAD_TIMEOUT_MS = 120_000
+// after LOAD_TIMEOUT_MS the handle is released and the test fails with an explicit message. 100 s
+// leaves a 20 s margin to the 120 s test timeout: finally gets to clearTimeout and release the
+// handle, and our message is always printed before the runner reports "Test timed out".
+const LOAD_TIMEOUT_MS = 100_000
 
 export async function loadPayloadConfig() {
   const keepAlive = setInterval(() => {}, 1000)
