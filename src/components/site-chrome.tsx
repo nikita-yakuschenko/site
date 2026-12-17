@@ -37,11 +37,11 @@ import { useTechBarTheme } from "./use-tech-bar-theme";
 
 type NavItem = { label?: string | null; href?: string | null };
 function HeaderNavLink({ available, ...props }: ComponentProps<typeof Link> & { available: boolean }) {
-  return available ? <Link {...props} /> : null
+  return available ? <Link {...props} prefetch={false} /> : null
 }
 function CatalogCollectionLink({ collection, ...props }: ComponentProps<typeof Link> & { collection: string }) {
   const collections = useCatalogCollections()
-  return collections.includes(collection) ? <Link {...props} href={collectionHref(collection)} /> : null
+  return collections.includes(collection) ? <Link {...props} prefetch={false} href={collectionHref(collection)} /> : null
 }
 
 type MediaLike = { url?: string | null } | number | string | null | undefined;
@@ -195,10 +195,11 @@ export function SiteChrome({
                       className="site-meta-link"
                       href={item.href}
                       key={item.href}
+                      prefetch={false}
                     >
                       {item.label}
                     </Link>
-                    {index === 0 && <Link className="site-meta-link" href="/journal" data-cms-content-connected="true">Журнал</Link>}
+                    {index === 0 && <Link className="site-meta-link" href="/journal" data-cms-content-connected="true" prefetch={false}>Журнал</Link>}
                     </Fragment>
                   ))}
                 </span>
@@ -225,7 +226,7 @@ export function SiteChrome({
 
         <CMSContentBlock cmsBlockKey="mainHeader"><div className="site-header__inner" data-cms-block="mainHeader">
           <div className="site-header__plaque">
-            <Link href="/" className="site-header__brand" aria-label={name} data-cms-block="mainHeader.logo">
+            <Link href="/" className="site-header__brand" aria-label={name} data-cms-block="mainHeader.logo" prefetch={false}>
               <img
                 className="site-header__logo site-header__logo--lg"
                 src={src}
@@ -296,7 +297,7 @@ export function SiteChrome({
           />
           <div className="site-menu__panel" data-tech-theme={techBarTheme}>
             <div className="site-menu__top">
-              <Link href="/" className="site-menu__brand" aria-label={name} onClick={() => setMenuOpen(false)}>
+              <Link href="/" className="site-menu__brand" aria-label={name} onClick={() => setMenuOpen(false)} prefetch={false}>
                 <img className="site-menu__logo" src={techBarTheme === "light" ? "/logo_lg_black.svg" : src} alt="" width={143} height={40} />
               </Link>
               <button
@@ -314,7 +315,7 @@ export function SiteChrome({
               </button>
             </div>
             <nav>
-              <Link href="/" onClick={() => setMenuOpen(false)}>
+              <Link href="/" onClick={() => setMenuOpen(false)} prefetch={false}>
                 {copy.breadcrumbsHome}
               </Link>
               {items.map((item) => (
@@ -341,10 +342,11 @@ export function SiteChrome({
                       key={`menu-${item.href}`}
                       href={item.href}
                       onClick={() => setMenuOpen(false)}
+                      prefetch={false}
                     >
                       {item.label}
                     </Link>
-                    {index === 0 && <Link href="/journal" onClick={() => setMenuOpen(false)}>Журнал</Link>}
+                    {index === 0 && <Link href="/journal" onClick={() => setMenuOpen(false)} prefetch={false}>Журнал</Link>}
                     </Fragment>
                   ))}
                 </Fragment>
@@ -376,7 +378,7 @@ export function SiteChrome({
       <CMSContentBlock cmsBlockKey="footer"><footer className="site-footer" id="footer" data-cms-block="footer">
         <div className="footer-grid">
           <div className="footer-brand-col">
-            <Link href="/" className="site-footer__brand">
+            <Link href="/" className="site-footer__brand" prefetch={false}>
               <img src={src} alt={name} width={143} height={40} loading="lazy" />
             </Link>
             <nav className="footer-socials" aria-label={copy.socialsAria}>
@@ -412,11 +414,11 @@ export function SiteChrome({
             </nav>
             <p className="footer-about">{about || copy.footerAbout}</p>
             <div className="footer-policies">
-              <Link className="footer-policy" href={copy.personalDataHref}>
+              <Link className="footer-policy" href={copy.personalDataHref} prefetch={false}>
                 <IconFileText size={16} stroke={1.75} aria-hidden="true" />
                 {copy.personalData}
               </Link>
-              <Link className="footer-policy" href={copy.cookiePolicyHref}>
+              <Link className="footer-policy" href={copy.cookiePolicyHref} prefetch={false}>
                 <IconFileText size={16} stroke={1.75} aria-hidden="true" />
                 {copy.cookiePolicy}
               </Link>
@@ -435,22 +437,22 @@ export function SiteChrome({
             <div className="footer-section">
               <h3>{copy.footerClients}</h3>
               <nav className="footer-nav" aria-label={copy.footerClients}>
-                <Link href="/exposition">{copy.exposition}</Link>
+                <Link href="/exposition" prefetch={false}>{copy.exposition}</Link>
                 <HeaderNavLink href="/catalog?status=ready" available={hasReadyHouses}>{copy.readyHouses}</HeaderNavLink>
-                <Link href="/family-mortgage">{copy.mortgage}</Link>
+                <Link href="/family-mortgage" prefetch={false}>{copy.mortgage}</Link>
               </nav>
             </div>
             <div className="footer-section">
               <h3>{copy.footerBusiness}</h3>
               <nav className="footer-nav" aria-label={copy.footerBusiness}>
-                <Link href="/business">{copy.business}</Link>
-                <Link href="/dealers">{copy.dealers}</Link>
+                <Link href="/business" prefetch={false}>{copy.business}</Link>
+                <Link href="/dealers" prefetch={false}>{copy.dealers}</Link>
               </nav>
             </div>
             <div className="footer-section">
               <h3>{copy.catalogFooter}</h3>
               <nav className="footer-nav" aria-label={copy.catalogFooter}>
-                <Link href="/catalog">{copy.catalog}</Link>
+                <Link href="/catalog" prefetch={false}>{copy.catalog}</Link>
                 <CatalogCollectionLink collection="modular" href="/catalog?tech=modular">{copy.seriesModular}</CatalogCollectionLink>
                 <CatalogCollectionLink collection="panel" href="/catalog?tech=panel">{copy.seriesPanel}</CatalogCollectionLink>
                 <CatalogCollectionLink collection="barn" href="/catalog?series=barn">{copy.seriesBarn}</CatalogCollectionLink>
@@ -460,8 +462,8 @@ export function SiteChrome({
             <div className="footer-section">
               <h3>{copy.footerGroupAbout}</h3>
               <nav className="footer-nav" aria-label={copy.footerGroupAbout}>
-                <Link href="/about">{copy.about}</Link>
-                <Link href="/manufacture">{copy.production}</Link>
+                <Link href="/about" prefetch={false}>{copy.about}</Link>
+                <Link href="/manufacture" prefetch={false}>{copy.production}</Link>
               </nav>
             </div>
           </div>
