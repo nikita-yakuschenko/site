@@ -18,7 +18,6 @@
       "components": [
         "SiteChrome",
         "Link",
-        "CMSStaticBlock",
         "Image",
         "AboutCompanyBento",
         "AboutTimeline",
@@ -29,6 +28,18 @@
       "redirect": null,
       "route": "/about",
       "title": "О компании - Авангард Строй",
+      "kind": "page",
+      "template": null
+    },
+    {
+      "source": "src/app/agro-mortgage/page.tsx",
+      "components": [
+        "MortgageProgramPage"
+      ],
+      "sections": [],
+      "redirect": null,
+      "route": "/agro-mortgage",
+      "title": "Сельская ипотека",
       "kind": "page",
       "template": null
     },
@@ -49,7 +60,6 @@
       "components": [
         "Link",
         "LeadDialogButton",
-        "CMSStaticBlock",
         "SiteChrome",
         "PageHero",
         "Inquiry",
@@ -72,17 +82,13 @@
       "source": "src/app/catalog/page.tsx",
       "components": [
         "ProjectCard",
-        "Suspense",
         "SiteChrome",
-        "CMSStaticBlock",
-        "CatalogBoard",
-        "ProjectPassportConcept",
-        "Image"
+        "CatalogBoard"
       ],
       "sections": [],
       "redirect": null,
       "route": "/catalog",
-      "title": "Каталог проектов",
+      "title": "Проекты домов",
       "kind": "page",
       "template": null
     },
@@ -1189,29 +1195,15 @@
       "template": "/catalog/[slug]"
     },
     {
-      "source": "src/app/contacts/page.tsx",
-      "components": [
-        "SiteChrome",
-        "ContactsSection"
-      ],
-      "sections": [],
-      "redirect": null,
-      "route": "/contacts",
-      "title": "Контакты",
-      "kind": "page",
-      "template": null
-    },
-    {
       "source": "src/app/cookies/page.tsx",
       "components": [
         "SiteChrome",
-        "CMSStaticBlock",
         "CookieSettingsButton"
       ],
       "sections": [],
       "redirect": null,
       "route": "/cookies",
-      "title": "Политика использования файлов cookie",
+      "title": "Политика использования файлов cookie и аналогичных технологий",
       "kind": "page",
       "template": null
     },
@@ -1232,7 +1224,6 @@
       "components": [
         "LeadDialogButton",
         "ExpositionShell",
-        "CMSStaticBlock",
         "Image",
         "TourButton",
         "ExpositionVideoTile",
@@ -1255,7 +1246,6 @@
       "source": "src/app/exposition/[slug]/page.tsx",
       "components": [
         "ExpositionShell",
-        "CMSStaticBlock",
         "Image",
         "LeadDialogButton",
         "ProjectCard",
@@ -1275,7 +1265,6 @@
       "source": "src/app/exposition/[slug]/page.tsx",
       "components": [
         "ExpositionShell",
-        "CMSStaticBlock",
         "Image",
         "LeadDialogButton",
         "ProjectCard",
@@ -1304,7 +1293,7 @@
       "sections": [],
       "redirect": null,
       "route": "/factory-open-day",
-      "title": "Новый взгляд на загородный дом",
+      "title": "День открытых дверей на производстве",
       "kind": "page",
       "template": null
     },
@@ -1379,12 +1368,12 @@
         "Link",
         "PageHero",
         "LeadDialogButton",
-        "CMSStaticBlock",
         "Image",
         "ManufactureProjectQuestions",
         "ManufacturePreparationQuestions",
         "ManufactureVideoReview",
         "ManufactureTruckTransition",
+        "ManufactureModuleScene",
         "LeadReveal",
         "ManufactureMountingVideos",
         "ManufactureFaq",
@@ -1418,26 +1407,6 @@
       "template": null
     },
     {
-      "source": "src/app/personal-loan/page.tsx",
-      "components": [
-        "SiteChrome",
-        "Link",
-        "PersonalLoanHero",
-        "MortgageSteps",
-        "PopularProjects",
-        "MortgageBanner",
-        "LeadDialogButton",
-        "BlockRenderer",
-        "MortgageOtherPrograms"
-      ],
-      "sections": [],
-      "redirect": null,
-      "route": "/personal-loan",
-      "title": "Потребительский кредит на строительство дома",
-      "kind": "page",
-      "template": null
-    },
-    {
       "source": "src/app/preview/project/page.tsx",
       "components": [
         "SiteChrome",
@@ -1453,13 +1422,12 @@
     {
       "source": "src/app/privacy/page.tsx",
       "components": [
-        "SiteChrome",
-        "CMSStaticBlock"
+        "SiteChrome"
       ],
       "sections": [],
       "redirect": null,
       "route": "/privacy",
-      "title": "Политика обработки персональных данных",
+      "title": "Политика в отношении обработки персональных данных",
       "kind": "page",
       "template": null
     },
@@ -1467,7 +1435,6 @@
       "source": "src/app/referral/page.tsx",
       "components": [
         "SiteChrome",
-        "CMSStaticBlock",
         "ReferralRules"
       ],
       "sections": [],
@@ -1481,15 +1448,12 @@
       "source": "src/app/stories/page.tsx",
       "components": [
         "SiteChrome",
-        "Link",
-        "YandexRating",
-        "StoriesContent",
-        "ContactsSection"
+        "VideoTestimonials"
       ],
       "sections": [],
       "redirect": null,
       "route": "/stories",
-      "title": "Отзывы о нас и о домах",
+      "title": "Дома и истории - Авангард Строй",
       "kind": "page",
       "template": null
     }
@@ -2182,10 +2146,6 @@
   ],
   "services": [
     {
-      "route": "/api/catalog/availability",
-      "source": "src/app/api/catalog/availability/route.ts"
-    },
-    {
       "route": "/api/consent",
       "source": "src/app/api/consent/route.ts"
     },
@@ -2194,64 +2154,16 @@
       "source": "src/app/api/health/route.ts"
     },
     {
-      "route": "/api/journal/feed",
-      "source": "src/app/api/journal/feed/route.ts"
-    },
-    {
       "route": "/api/maps-key",
       "source": "src/app/api/maps-key/route.ts"
-    },
-    {
-      "route": "/api/passport-concept",
-      "source": "src/app/api/passport-concept/route.ts"
-    },
-    {
-      "route": "/api/passports/[slug]",
-      "source": "src/app/api/passports/[slug]/route.ts"
-    },
-    {
-      "route": "/api/passports/internal/[slug]",
-      "source": "src/app/api/passports/internal/[slug]/route.ts"
     },
     {
       "route": "/api/reactions",
       "source": "src/app/api/reactions/route.ts"
     },
     {
-      "route": "/api/ready",
-      "source": "src/app/api/ready/route.ts"
-    },
-    {
-      "route": "/api/revalidate",
-      "source": "src/app/api/revalidate/route.ts"
-    },
-    {
-      "route": "/api/site-region",
-      "source": "src/app/api/site-region/route.ts"
-    },
-    {
-      "route": "/api/smartcaptcha-config",
-      "source": "src/app/api/smartcaptcha-config/route.ts"
-    },
-    {
-      "route": "/api/telemetry",
-      "source": "src/app/api/telemetry/route.ts"
-    },
-    {
-      "route": "/api/views",
-      "source": "src/app/api/views/route.ts"
-    },
-    {
-      "route": "/api/visitor-region",
-      "source": "src/app/api/visitor-region/route.ts"
-    },
-    {
       "route": "/api/yandex-rating",
       "source": "src/app/api/yandex-rating/route.ts"
-    },
-    {
-      "route": "/factory-open-day/og",
-      "source": "src/app/factory-open-day/og/route.tsx"
     },
     {
       "route": "/next/leads",
@@ -2260,10 +2172,10 @@
   ],
   "definitions": [
     {
-      "key": "OpenDayBookButton",
-      "title": "OpenDayBookButton",
+      "key": "FactoryOpenDayForm",
+      "title": "День открытых дверей: запись",
       "source": "src/components/factory-open-day/form.tsx",
-      "exportName": "OpenDayBookButton",
+      "exportName": "FactoryOpenDayForm",
       "kind": "forms",
       "forms": []
     },
@@ -2276,27 +2188,11 @@
       "forms": []
     },
     {
-      "key": "ProjectPassportConcept",
-      "title": "ProjectPassportConcept",
-      "source": "src/components/project-passport-concept.tsx",
-      "exportName": "ProjectPassportConcept",
-      "kind": "forms",
-      "forms": []
-    },
-    {
       "key": "ReferralProgram",
       "title": "ReferralProgram",
       "source": "src/components/referral-program.tsx",
       "exportName": "ReferralProgram",
       "kind": "forms",
-      "forms": []
-    },
-    {
-      "key": "CMSStaticBlock",
-      "title": "CMSStaticBlock",
-      "source": "src/components/cms-static-content.tsx",
-      "exportName": "CMSStaticBlock",
-      "kind": "blocks",
       "forms": []
     },
     {
@@ -2313,9 +2209,7 @@
       "source": "src/components/about-timeline.tsx",
       "exportName": "AboutTimeline",
       "kind": "blocks",
-      "forms": [
-        "ProjectPassportConcept"
-      ]
+      "forms": []
     },
     {
       "key": "VideoTestimonials",
@@ -2323,9 +2217,7 @@
       "source": "src/components/video-testimonials.tsx",
       "exportName": "VideoTestimonials",
       "kind": "blocks",
-      "forms": [
-        "ProjectPassportConcept"
-      ]
+      "forms": []
     },
     {
       "key": "MortgageProgramPage",
@@ -2386,7 +2278,6 @@
       "exportName": "ContactsSection",
       "kind": "blocks",
       "forms": [
-        "ProjectPassportConcept",
         "LeadForm",
         "ReferralProgram"
       ]
@@ -2421,10 +2312,7 @@
       "source": "src/components/project-hero-content.tsx",
       "exportName": "ProjectHeroContent",
       "kind": "blocks",
-      "forms": [
-        "LeadForm",
-        "ProjectPassportConcept"
-      ]
+      "forms": []
     },
     {
       "key": "ProjectHeroPayment",
@@ -2432,9 +2320,7 @@
       "source": "src/components/project-hero-payment.tsx",
       "exportName": "ProjectHeroPayment",
       "kind": "blocks",
-      "forms": [
-        "LeadForm"
-      ]
+      "forms": []
     },
     {
       "key": "ProjectExteriors",
@@ -2442,9 +2328,7 @@
       "source": "src/components/project-media.tsx",
       "exportName": "ProjectExteriors",
       "kind": "blocks",
-      "forms": [
-        "ProjectPassportConcept"
-      ]
+      "forms": []
     },
     {
       "key": "ProjectPlans",
@@ -2452,10 +2336,7 @@
       "source": "src/components/project-plans.tsx",
       "exportName": "ProjectPlans",
       "kind": "blocks",
-      "forms": [
-        "ProjectPassportConcept",
-        "LeadForm"
-      ]
+      "forms": []
     },
     {
       "key": "ProjectInteriors",
@@ -2463,9 +2344,7 @@
       "source": "src/components/project-media.tsx",
       "exportName": "ProjectInteriors",
       "kind": "blocks",
-      "forms": [
-        "ProjectPassportConcept"
-      ]
+      "forms": []
     },
     {
       "key": "ProjectBuilt",
@@ -2473,9 +2352,7 @@
       "source": "src/components/project-built.tsx",
       "exportName": "ProjectBuilt",
       "kind": "blocks",
-      "forms": [
-        "ProjectPassportConcept"
-      ]
+      "forms": []
     },
     {
       "key": "ReadyHomeOffer",
@@ -2504,8 +2381,7 @@
       "exportName": "ProjectConfig",
       "kind": "blocks",
       "forms": [
-        "LeadForm",
-        "ProjectPassportConcept"
+        "LeadForm"
       ]
     },
     {
@@ -2532,9 +2408,7 @@
       "source": "src/components/catalog-board.tsx",
       "exportName": "CatalogBoard",
       "kind": "blocks",
-      "forms": [
-        "LeadForm"
-      ]
+      "forms": []
     },
     {
       "key": "InfoPage",
@@ -2560,9 +2434,7 @@
       "source": "src/components/exposition-tour-gallery.tsx",
       "exportName": "ExpositionTourGallery",
       "kind": "blocks",
-      "forms": [
-        "ProjectPassportConcept"
-      ]
+      "forms": []
     },
     {
       "key": "ExpositionLocations",
@@ -2596,9 +2468,7 @@
       "source": "src/components/factory-open-day/hero.tsx",
       "exportName": "FactoryOpenDayHero",
       "kind": "blocks",
-      "forms": [
-        "OpenDayBookButton"
-      ]
+      "forms": []
     },
     {
       "key": "FactoryOpenDayProgram",
@@ -2617,24 +2487,12 @@
       "forms": []
     },
     {
-      "key": "FactoryOpenDayForm",
-      "title": "День открытых дверей: запись",
-      "source": "src/components/factory-open-day/form.tsx",
-      "exportName": "FactoryOpenDayForm",
-      "kind": "blocks",
-      "forms": [
-        "OpenDayBookButton"
-      ]
-    },
-    {
       "key": "FactoryOpenDayFooter",
       "title": "День открытых дверей: подвал",
       "source": "src/components/factory-open-day/footer.tsx",
       "exportName": "FactoryOpenDayFooter",
       "kind": "blocks",
-      "forms": [
-        "OpenDayBookButton"
-      ]
+      "forms": []
     },
     {
       "key": "ManufactureProjectQuestions",
@@ -2658,15 +2516,21 @@
       "source": "src/components/manufacture-video-review.tsx",
       "exportName": "ManufactureVideoReview",
       "kind": "blocks",
-      "forms": [
-        "ProjectPassportConcept"
-      ]
+      "forms": []
     },
     {
       "key": "ManufactureTruckTransition",
       "title": "ManufactureTruckTransition",
       "source": "src/components/manufacture-truck-transition.tsx",
       "exportName": "ManufactureTruckTransition",
+      "kind": "blocks",
+      "forms": []
+    },
+    {
+      "key": "ManufactureModuleScene",
+      "title": "ManufactureModuleScene",
+      "source": "src/components/manufacture-module-scene.tsx",
+      "exportName": "ManufactureModuleScene",
       "kind": "blocks",
       "forms": []
     },
@@ -2686,55 +2550,13 @@
       "source": "src/components/manufacture-mounting-videos.tsx",
       "exportName": "ManufactureMountingVideos",
       "kind": "blocks",
-      "forms": [
-        "ProjectPassportConcept"
-      ]
+      "forms": []
     },
     {
       "key": "ManufactureFaq",
       "title": "ManufactureFaq",
       "source": "src/components/manufacture-faq.tsx",
       "exportName": "ManufactureFaq",
-      "kind": "blocks",
-      "forms": []
-    },
-    {
-      "key": "MortgageSteps",
-      "title": "MortgageSteps",
-      "source": "src/components/mortgage-page.tsx",
-      "exportName": "MortgageSteps",
-      "kind": "blocks",
-      "forms": [
-        "LeadForm"
-      ]
-    },
-    {
-      "key": "PopularProjects",
-      "title": "PopularProjects",
-      "source": "src/components/popular-projects.tsx",
-      "exportName": "PopularProjects",
-      "kind": "blocks",
-      "forms": [
-        "ProjectPassportConcept",
-        "LeadForm",
-        "ReferralProgram"
-      ]
-    },
-    {
-      "key": "MortgageBanner",
-      "title": "MortgageBanner",
-      "source": "src/components/mortgage-page.tsx",
-      "exportName": "MortgageBanner",
-      "kind": "blocks",
-      "forms": [
-        "LeadForm"
-      ]
-    },
-    {
-      "key": "MortgageOtherPrograms",
-      "title": "MortgageOtherPrograms",
-      "source": "src/components/mortgage-other-programs.tsx",
-      "exportName": "MortgageOtherPrograms",
       "kind": "blocks",
       "forms": []
     },
@@ -2753,24 +2575,6 @@
       "exportName": "ReferralRules",
       "kind": "blocks",
       "forms": []
-    },
-    {
-      "key": "YandexRating",
-      "title": "YandexRating",
-      "source": "src/components/yandex-rating.tsx",
-      "exportName": "YandexRating",
-      "kind": "blocks",
-      "forms": []
-    },
-    {
-      "key": "StoriesContent",
-      "title": "StoriesContent",
-      "source": "src/components/stories-page.tsx",
-      "exportName": "StoriesContent",
-      "kind": "blocks",
-      "forms": [
-        "ProjectPassportConcept"
-      ]
     },
     {
       "key": "hero",
