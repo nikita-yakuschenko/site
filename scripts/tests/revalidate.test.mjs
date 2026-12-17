@@ -37,22 +37,39 @@ test('missing, wrong or unconfigured secret is 401 and revalidates nothing', asy
   assert.equal(calls.length, 0)
 })
 
-test('unknown tags are dropped and known tags expire immediately', async () => {
+test('unknown tags are dropped and content tags revalidate in the background', async () => {
   const response = await POST(post({ tags: ['blocks', 'unknown', 'projects', 'prices'] }))
   assert.equal(response.status, 202)
   assert.equal(response.headers.get('cache-control'), 'no-store')
   assert.deepEqual(await response.json(), { revalidated: ['blocks', 'projects', 'prices'] })
   assert.deepEqual(calls, [
-    { tag: 'blocks', profile: { expire: 0 } },
-    { tag: 'projects', profile: { expire: 0 } },
-    { tag: 'prices', profile: { expire: 0 } },
+    { tag: 'blocks', profile: 'max' },
+    { tag: 'projects', profile: 'max' },
+    { tag: 'prices', profile: 'max' },
   ])
 })
 
-test('a page change expires the pages tag that the project page-order reads with', async () => {
+test('a page change revalidates the pages tag in the background', async () => {
   const response = await POST(post({ tags: ['pages'] }))
   assert.equal(response.status, 202)
-  assert.deepEqual(calls, [{ tag: 'pages', profile: { expire: 0 } }])
+  assert.deepEqual(calls, [{ tag: 'pages', profile: 'max' }])
+})
+
+test('a mixed list gives settings an immediate profile and content a background one', async () => {
+  const response = await POST(post({ tags: ['settings', 'blocks'] }))
+  assert.equal(response.status, 202)
+  assert.deepEqual(await response.json(), { revalidated: ['settings', 'blocks'] })
+  assert.deepEqual(calls, [
+    { tag: 'settings', profile: { expire: 0 } },
+    { tag: 'blocks', profile: 'max' },
+  ])
+})
+
+test('a settings change expires the settings tag that messengers, Roistat and Metrica read with', async () => {
+  const response = await POST(post({ tags: ['settings'] }))
+  assert.equal(response.status, 202)
+  assert.deepEqual(await response.json(), { revalidated: ['settings'] })
+  assert.deepEqual(calls, [{ tag: 'settings', profile: { expire: 0 } }])
 })
 
 test('empty after filtering, malformed bodies and too many tags are 400', async () => {

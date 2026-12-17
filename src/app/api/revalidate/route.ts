@@ -1,8 +1,9 @@
 import { timingSafeEqual } from 'node:crypto'
 import { revalidateTag } from 'next/cache'
-import { isCmsTag, type CmsTag } from '../../../lib/cms/tags'
+import { CMS_TAGS, isCmsTag, type CmsTag } from '../../../lib/cms/tags'
 
 const MAX_TAGS = 30
+const CONTENT_TAGS: readonly CmsTag[] = CMS_TAGS.filter(tag => tag !== 'settings')
 
 function authorized(request: Request) {
   const secret = process.env.CMS_REVALIDATE_SECRET
@@ -36,7 +37,8 @@ export async function POST(request: Request) {
   if (!authorized(request)) return new Response(null, { status: 401 })
   const tags = await validTags(request)
   if (!tags) return new Response(null, { status: 400 })
-  for (const tag of tags) revalidateTag(tag, { expire: 0 })
+  // Settings apply on the next request; content is served stale while it refreshes in the background.
+  for (const tag of tags) revalidateTag(tag, CONTENT_TAGS.includes(tag) ? 'max' : { expire: 0 })
   console.info('[cms-revalidate]', tags.join(','))
   return Response.json({ revalidated: tags }, { status: 202, headers: { 'Cache-Control': 'no-store' } })
 }
