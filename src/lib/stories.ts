@@ -5,7 +5,7 @@ import type { StoryProjectDetails } from './story-project-details'
 import type { CmsTag } from './cms/tags'
 import { cmsReadTimeout } from './cms/budget'
 import { readSnapshot } from './cms/snapshot'
-import { CMSUnavailableError } from '../server/cms-request'
+import { CMSUnavailableError, fetchCMS } from '../server/cms-request'
 
 export type StoryVideo = { provider: 'kinescope'; id: string } | { provider: 'vk'; oid: number; id: string }
 
@@ -48,7 +48,7 @@ export const listStories = cache(async (): Promise<PublicStory[]> => {
   const key = process.env.CMS_SITE_API_KEY
   if (!key) return []
   return readSnapshot('stories', 'feed', async () => {
-    const response = await fetch(`${cmsOrigin()}/api/stories/feed`, {
+    const response = await fetchCMS(`${cmsOrigin()}/api/stories/feed`, {
       headers: { Authorization: `Bearer ${key}` },
       next: { revalidate: 30, tags: ['stories'] satisfies CmsTag[] },
       signal: AbortSignal.timeout(cmsReadTimeout('stories', 3000)),
