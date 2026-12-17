@@ -14,7 +14,8 @@ jobs:
   wait-for-releases:
     name: Wait until releases finish
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # The wait gives up after 15 minutes (see WAIT_LIMIT_SECONDS); the rest is job overhead.
+    timeout-minutes: 20
     permissions:
       contents: read
       actions: read
@@ -22,13 +23,25 @@ jobs:
       - name: Wait for running and queued release runs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WAIT_LIMIT_SECONDS: '900'
         run: |
+          started=$(date +%s)
+          iterations=0
           while :; do
+            iterations=$((iterations + 1))
             busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" --jq '[.workflow_runs[]
               | select(.path == ".github/workflows/site-image.yml" or .path == ".github/workflows/cms-image.yml")
               | select(.status == "in_progress" or .status == "queued" or .status == "waiting")] | length')
-            echo "release runs in progress or queued: $busy"
-            [ "$busy" -eq 0 ] && break
+            waited=$(($(date +%s) - started))
+            echo "$(date -u +%FT%TZ) active or queued release runs: $busy, waited ${waited}s"
+            if [ "$busy" -eq 0 ]; then
+              echo "ждал ${waited} секунд, итераций ${iterations}"
+              break
+            fi
+            if [ "$waited" -ge "$WAIT_LIMIT_SECONDS" ]; then
+              echo "аудит не состоялся: выпуски шли дольше 15 минут (ждал ${waited} секунд, итераций ${iterations})" >&2
+              exit 1
+            fi
             sleep 30
           done
   browser-audit:

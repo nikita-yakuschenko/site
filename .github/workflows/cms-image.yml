@@ -15,8 +15,10 @@ permissions:
   contents: read
   packages: write
 
-# A later push waits. Canceling would leave a migration and a deploy half-finished.
-# The group is shared with the site release and the scheduled browser audit: one production gate.
+# cancel-in-progress: false protects the running deploy from being cancelled, so a migration is
+# not cut in half. It does not queue later runs: GitHub keeps one waiting run per group and cancels
+# it when the next arrival replaces it.
+# One production gate is shared with the site release and the scheduled browser audit.
 concurrency:
   group: production-release-gate
   cancel-in-progress: false
