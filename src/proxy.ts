@@ -1,6 +1,7 @@
 import { managedRedirect } from './lib/managed-redirects'
 import { NextResponse, type NextRequest } from 'next/server'
 import { legacyRedirect } from '../config/legacy-redirects'
+import { legacyJournalRedirect } from '../config/legacy-journal-redirects'
 import { REGION_COOKIE, SELECTED_REGION_COOKIE, MOSCOW_SITE_HOST, PRIMARY_SITE_HOST, regionFromSearch, regionFromSiteHost } from './lib/region-traffic'
 import { attributionFromUrl, LEAD_ATTRIBUTION_COOKIE, readAttribution } from './lib/lead-attribution'
 import { BUILT_GALLERY_COOKIE, BUILT_GALLERY_HEADER, BUILT_GALLERY_MAX_AGE, CATALOG_SESSION_COOKIE, CATALOG_SESSION_HEADER, catalogSessionSeed } from './lib/catalog/session'
@@ -31,7 +32,7 @@ export async function proxy(request: NextRequest) {
   if (hostRegion === 'msk' && managed?.hostname === PRIMARY_SITE_HOST) {
     managed.hostname = MOSCOW_SITE_HOST
   }
-  const legacy = managed ? { url: managed, status: 308 as const } : legacyRedirect(new URL(request.url))
+  const legacy = managed ? { url: managed, status: 308 as const } : legacyJournalRedirect(new URL(request.url)) ?? legacyRedirect(new URL(request.url))
   const response = legacy ? NextResponse.redirect(legacy.url, legacy.status) : NextResponse.next({ request: { headers } })
   response.headers.set('X-Request-ID', requestId)
   if (catalogSeed && catalogSeed !== savedCatalogSeed) response.cookies.set(CATALOG_SESSION_COOKIE, catalogSeed, { path: '/', httpOnly: true, sameSite: 'lax', secure: request.nextUrl.protocol === 'https:' })
