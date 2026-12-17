@@ -1,8 +1,9 @@
-import type { Access, CollectionBeforeOperationHook, CollectionConfig, Endpoint, PayloadRequest } from 'payload'
+import { APIError, type Access, type CollectionBeforeOperationHook, type CollectionConfig, type Endpoint, type PayloadRequest } from 'payload'
 import { randomBytes } from 'node:crypto'
 import { authenticated, contentManager, contentWriter } from '../access/staff'
 import { mediaFitResponse } from '../config/media-fit'
 import { notifySiteRevalidate } from '../config/revalidate'
+import { isNumericId } from './numeric-id'
 
 // Имя без расширения. Пустые название и alt не должны блокировать сохранение.
 function labelFromFilename(filename?: string | null) {
@@ -85,6 +86,37 @@ function mediaFitEndpoint(directory: string): Endpoint {
   }
 }
 
+// Payload перед SQL превращает строку из where[id] в число: для `in` — parseFloat,
+// для остальных операторов — Number. Строка из 87 склеенных без разделителей id
+// («104…132») становится числом 1.04e+86, уходит в Postgres строкой «1.04e+86»,
+// и запрос падает с «invalid input syntax for type integer». id из пути
+// /api/media/:id проверяет общий хук requireNumericId (numeric-id.ts), здесь
+// закрываем такой же where[id] в списке.
+const MEDIA_ID_OPERATORS = new Set(['equals', 'not_equals', 'in', 'not_in', 'greater_than', 'greater_than_equal', 'less_than', 'less_than_equal', 'like', 'not_like'])
+
+function assertMediaId(value: unknown) {
+  // Payload режет строку по запятой: where[id][in]=7,8 — обычная запись списка.
+  const values = Array.isArray(value) ? value : typeof value === 'string' && value.includes(',') ? value.split(',') : [value]
+  if (!values.every(isNumericId)) throw new APIError('Некорректный id медиафайла', 400)
+}
+
+function assertMediaIdFilter(where: unknown): void {
+  if (Array.isArray(where)) {
+    where.forEach(assertMediaIdFilter)
+    return
+  }
+  if (!where || typeof where !== 'object') return
+  for (const [key, value] of Object.entries(where as Record<string, unknown>)) {
+    if (key === 'id' && value && typeof value === 'object' && !Array.isArray(value)) {
+      for (const [operator, condition] of Object.entries(value as Record<string, unknown>)) {
+        if (MEDIA_ID_OPERATORS.has(operator)) assertMediaId(condition)
+      }
+      continue
+    }
+    assertMediaIdFilter(value)
+  }
+}
+
 // Анонимный REST-список отдаёт только поля для показа и не больше 100 записей
 // на страницу / 1000 суммарно. Совместимый режим полного списка остаётся у
 // staff: авторизованный REST и Local API проходят без этих ограничений.
@@ -95,6 +127,7 @@ export const PUBLIC_MEDIA_TOTAL_MAX = 1000
 const publicMediaFields = { id: true, url: true, filename: true, width: true, height: true, mimeType: true, alt: true }
 
 export const restrictPublicMediaList: CollectionBeforeOperationHook = ({ args, operation, overrideAccess, req }) => {
+  if (operation === 'read') assertMediaIdFilter((args as { where?: unknown }).where)
   // findByID приходит сюда с той же операцией read, но без limit/page — его не трогаем.
   if (overrideAccess || operation !== 'read' || req.user || req.payloadAPI !== 'REST' || !('limit' in args)) return args
   const requestedLimit = typeof args.limit === 'number' && args.limit > 0 ? args.limit : PUBLIC_MEDIA_PAGE_DEFAULT
