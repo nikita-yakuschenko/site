@@ -6,7 +6,8 @@ import { SITE } from '../../lib/site'
 
 export const metadata: Metadata = {
   title: copy.contacts,
-  description: copy.contactsBody,
+  description:
+    'Контакты «Авангард Строй»: телефон, почта и адрес офиса в Нижнем Новгороде, адрес производства и карта. Напишите или позвоните — ответим по проектам и срокам.',
   alternates: { canonical: '/contacts' },
 }
 
@@ -26,11 +27,11 @@ export default function ContactsPage() {
       about={footerAboutFor(SITE.name)}
     >
       <main>
-        <h1 className="visually-hidden">{copy.contacts}</h1>
         <ContactsSection
           block={{ blockType: 'contactsSection', showEyebrow: false, heading: copy.contacts, body: copy.contactsBody, useSiteContacts: true }}
           contacts={SITE.contacts}
           siteId={SITE.id}
+          headingTag="h1"
         />
       </main>
     </SiteChrome>

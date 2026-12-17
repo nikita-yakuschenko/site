@@ -24,6 +24,7 @@ const PAGES = [
   '/factory-open-day',
   '/privacy',
   '/cookies',
+  '/contacts',
 ]
 
 const JOURNAL_TOPICS = [

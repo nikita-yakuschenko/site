@@ -148,7 +148,7 @@ export function SiteChrome({
     (item) => item.label && item.href && item.href !== "/",
   ) || [
     { label: copy.catalogProjects, href: "/catalog" },
-    { label: copy.contacts, href: "/#contacts" },
+    { label: copy.contacts, href: "/contacts" },
   ]) as Array<{ label: string; href: string }>;
   const years = copyrightYears();
 
