@@ -6,7 +6,7 @@ import type { CatalogProject } from './types'
 import { cmsReadTimeout } from '../cms/budget'
 import type { CmsTag } from '../cms/tags'
 import { readSnapshot } from '../cms/snapshot'
-import { CMSUnavailableError } from '../../server/cms-request'
+import { CMSUnavailableError, fetchCMS } from '../../server/cms-request'
 
 export const resolveProjectBuilt = cache(async (slug: string, publishedOnly = false): Promise<BuiltItem[] | null> => {
   const key = process.env.CMS_SITE_API_KEY
@@ -15,7 +15,7 @@ export const resolveProjectBuilt = cache(async (slug: string, publishedOnly = fa
   const query = new URLSearchParams({ slug })
   if (publishedOnly) query.set('published', '1')
   return readSnapshot('built', publishedOnly ? `${slug}:published` : slug, async () => {
-    const response = await fetch(`${origin}/api/projects/built?${query}`, { headers: { Authorization: `Bearer ${key}` }, next: { revalidate: 30, tags: ['projects'] satisfies CmsTag[] }, signal: AbortSignal.timeout(cmsReadTimeout('built', 2500)) })
+    const response = await fetchCMS(`${origin}/api/projects/built?${query}`, { headers: { Authorization: `Bearer ${key}` }, next: { revalidate: 30, tags: ['projects'] satisfies CmsTag[] }, signal: AbortSignal.timeout(cmsReadTimeout('built', 2500)) })
     if (!response.ok) throw new CMSUnavailableError('built', 'http', response.status)
     const data = await response.json()
     if (!Array.isArray(data.items) || !data.items.every(isBuiltItem)) throw new CMSUnavailableError('built', 'invalid-response', response.status)
