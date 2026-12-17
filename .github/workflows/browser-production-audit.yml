@@ -25,6 +25,8 @@ jobs:
         run: npx playwright install --with-deps chromium firefox webkit
       - name: Check browser launch independently of the site
         run: node scripts/check-diagnostic-browsers.mjs
+      - name: Check the audited target answers before the suite
+        run: node scripts/check-audit-target.mjs
       - run: npm run diagnostics:production
       - name: Capture independent SmartCaptcha evidence
         if: failure()

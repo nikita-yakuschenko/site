@@ -5,6 +5,7 @@ import { groupFindings, scenarioKey, type DiagnosticRun, type Finding } from './
 
 class DiagnosticReporter implements Reporter {
   private runs: DiagnosticRun[] = []
+  private cases = new Map<string, { browser: string; scenario: string; statuses: string[] }>()
   onTestEnd(test: TestCase, result: TestResult) {
     const attachment = result.attachments.find(item => item.name === 'browser-diagnostics')
     let findings: Finding[] = []
@@ -18,9 +19,19 @@ class DiagnosticReporter implements Reporter {
       screenshot: relativePath(result.attachments.find(item => item.name === 'failure-screenshot')?.path),
       trace: relativePath(result.attachments.find(item => item.name === 'trace')?.path),
     })
+    const caseResult = this.cases.get(test.id) || { browser: test.parent.project()?.name || 'unknown', scenario: scenarioKey(test.title), statuses: [] }
+    caseResult.statuses.push(result.status)
+    this.cases.set(test.id, caseResult)
   }
   onEnd() {
     const findings = groupFindings(this.runs)
+    const cases = [...this.cases.values()]
+    const lastStatus = (caseResult: { statuses: string[] }) => caseResult.statuses[caseResult.statuses.length - 1]
+    // A retried scenario that failed at least once is still a signal. Name it, so a
+    // green run (Playwright exits 0 on flaky) cannot absorb a render degradation.
+    const flaky = cases.filter(caseResult => caseResult.statuses.length > 1 && lastStatus(caseResult) === 'passed'
+      && caseResult.statuses.some(status => status !== 'passed'))
+
     mkdirSync('diagnostics-results', { recursive: true })
     writeFileSync('diagnostics-results/diagnostics.json', JSON.stringify({
       generatedAt: new Date().toISOString(),
@@ -35,6 +46,9 @@ class DiagnosticReporter implements Reporter {
       '# Browser diagnostics',
       '',
       `Runs: ${this.runs.length}; failed: ${this.runs.filter(run => run.status !== 'passed').length}; grouped findings: ${findings.length}.`,
+      flaky.length
+        ? `Flaky: ${flaky.length} — ${flaky.map(caseResult => `[${caseResult.browser}] ${caseResult.scenario}`).join('; ')}.`
+        : 'Flaky: 0.',
       '',
       '| Severity | Browser | Scenario | Category | Count | Synthetic frequency | Message |',
       '|---|---|---|---|---:|---:|---|',
