@@ -102,8 +102,19 @@ try {
   if (counts['msk.avgst.ru'].journal !== 0) throw new Error(`msk.avgst.ru sitemap: остались журнальные адреса (${counts['msk.avgst.ru'].journal})`)
   if (counts['msk.avgst.ru'].total !== counts['avgst.ru'].total - 320) throw new Error(`msk.avgst.ru sitemap: ${counts['msk.avgst.ru'].total} адресов вместо ${counts['avgst.ru'].total - 320}`)
 
-  const legacy = await request('/articles/tpost/0123456789-4-laifhaka-kotorie-pomogut-vam-sdelat-in', 'msk.avgst.ru')
-  if (legacy.status !== 301 || !/\/journal\//.test(legacy.location ?? '')) throw new Error(`msk: старый адрес статьи отдал ${legacy.status} ${legacy.location}`)
+  // Старые адреса блога ведут в журнал на том же хосте; неизвестный слаг — 404,
+  // иначе робот уходит по 307 на мёртвые страницы old.avgst.ru.
+  for (const host of ['avgst.ru', 'msk.avgst.ru']) {
+    for (const prefix of ['/tpost', '/articles/tpost']) {
+      const legacy = await request(`${prefix}/0123456789-${article}`, host)
+      const location = legacy.location && new URL(legacy.location, `https://${host}`)
+      if (legacy.status !== 301 || location?.host !== host || location?.pathname !== `/journal/${article}`) {
+        throw new Error(`${host} ${prefix}: старый адрес отдал ${legacy.status} ${legacy.location}`)
+      }
+    }
+    const missing = await request('/tpost/0000000000-nesushchestvuyushchiy-slag', host)
+    if (missing.status !== 404 || missing.location) throw new Error(`${host}: неизвестный старый адрес отдал ${missing.status} ${missing.location}`)
+  }
 
   console.log(`journal render OK: / ${home.status}, /journal/${article} ${page.status}, sitemap avgst ${counts['avgst.ru'].total} / msk ${counts['msk.avgst.ru'].total}`)
 } finally {
