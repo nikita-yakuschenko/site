@@ -589,6 +589,22 @@
 
 .journal-feed-loader { display: grid; justify-items: center; align-items: center; min-height: 48px; color: var(--ink-1); font-size: .875rem; }
 
+.journal-pagination {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-block-start: 24px;
+}
+.journal-pagination > :first-child { justify-self: start; }
+.journal-pagination > :last-child { justify-self: end; }
+.journal-pagination-status { color: var(--ink-1); font-size: .875rem; text-align: center; }
+@media (max-width: 569px) {
+  .journal-pagination { grid-template-columns: 1fr; }
+  .journal-pagination > :first-child, .journal-pagination > :last-child { justify-self: stretch; }
+  .journal-pagination .btn { width: 100%; }
+}
+
 .journal-feed-main-banner {
   margin: 20px auto 28px;
 }

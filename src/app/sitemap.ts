@@ -5,6 +5,8 @@ import { EXPOSITION_PLACES } from '../lib/exposition'
 import { SITE } from '../lib/site'
 import { isCMSUnavailable } from '../server/cms-request'
 import { searchOrigin } from '../server/search-origin'
+import { listJournalPosts } from './journal/archive'
+import { articleTopics, headerTopics } from './journal/content'
 
 const PAGES = [
   '/',
@@ -24,9 +26,20 @@ const PAGES = [
   '/cookies',
 ]
 
+const JOURNAL_TOPICS = [
+  ...headerTopics.filter(topic => topic.slug !== 'news' && topic.slug !== 'articles').map(topic => topic.slug),
+  ...articleTopics.map(topic => topic.slug),
+]
+
 function projectPath(slug: string): string | null {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null
   return `/catalog/${slug}`
+}
+
+function journalEntry(path: string, publishedAt?: string): MetadataRoute.Sitemap[number] {
+  if (!publishedAt) return { url: path }
+  const lastModified = new Date(publishedAt)
+  return Number.isNaN(lastModified.getTime()) ? { url: path } : { url: path, lastModified }
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -47,5 +60,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return path ? [path] : []
     }),
   ]
-  return [...new Set(paths)].map(path => ({ url: new URL(path, origin).href }))
+  const journal = [
+    journalEntry('/journal'),
+    ...JOURNAL_TOPICS.map(slug => journalEntry(`/journal/topic/${slug}`)),
+    ...listJournalPosts().map(post => journalEntry(`/journal/${post.slug}`, post.publishedAt)),
+  ]
+  return [
+    ...[...new Set(paths)].map(path => ({ url: new URL(path, origin).href })),
+    ...journal.map(entry => ({ ...entry, url: new URL(entry.url, origin).href })),
+  ]
 }

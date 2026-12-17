@@ -36,6 +36,11 @@ export type Story = {
 export const getJournalSection = (slug: string) => sections.find(section => section.slug === slug)
 export const getTopic = (slug: string | null): Topic | undefined => sections.find((section): section is Topic => section.slug === slug && section.slug !== 'news' && section.slug !== 'articles')
 export const articleUrl = (slug: string) => `/journal/${slug}`
+export const JOURNAL_PAGE_SIZE = 12
+export const journalPageFromParam = (value: string | undefined) => {
+  const page = Number.parseInt(value ?? '', 10)
+  return Number.isInteger(page) && page > 1 ? page : 1
+}
 const publicationDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeZone: 'Europe/Moscow' })
 export const formatPublicationDate = (publishedAt: string) => publicationDate.format(new Date(publishedAt))
 export const readingMinutes = (story: Story) =>
