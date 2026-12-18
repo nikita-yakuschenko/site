@@ -182,10 +182,11 @@ async function deliverBitrixLead(settings: LeadDeliverySettings, base: URL, lead
   // Без категории Битрикс24 молча создаст сделку в воронке 0.
   if (!/^\d+$/.test(category)) throw new Error('integration-category-missing')
   const stage = text(process.env[bitrixStageEnv]) || text(settings.bitrixStageId) || `C${category}:NEW`
+  const forceTest = (process.env.LEAD_DELIVERY_FORCE_TEST || '').trim() === '1'
   const name = text(lead.name)
   const email = text(meta.email)
   const contact: Record<string, unknown> = { PHONE: [{ VALUE: lead.phone, VALUE_TYPE: 'WORK' }] }
-  if (name) contact.NAME = name
+  if (name) contact.NAME = forceTest ? `[DEV] ${name}` : name
   if (email) contact.EMAIL = [{ VALUE: email, VALUE_TYPE: 'WORK' }]
   let contactId = ''
   let contactFailure = false
@@ -201,9 +202,10 @@ async function deliverBitrixLead(settings: LeadDeliverySettings, base: URL, lead
   const quizResult = text(meta.quizResult) || text(meta.quiz_result)
   const comments = [requestDetails(lead), marketingDetails(lead)].filter(Boolean).join('\n\n')
   const commentText = contactFailure ? [comments, 'Контакт не создан в Битрикс24'].filter(Boolean).join('\n\n') : comments
-  const forceTest = (process.env.LEAD_DELIVERY_FORCE_TEST || '').trim() === '1'
+  // Пустое название Битрикс24 показывает как «Сделка #N»; подставляем понятную заглушку.
+  const subject = text(title) || 'Заявка с сайта'
   const fields: Record<string, unknown> = {
-    TITLE: forceTest ? `[DEV] ${title}` : title,
+    TITLE: forceTest ? `[DEV] ${subject}` : subject,
     CATEGORY_ID: Number(category),
     STAGE_ID: stage,
     ...(commentText ? { COMMENTS: commentText } : {}),

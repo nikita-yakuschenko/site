@@ -89,11 +89,23 @@ test('префикс [DEV] и SOURCE_DESCRIPTION отправляются тол
   await deliverLead(settings, lead, 'req-3', plain.request)
   assert.equal(plain.calls[1].body.fields.TITLE, title)
   assert.equal('SOURCE_DESCRIPTION' in plain.calls[1].body.fields, false)
+  assert.equal(plain.calls[0].body.fields.NAME, 'Александр')
   process.env.LEAD_DELIVERY_FORCE_TEST = '1'
   const forced = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
   await deliverLead(settings, lead, 'req-4', forced.request)
   assert.equal(forced.calls[1].body.fields.TITLE, `[DEV] ${title}`)
   assert.equal(forced.calls[1].body.fields.SOURCE_DESCRIPTION, 'dev-стенд')
+  assert.equal(forced.calls[0].body.fields.NAME, '[DEV] Александр')
+}))
+
+test('пустое название сделки заменяется заглушкой, метка [DEV] только при LEAD_DELIVERY_FORCE_TEST', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined }, async () => {
+  const plain = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+  await deliverLead(settings, lead, 'req-14', plain.request, '')
+  assert.equal(plain.calls[1].body.fields.TITLE, 'Заявка с сайта')
+  process.env.LEAD_DELIVERY_FORCE_TEST = '1'
+  const forced = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+  await deliverLead(settings, lead, 'req-15', forced.request, '  ')
+  assert.equal(forced.calls[1].body.fields.TITLE, '[DEV] Заявка с сайта')
 }))
 
 test('без воронки передача не выполняется и не ходит в сеть', () => withEnv({ LEAD_DELIVERY_CATEGORY: undefined }, async () => {
