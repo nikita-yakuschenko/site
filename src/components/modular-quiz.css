@@ -240,6 +240,16 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   }
 }
 
+/* На телефоне заголовки шагов занимают то одну, то две строки, и низ
+   панели гуляет на строку. Держим зону заголовка по самой длинной
+   формулировке — две строки. Только у вопросов: у контактов и финала
+   заголовок свой и панель не раздувает. */
+@media (max-width: 639px) {
+  .mquiz__form:has(> .mquiz__options) > .mquiz__title {
+    min-height: 2.6em;
+  }
+}
+
 .mquiz .mquiz__title:focus,
 .mquiz .mquiz__title:focus-visible {
   outline: none;
