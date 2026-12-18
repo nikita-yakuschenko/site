@@ -7,6 +7,7 @@ import { copy, nbspText } from '../lib/copy'
 import { noAutofillFieldProps, noAutofillFormProps } from '../lib/no-autofill'
 import {
   MODULAR_QUIZ_CONTACTS,
+  MODULAR_QUIZ_COPY,
   MODULAR_QUIZ_INTRO,
   MODULAR_QUIZ_MANAGER,
   MODULAR_QUIZ_QUESTIONS,
@@ -32,6 +33,9 @@ const CONTACTS_STEP = MODULAR_QUIZ_QUESTIONS.length
 const NAV_KEYS = /^(Arrow(Up|Down|Left|Right)|Home|End)$/
 
 export function ModularQuiz() {
+  // Тексты подтверждения и сноски живут в конфиге: режим переключается
+  // флагом, компонент не знает конкретных формулировок.
+  const quizCopy = MODULAR_QUIZ_COPY.testMode ? MODULAR_QUIZ_COPY.test : MODULAR_QUIZ_COPY.live
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<Answers>({})
   const [name, setName] = useState('')
@@ -301,9 +305,9 @@ export function ModularQuiz() {
               {phase === 'sending' ? 'Проверяем' : 'Оставить заявку'}
             </button>
           </div>
-          <p className="mquiz__note">
-            {nbspText('Это тестовый маршрут: заявка никуда не отправится.')}
-          </p>
+          {quizCopy.notice ? (
+            <p className="mquiz__note">{nbspText(quizCopy.notice)}</p>
+          ) : null}
         </form>
 
         {/* Отправка и успех живут поверх формы контактов в той же ячейке
@@ -313,10 +317,8 @@ export function ModularQuiz() {
           <FormSuccessAnimation
             active
             className="lead-submit-feedback mquiz__feedback"
-            title={nbspText('Тестовая заявка принята')}
-            description={nbspText(
-              'Приёмник отключён: ни в CRM, ни менеджеру, ни в почту данные не ушли. В рабочей версии здесь было бы подтверждение и расчёт.',
-            )}
+            title={nbspText(quizCopy.successTitle)}
+            description={nbspText(quizCopy.successBody)}
             onComplete={() => {
               // При reduce анимация заканчивается мгновенно: держим текстовое
               // подтверждение читаемым, иначе пользователь сразу увидит сводку.
@@ -340,7 +342,7 @@ export function ModularQuiz() {
     node: (
       <div className="mquiz__done">
         <h2 className="mquiz__title" ref={finished ? heading : null} tabIndex={-1}>
-          {nbspText('Тестовая заявка: данные никуда не отправлены')}
+          {nbspText(quizCopy.doneTitle)}
         </h2>
         <dl className="mquiz__summary">
           {MODULAR_QUIZ_QUESTIONS.map((item) => (

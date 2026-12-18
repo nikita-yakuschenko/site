@@ -80,3 +80,43 @@ export const MODULAR_QUIZ_CONTACTS = {
   title: 'Куда отправить расчёт?',
   message: 'Спасибо, подберу варианты проектов и рассчитаю стоимость.',
 } as const
+
+/**
+ * Тексты тестового и рабочего режима.
+ *
+ * `testMode` — единственный переключатель: пока он `true`, показываются
+ * тестовые формулировки, после подключения приёмника флаг меняется на
+ * `false` и берётся набор `live`. Компонент квиза не содержит этих строк
+ * в JSX, поэтому смена режима не требует правок разметки.
+ *
+ * Когда появится ответ сервера, `live` можно собирать по `delivery`
+ * (`sent` / `queued` / `failed` / `none`), не меняя компонент.
+ */
+export type ModularQuizCopy = {
+  readonly notice: string
+  readonly successTitle: string
+  readonly successBody: string
+  readonly doneTitle: string
+}
+
+export const MODULAR_QUIZ_COPY: {
+  readonly testMode: boolean
+  readonly test: ModularQuizCopy
+  readonly live: ModularQuizCopy
+} = {
+  testMode: true,
+  test: {
+    notice: 'Это тестовый маршрут: заявка никуда не отправится.',
+    successTitle: 'Тестовая заявка принята',
+    successBody:
+      'Приёмник отключён: ни в CRM, ни менеджеру, ни в почту данные не ушли. В рабочей версии здесь было бы подтверждение и расчёт.',
+    doneTitle: 'Тестовая заявка: данные никуда не отправлены',
+  },
+  live: {
+    // В рабочем режиме сноски про тестовый маршрут нет.
+    notice: '',
+    successTitle: 'Заявка принята',
+    successBody: 'Дмитрий свяжется с вами и пришлёт расчёт.',
+    doneTitle: 'Заявка принята',
+  },
+}
