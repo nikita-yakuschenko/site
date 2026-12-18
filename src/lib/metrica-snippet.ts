@@ -14,8 +14,8 @@ k=e.createElement(t);a=e.getElementsByTagName(t)[0];k.async=1;k.src=r;a.parentNo
 })(window,document,"script","https://mc.yandex.ru/metrika/tag.js?id=${id}","ym");
 ym(${id},"init",{
 ssr:true,
-webvisor:true,
-clickmap:true,
+webvisor:false,
+clickmap:false,
 ecommerce:"dataLayer",
 referrer:document.referrer,
 url:location.href,

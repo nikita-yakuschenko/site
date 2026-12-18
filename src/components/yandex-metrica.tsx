@@ -43,8 +43,8 @@ function loadOnce(counter: number): void {
 
   w.ym(counter, "init", {
     ssr: true,
-    webvisor: true,
-    clickmap: true,
+    webvisor: false,
+    clickmap: false,
     ecommerce: "dataLayer",
     referrer: document.referrer,
     url: location.href,
