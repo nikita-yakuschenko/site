@@ -9,14 +9,16 @@ process.env.PAYLOAD_SECRET = 'b24-unit-test-secret-at-least-32-chars'
 
 const listing = 'https://www.avito.ru/nizhniy_novgorod/doma_dachi_kottedzhi/8340486818'
 
-function stubFetch(results: Record<string, unknown>, fail: (call: { method: string, body: Record<string, unknown> }) => boolean = () => false) {
+function stubFetch(results: Record<string, unknown>, fail: (call: { method: string, body: Record<string, unknown> }) => boolean = () => false, sequence: Record<string, unknown[]> = {}) {
   const calls: { method: string, body: Record<string, unknown> }[] = []
   const original = globalThis.fetch
   globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
     const method = String(url).match(/rest\/(.+?)\.json$/)?.[1] || ''
     const call = { method, body: JSON.parse(String(init?.body)) }
     calls.push(call)
-    return Response.json(fail(call) ? { error: 'FAIL' } : { result: results[method] ?? true })
+    const queue = sequence[method]
+    const queued = queue?.length ? queue.shift() : results[method]
+    return Response.json(fail(call) ? { error: 'FAIL' } : { result: queued ?? true })
   }) as typeof fetch
   return { calls, restore: () => { globalThis.fetch = original } }
 }
@@ -58,8 +60,8 @@ test('Avito listing URL is found in nested session history only when present', (
 })
 
 test('a deal from the Avito line moves to category 91 only for the target listing', async () => {
-  const history = { chat: [{ text: `Ссылка на объявление в Avito: ${listing}` }] }
-  for (const [historyResult, moved] of [[history, true], [{ chat: [{ text: 'Ссылка на объявление в Avito: https://www.avito.ru/999' }] }, false]] as const) {
+  const history = { message: { chat: [{ text: `Ссылка на объявление в Avito: ${listing}` }] }, hasNextPage: false }
+  for (const [historyResult, moved] of [[history, true], [{ message: { chat: [{ text: 'Ссылка на объявление в Avito: https://www.avito.ru/999' }] }, hasNextPage: false }, false]] as const) {
     const { calls, restore } = stubFetch({
       'crm.deal.get': { SOURCE_ID: '17|AVITO', CONTACT_ID: 42 },
       'crm.activity.list': [{ ASSOCIATED_ENTITY_ID: 55 }],
@@ -83,7 +85,7 @@ test('a deal from the Avito line moves to category 91 only for the target listin
 })
 
 test('a failed contact update does not cancel the Avito deal move', async () => {
-  const history = { chat: [{ text: `Ссылка на объявление в Avito: ${listing}` }] }
+  const history = { message: { chat: [{ text: `Ссылка на объявление в Avito: ${listing}` }] }, hasNextPage: false }
   const { calls, restore } = stubFetch({
     'crm.deal.get': { SOURCE_ID: '17|AVITO', CONTACT_ID: 42 },
     'crm.activity.list': [{ ASSOCIATED_ENTITY_ID: 55 }],
@@ -96,6 +98,56 @@ test('a failed contact update does not cancel the Avito deal move', async () => 
   assert.deepEqual(result, { moved: true })
   const dealUpdate = calls.find(call => call.method === 'crm.item.update' && call.body.entityTypeId === 2)
   assert.equal((dealUpdate?.body.fields as { assignedById: number }).assignedById, 199)
+})
+
+test('a listing on a later history page is paged to and moves the deal', async () => {
+  const firstPage = { message: { chat: [{ text: 'Обращение перенаправлено по правилам очереди' }] }, nextId: 85851, nextDate: 1773224138, hasNextPage: true }
+  const secondPage = { message: { chat: [{ text: `Ссылка на объявление в Avito: ${listing}[/URL]` }] }, nextId: null, nextDate: null, hasNextPage: false }
+  const { calls, restore } = stubFetch({
+    'crm.deal.get': { SOURCE_ID: '17|AVITO', CONTACT_ID: 42 },
+    'crm.activity.list': [{ ASSOCIATED_ENTITY_ID: 55 }],
+  }, () => false, { 'imopenlines.session.history.get': [firstPage, secondPage] })
+  let result: unknown
+  try { result = await handleDealAdded(payloadWithTokens(), 700) } finally { restore() }
+  assert.deepEqual(result, { moved: true })
+  const history = calls.filter(call => call.method === 'imopenlines.session.history.get')
+  assert.equal(history.length, 2)
+  assert.equal(history[0].body.LIMIT, 200)
+  assert.equal(history[1].body.LAST_ID, 85851)
+  assert.equal(history[1].body.LAST_DATE, 1773224138)
+  const update = calls.find(call => call.method === 'crm.item.update' && call.body.entityTypeId === 2)
+  assert.ok(update)
+  assert.equal((update.body.fields as { categoryId: number }).categoryId, 91)
+})
+
+test('paging stops as soon as the listing is found', async () => {
+  const { calls, restore } = stubFetch({
+    'crm.deal.get': { SOURCE_ID: '17|AVITO' },
+    'crm.activity.list': [{ ASSOCIATED_ENTITY_ID: 55 }],
+  }, () => false, {
+    'imopenlines.session.history.get': [{ message: { chat: [{ text: `Ссылка на объявление в Avito: ${listing}` }] }, nextId: 85851, nextDate: 1773224138, hasNextPage: true }],
+  })
+  try { await handleDealAdded(payloadWithTokens(), 700) } finally { restore() }
+  assert.equal(calls.filter(call => call.method === 'imopenlines.session.history.get').length, 1)
+  assert.ok(calls.some(call => call.method === 'crm.item.update'))
+})
+
+test('history is paged at most five times and a foreign listing is skipped', async () => {
+  const pages = Array.from({ length: 6 }, (_, index) => ({
+    message: { chat: [{ text: `Обращение перенаправлено по правилам очереди ${index}` }] },
+    nextId: 85851 + index,
+    nextDate: 1773224138 + index,
+    hasNextPage: true,
+  }))
+  const { calls, restore } = stubFetch({
+    'crm.deal.get': { SOURCE_ID: '17|AVITO' },
+    'crm.activity.list': [{ ASSOCIATED_ENTITY_ID: 55 }],
+  }, () => false, { 'imopenlines.session.history.get': pages })
+  let result: unknown
+  try { result = await handleDealAdded(payloadWithTokens(), 700) } finally { restore() }
+  assert.deepEqual(result, { skipped: 'listing' })
+  assert.equal(calls.filter(call => call.method === 'imopenlines.session.history.get').length, 5)
+  assert.equal(calls.filter(call => call.method === 'crm.item.update').length, 0)
 })
 
 test('a deal from another source is left alone without reading activities', async () => {
