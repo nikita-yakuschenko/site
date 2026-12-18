@@ -9,13 +9,14 @@ process.env.PAYLOAD_SECRET = 'b24-unit-test-secret-at-least-32-chars'
 
 const listing = 'https://www.avito.ru/nizhniy_novgorod/doma_dachi_kottedzhi/8340486818'
 
-function stubFetch(results: Record<string, unknown>) {
+function stubFetch(results: Record<string, unknown>, fail: (call: { method: string, body: Record<string, unknown> }) => boolean = () => false) {
   const calls: { method: string, body: Record<string, unknown> }[] = []
   const original = globalThis.fetch
   globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
     const method = String(url).match(/rest\/(.+?)\.json$/)?.[1] || ''
-    calls.push({ method, body: JSON.parse(String(init?.body)) })
-    return Response.json({ result: results[method] ?? true })
+    const call = { method, body: JSON.parse(String(init?.body)) }
+    calls.push(call)
+    return Response.json(fail(call) ? { error: 'FAIL' } : { result: results[method] ?? true })
   }) as typeof fetch
   return { calls, restore: () => { globalThis.fetch = original } }
 }
@@ -23,6 +24,7 @@ function stubFetch(results: Record<string, unknown>) {
 function payloadWithTokens() {
   return {
     find: async () => ({ docs: [{ id: 1, accessToken: seal('access'), refreshToken: seal('refresh'), expiresAt: new Date(Date.now() + 3600_000).toISOString() }] }),
+    logger: { info() {}, warn() {}, error() {} },
   } as unknown as never
 }
 
@@ -59,7 +61,7 @@ test('a deal from the Avito line moves to category 91 only for the target listin
   const history = { chat: [{ text: `Ссылка на объявление в Avito: ${listing}` }] }
   for (const [historyResult, moved] of [[history, true], [{ chat: [{ text: 'Ссылка на объявление в Avito: https://www.avito.ru/999' }] }, false]] as const) {
     const { calls, restore } = stubFetch({
-      'crm.deal.get': { SOURCE_ID: '17|AVITO' },
+      'crm.deal.get': { SOURCE_ID: '17|AVITO', CONTACT_ID: 42 },
       'crm.activity.list': [{ ASSOCIATED_ENTITY_ID: 55 }],
       'imopenlines.session.history.get': historyResult,
     })
@@ -72,8 +74,28 @@ test('a deal from the Avito line moves to category 91 only for the target listin
       assert.equal(update.body.entityTypeId, 2)
       assert.equal(update.body.id, 700)
       assert.equal((update.body.fields as { stageId: string }).stageId, 'C91:NEW')
+      assert.equal((update.body.fields as { assignedById: number }).assignedById, 199)
+      const contactUpdate = calls.find(call => call.method === 'crm.item.update' && call.body.entityTypeId === 3)
+      assert.equal(contactUpdate?.body.id, 42)
+      assert.deepEqual(contactUpdate?.body.fields, { assignedById: 199 })
     }
   }
+})
+
+test('a failed contact update does not cancel the Avito deal move', async () => {
+  const history = { chat: [{ text: `Ссылка на объявление в Avito: ${listing}` }] }
+  const { calls, restore } = stubFetch({
+    'crm.deal.get': { SOURCE_ID: '17|AVITO', CONTACT_ID: 42 },
+    'crm.activity.list': [{ ASSOCIATED_ENTITY_ID: 55 }],
+    'imopenlines.session.history.get': history,
+  }, call => call.body.entityTypeId === 3)
+  let result: unknown
+  try {
+    result = await handleDealAdded(payloadWithTokens(), 700)
+  } finally { restore() }
+  assert.deepEqual(result, { moved: true })
+  const dealUpdate = calls.find(call => call.method === 'crm.item.update' && call.body.entityTypeId === 2)
+  assert.equal((dealUpdate?.body.fields as { assignedById: number }).assignedById, 199)
 })
 
 test('a deal from another source is left alone without reading activities', async () => {
