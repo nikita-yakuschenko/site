@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { preserveProjectState } from '../src/config/project-publication'
+import { preserveProjectState, releaseProjectHeroSlot } from '../src/config/project-publication'
 import { projectPublicationStatus } from '../src/config/project-publication-status'
+import { projectChangeEffects } from '../src/collections/Projects'
 
 test('saving outdated editorial versions preserves live counters and distinguishes unpublication', async () => {
   const row = { code: 'ORIGINAL', _status: 'published', unpublished_at: null, like_count: '4', share_count: '3', view_count: '120', like_voters: ['visitor'], share_voters: ['share'] }
@@ -19,4 +20,53 @@ test('saving outdated editorial versions preserves live counters and distinguish
   assert.equal((await save({ _status: 'published' })).unpublishedAt, null)
   assert.equal(queries, 3)
   assert.equal(projectPublicationStatus({ _status: 'draft' }), 'draft')
+})
+
+// Сырое SQL-выражение drizzle несёт текст по частям, а значения — отдельными параметрами.
+function readStatement(query: unknown) {
+  const text: string[] = [], params: unknown[] = []
+  const walk = (chunk: unknown): void => {
+    if (typeof chunk === 'string') { text.push(chunk); return }
+    if (typeof chunk === 'number' || typeof chunk === 'boolean' || chunk === null) { text.push('?'); params.push(chunk); return }
+    if (Array.isArray(chunk)) { chunk.forEach(walk); return }
+    if (!chunk || typeof chunk !== 'object') return
+    const node = chunk as { queryChunks?: unknown[]; value?: unknown }
+    if (node.queryChunks) { node.queryChunks.forEach(walk); return }
+    if (Array.isArray(node.value) && node.value.every(part => typeof part === 'string')) { text.push(node.value.join('')); return }
+    Object.values(node).forEach(walk)
+  }
+  walk(query)
+  return { text: text.join(''), params }
+}
+
+test('публикация закреплённого проекта освобождает слот у прошлого держателя в своей транзакции', async () => {
+  const statements: { text: string; params: unknown[] }[] = []
+  const tx = { execute: async (query: unknown) => { statements.push(readStatement(query)); return { rows: [] } } }
+  const req = { transactionID: Promise.resolve('tx'), payload: { db: { sessions: { tx: { db: tx } }, drizzle: { execute: () => { throw new Error('Must use saving transaction') } } } } }
+  const save = (data: Record<string, unknown>) => releaseProjectHeroSlot({ operation: 'update', data, originalDoc: { id: 24 }, req } as never)
+
+  // Черновик живёт только в таблице версий и не может занять слот в каталоге.
+  assert.deepEqual(await save({ _status: 'draft', hero_product: 2 }), { _status: 'draft', hero_product: 2 })
+  assert.equal(statements.length, 0)
+  // Публикация без закрепления никого не сдвигает.
+  await save({ _status: 'published', hero_product: null })
+  assert.equal(statements.length, 0)
+
+  // Публикация со слотом снимает его с прежнего проекта до записи базовой строки;
+  // иначе projects_hero_product_idx отклонит сохранение вместе с новой обложкой.
+  await save({ _status: 'published', hero_product: 2 })
+  assert.equal(statements.length, 2)
+  assert.match(statements[0].text, /pg_advisory_xact_lock/)
+  assert.deepEqual(statements[0].params, [])
+  assert.match(statements[1].text, /UPDATE projects SET hero_product = NULL WHERE hero_product = \? AND id <> \?/)
+  assert.deepEqual(statements[1].params, [2, 24])
+})
+
+test('после сохранения проекта сайт получает устаревший тег projects', () => {
+  const tags: string[][] = []
+  let mediaCleared = 0
+  const doc = { id: 24 }
+  assert.equal(projectChangeEffects(doc, list => tags.push(list), () => mediaCleared++), doc)
+  assert.deepEqual(tags, [['projects']])
+  assert.equal(mediaCleared, 1)
 })

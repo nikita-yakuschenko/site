@@ -1,5 +1,5 @@
 import { clearPublicMediaCache } from './Media'
-import { preserveProjectState } from '../config/project-publication'
+import { preserveProjectState, releaseProjectHeroSlot } from '../config/project-publication'
 import type { CollectionConfig, Field } from 'payload'
 import { TECHNOLOGY_OPTIONS } from '../../../src/lib/catalog/types'
 import { authenticated, contentManager, contentWriter, privilegedField } from '../access/staff'
@@ -41,6 +41,13 @@ const integerCount = (minimum: number) => (value: unknown) => typeof value === '
 const focus = (previewKey: string, previewTitle: string): Field => ({ name: `${previewKey}Preview`, type: 'ui', custom: { previewKey, previewTitle }, admin: { components: { Field: './components/admin/ProjectSectionPreview#ProjectSectionPreview' } } })
 const galleryBatch = (target: 'exteriors' | 'interiors' | 'built') => ({ path: './components/admin/ProjectImageUpload#GalleryBatchUpload', clientProps: { target } })
 
+// One place for the post-save signal, injectable so tests can observe the tag.
+export function projectChangeEffects<T>(doc: T, notify: (tags: string[]) => void = notifySiteRevalidate, clearMedia: () => void = clearPublicMediaCache): T {
+  clearMedia()
+  notify(['projects'])
+  return doc
+}
+
 export const Projects: CollectionConfig = {
   slug: 'projects',
   labels: { singular: 'Запись каталога', plural: 'Каталог' },
@@ -49,7 +56,7 @@ export const Projects: CollectionConfig = {
   versions: { drafts: true, maxPerDoc: 20 },
   access: { read: authenticated, create: contentWriter, update: contentWriter, delete: contentManager },
   endpoints: [projectCopyEndpoint, ...projectOrderEndpoints, projectHeroEndpoint, projectExteriorsEndpoint, projectInteriorsEndpoint, projectBuiltEndpoint, projectNextStepsEndpoint, projectPlansEndpoint, projectConfigurationsEndpoint, projectCatalogEndpoint, projectPartnerCabinetEndpoint, projectYmlOptionsEndpoint, projectYmlEndpoint, projectYmlFeedEndpoint, projectReactionsEndpoint, projectReactionsWriteEndpoint, projectViewsEndpoint],
-  hooks: { afterChange: [({ doc }) => { clearPublicMediaCache(); notifySiteRevalidate(['projects']); return doc }], afterDelete: [({ doc }) => { clearPublicMediaCache(); notifySiteRevalidate(['projects']); return doc }], beforeDelete: [async ({ id, req }) => {
+  hooks: { afterChange: [({ doc }) => projectChangeEffects(doc)], afterDelete: [({ doc }) => projectChangeEffects(doc)], beforeDelete: [async ({ id, req }) => {
     // Price rows require a project, so they go first
     await req.payload.delete({ collection: 'project-prices', where: { project: { equals: id } }, req, overrideAccess: true })
   }], beforeValidate: [async ({ data, operation, req }) => {
@@ -100,7 +107,7 @@ export const Projects: CollectionConfig = {
     for (const field of ['exteriors', 'interiors', 'built'] as const) if (Array.isArray(data[field]) && data[field].some((row: { photo?: unknown }) => row.photo)) data[`${field}ContentSource`] = 'database'
     if (Array.isArray(data.plans) && data.plans.length > 0) data.plansContentSource = 'database'
     return data
-  }, preserveProjectState] },
+  }, releaseProjectHeroSlot, preserveProjectState] },
   fields: [
     { type: 'row', admin: { className: 'project-details-row' }, fields: [
       { name: 'recordType', label: 'Тип записи', type: 'select', required: true, defaultValue: 'project', options: [{ label: 'Проект дома', value: 'project' }, { label: 'Готовый дом', value: 'ready-home' }] },
