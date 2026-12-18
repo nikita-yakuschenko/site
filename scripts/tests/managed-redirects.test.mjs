@@ -25,6 +25,8 @@ const server = http.createServer((request, response) => {
 })
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 process.env.REDIRECT_REGISTRY_URL = `http://127.0.0.1:${server.address().port}/api/pages/redirects`
+// В браузерных прогонах CI стоит fixture-флаг, который выключает managed-переадресации.
+delete process.env.BROWSER_DIAGNOSTICS_FIXTURE_CATALOG
 
 after(() => { server.closeAllConnections(); server.close() })
 
