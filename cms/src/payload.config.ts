@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
 import { Users } from './collections/Users'
+import { B24Auth } from './collections/B24Auth'
 import { Pages, Blocks, Forms } from './collections/Structure'
 import { Projects } from './collections/Projects'
 import { Stories } from './collections/Stories'
@@ -16,6 +17,7 @@ import { AutomationImports, AutomationJobs, AutomationSettings, EventRegistratio
 import { JournalReactions } from './collections/JournalReactions'
 import { createMedia } from './collections/Media'
 import { withNumericIdGuard } from './collections/numeric-id'
+import { b24EventEndpoint, b24OauthEndpoint } from './b24/endpoints'
 import { readEnvironment } from './config/environment'
 import { migrations } from './migrations'
 import { shouldSeedSite } from './seed/standard-site'
@@ -85,13 +87,14 @@ export default buildConfig({
   },
   cors: [environment.publicURL],
   csrf: [environment.publicURL],
+  endpoints: [b24OauthEndpoint, b24EventEndpoint],
   cookiePrefix: 'avgst-cms',
   graphQL: { disable: true },
   telemetry: false,
   debug: false,
   defaultDepth: 0,
   maxDepth: 3,
-  collections: [RequestLimits, JournalReactions, Users, Pages, Blocks, Forms, Projects, Stories, ProjectPrices, LeadSubmissions, ReferralParticipants, Events, EventRegistrations, AutomationJobs, AutomationImports, createMedia({ directory: path.resolve(environment.mediaDir), uploadsEnabled: environment.uploadsEnabled })].map(withNumericIdGuard),
+  collections: [RequestLimits, JournalReactions, B24Auth, Users, Pages, Blocks, Forms, Projects, Stories, ProjectPrices, LeadSubmissions, ReferralParticipants, Events, EventRegistrations, AutomationJobs, AutomationImports, createMedia({ directory: path.resolve(environment.mediaDir), uploadsEnabled: environment.uploadsEnabled })].map(withNumericIdGuard),
   globals: [LeadDelivery, AutomationSettings],
   editor: lexicalEditor(),
   sharp,

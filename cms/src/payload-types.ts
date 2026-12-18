@@ -22,6 +22,7 @@ export interface Config {
   collections: {
     'request-limits': RequestLimit;
     'journal-reactions': JournalReaction;
+    'b24-auth': B24Auth;
     users: User;
     pages: Page;
     blocks: Block;
@@ -45,6 +46,7 @@ export interface Config {
   collectionsSelect: {
     'request-limits': RequestLimitsSelect<false> | RequestLimitsSelect<true>;
     'journal-reactions': JournalReactionsSelect<false> | JournalReactionsSelect<true>;
+    'b24-auth': B24AuthSelect<false> | B24AuthSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     blocks: BlocksSelect<false> | BlocksSelect<true>;
@@ -131,6 +133,17 @@ export interface JournalReaction {
     | number
     | boolean
     | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "b24-auth".
+ */
+export interface B24Auth {
+  id: number;
+  key: string;
+  accessToken?: string | null;
+  refreshToken?: string | null;
+  expiresAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1404,6 +1417,16 @@ export interface JournalReactionsSelect<T extends boolean = true> {
   slug?: T;
   shares?: T;
   voters?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "b24-auth_select".
+ */
+export interface B24AuthSelect<T extends boolean = true> {
+  key?: T;
+  accessToken?: T;
+  refreshToken?: T;
+  expiresAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
