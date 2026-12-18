@@ -80,7 +80,7 @@ export default async function ModularQuizPage() {
         </nav>
       }
     >
-      <main>
+      <main className="exposition-page">
         <PageHero
           headingId="modular-quiz-title"
           sectionClassName="modular-quiz-hero"
@@ -107,7 +107,7 @@ export default async function ModularQuizPage() {
           <QuizBlock quiz={MODULAR_QUIZ} />
         </div>
         {popularBlock && (
-          <PopularProjects id="projects" block={popularBlock} projects={projects} />
+          <PopularProjects id="projects" block={popularBlock} projects={projects} highlightCards />
         )}
         <ExpositionVisit />
         <BlockRenderer

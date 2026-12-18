@@ -68,6 +68,7 @@ for (const width of [390, 768, 1440]) {
     await assertSections(page)
     await expect(page.locator('.mquiz__title').first()).toContainText('Когда планируете')
     await expect(page.locator('#projects .grid-3 article')).toHaveCount(6)
+    await expect(page.locator('#projects article[data-card-accent]').first(), 'Одна карточка выделена цветом, как на главной').toBeVisible()
 
     // Кнопка первого экрана ведёт к квизу, как в прототипе.
     await page.locator('.modular-quiz-hero .btn').click()
