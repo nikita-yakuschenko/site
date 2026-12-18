@@ -7,15 +7,15 @@ import { toast } from 'sonner'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog'
-import { changedKeys, normalize } from './formDiff'
+import { changedKeys, ignoredKeys, valuesEqual } from './formDiff'
 
 // Paths of the deepest values that differ, like plans.0.floors.0.photo
 function diffPaths(a: unknown, b: unknown, path: string[] = []): string[][] {
-  if (JSON.stringify(a) === JSON.stringify(b)) return []
+  if (valuesEqual(a, b)) return []
   const isObject = (value: unknown) => value !== null && typeof value === 'object'
   if (!isObject(a) || !isObject(b) || Array.isArray(a) !== Array.isArray(b)) return [path]
   const left = a as Record<string, unknown>, right = b as Record<string, unknown>
-  return [...new Set([...Object.keys(left), ...Object.keys(right)])].flatMap(key => diffPaths(left[key], right[key], [...path, key]))
+  return [...new Set([...Object.keys(left), ...Object.keys(right)])].filter(key => !ignoredKeys.has(key)).flatMap(key => diffPaths(left[key], right[key], [...path, key]))
 }
 
 // Closest rendered field for the path, trimming segments until one exists
@@ -78,7 +78,7 @@ export function UnpublishedChanges() {
       for (const key of changed) {
         const section = document.querySelector(`[data-section-fields~="${key}"]`)?.closest('.collapsible__toggle-wrap')
         if (section) marked.add(section)
-        for (const path of diffPaths(normalize(current[key]), normalize(published[key]), [key])) {
+        for (const path of diffPaths(current[key], published[key], [key])) {
           const field = fieldOf(path)
           const headers = field ? headersOf(field) : []
           headers.forEach(header => marked.add(header))
