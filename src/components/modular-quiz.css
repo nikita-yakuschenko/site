@@ -79,10 +79,20 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
 
 .mquiz__message {
   grid-column: 1 / -1;
+  /* Подпись менеджера — фиксированная зона по самому длинному тексту:
+     3 строки на телефоне и десктопе. Смена шага не двигает карточку. */
+  min-height: 4.5em;
   margin: 0;
   color: var(--ink-1);
   font-size: 14px;
   line-height: 1.5;
+}
+
+/* На планшете колонка шире, самый длинный текст занимает 2 строки. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .mquiz__message {
+    min-height: 3em;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -251,10 +261,17 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
 
 .mquiz__screens > .mquiz__screen {
   grid-area: 1 / 1;
+  position: relative;
   min-width: 0;
 }
 
 .mquiz__screen:not(.is-active) {
+  visibility: hidden;
+}
+
+/* Пока идёт отправка или анимация успеха, форма под подложкой скрыта, но
+   её место сохранено: высота панели не меняется. */
+.mquiz__screen:has(> .lead-submit-feedback) > .mquiz__form {
   visibility: hidden;
 }
 
@@ -451,6 +468,10 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
 }
 
 @media (max-width: 479px) {
+  .mquiz__done {
+    gap: 10px;
+  }
+
   .mquiz__summary {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 10px;
