@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { copy } from '../lib/copy'
+import { copy, nbspText } from '../lib/copy'
 import { noAutofillFieldProps, noAutofillFormProps } from '../lib/no-autofill'
 import {
   MODULAR_QUIZ_CONTACTS,
@@ -161,7 +161,7 @@ export function ModularQuiz() {
               ref={active ? heading : null}
               tabIndex={-1}
             >
-              {index + 1}. {item.title}
+              {index + 1}. {nbspText(item.title)}
             </h2>
             <fieldset
               className="mquiz__options"
@@ -174,7 +174,7 @@ export function ModularQuiz() {
                 if (event.detail > 1) event.preventDefault()
               }}
             >
-              <legend className="visually-hidden">{item.title}</legend>
+              <legend className="visually-hidden">{nbspText(item.title)}</legend>
               {item.options.map((option) => (
                 <label className="mquiz__option" key={option}>
                   <input
@@ -197,7 +197,7 @@ export function ModularQuiz() {
                       choose(item.id, option)
                     }}
                   />
-                  <span>{option}</span>
+                  <span>{nbspText(option)}</span>
                 </label>
               ))}
             </fieldset>
@@ -220,7 +220,7 @@ export function ModularQuiz() {
           {...noAutofillFormProps}
         >
           <h2 className="mquiz__title" ref={contacts && !finished ? heading : null} tabIndex={-1}>
-            {MODULAR_QUIZ_CONTACTS.title}
+            {nbspText(MODULAR_QUIZ_CONTACTS.title)}
           </h2>
 
           <FloatingField label="Имя" labelId="mquiz-name-label">
@@ -272,7 +272,7 @@ export function ModularQuiz() {
             />
             {errors.phone ? (
               <span className="lead-field__error is-quiet" id="mquiz-phone-error" role="alert">
-                Введите номер полностью, с +7
+                {nbspText('Введите номер полностью, с +7')}
               </span>
             ) : null}
           </FloatingField>
@@ -285,13 +285,13 @@ export function ModularQuiz() {
               onChange={(event) => setConsent(event.target.checked)}
             />
             <span>
-              {copy.consentPrefix}
+              {nbspText(copy.consentPrefix)}
               <Link
                 className="lead-form__consent-link"
                 href={copy.personalDataHref}
                 onClick={(event) => event.stopPropagation()}
               >
-                {copy.consentLinkLabel}
+                {nbspText(copy.consentLinkLabel)}
               </Link>
             </span>
           </label>
@@ -301,7 +301,9 @@ export function ModularQuiz() {
               {phase === 'sending' ? 'Проверяем' : 'Оставить заявку'}
             </button>
           </div>
-          <p className="mquiz__note">Это тестовый маршрут: заявка никуда не отправится.</p>
+          <p className="mquiz__note">
+            {nbspText('Это тестовый маршрут: заявка никуда не отправится.')}
+          </p>
         </form>
 
         {/* Отправка и успех живут поверх формы контактов в той же ячейке
@@ -311,8 +313,10 @@ export function ModularQuiz() {
           <FormSuccessAnimation
             active
             className="lead-submit-feedback mquiz__feedback"
-            title="Тестовая заявка принята"
-            description="Приёмник отключён: ни в CRM, ни менеджеру, ни в почту данные не ушли. В рабочей версии здесь было бы подтверждение и расчёт."
+            title={nbspText('Тестовая заявка принята')}
+            description={nbspText(
+              'Приёмник отключён: ни в CRM, ни менеджеру, ни в почту данные не ушли. В рабочей версии здесь было бы подтверждение и расчёт.',
+            )}
             onComplete={() => {
               // При reduce анимация заканчивается мгновенно: держим текстовое
               // подтверждение читаемым, иначе пользователь сразу увидит сводку.
@@ -336,13 +340,13 @@ export function ModularQuiz() {
     node: (
       <div className="mquiz__done">
         <h2 className="mquiz__title" ref={finished ? heading : null} tabIndex={-1}>
-          Тестовая заявка: данные никуда не отправлены
+          {nbspText('Тестовая заявка: данные никуда не отправлены')}
         </h2>
         <dl className="mquiz__summary">
           {MODULAR_QUIZ_QUESTIONS.map((item) => (
             <div className="mquiz__summary-row" key={item.id}>
-              <dt>{item.title}</dt>
-              <dd>{answers[item.id] ?? '—'}</dd>
+              <dt>{nbspText(item.title)}</dt>
+              <dd>{nbspText(answers[item.id] ?? '—')}</dd>
             </div>
           ))}
           <div className="mquiz__summary-row">
@@ -355,7 +359,7 @@ export function ModularQuiz() {
           </div>
         </dl>
         <Link className="btn btn-yellow" href="/catalog">
-          Перейти к проектам
+          {nbspText('Перейти к проектам')}
         </Link>
       </div>
     ),
@@ -365,8 +369,8 @@ export function ModularQuiz() {
     <section className="section section--muted mquiz">
       <div className="section__inner">
         <div className="mquiz__head">
-          <h1>{MODULAR_QUIZ_INTRO.title}</h1>
-          <p className="mquiz__lead">{MODULAR_QUIZ_INTRO.body}</p>
+          <h1>{nbspText(MODULAR_QUIZ_INTRO.title)}</h1>
+          <p className="mquiz__lead">{nbspText(MODULAR_QUIZ_INTRO.body)}</p>
         </div>
 
         <div className="mquiz__layout">
@@ -380,10 +384,10 @@ export function ModularQuiz() {
               sizes="(min-width: 1024px) 280px, 64px"
             />
             <div>
-              <p className="mquiz__manager-name">{MODULAR_QUIZ_MANAGER.name}</p>
-              <p className="mquiz__manager-role">{MODULAR_QUIZ_MANAGER.role}</p>
+              <p className="mquiz__manager-name">{nbspText(MODULAR_QUIZ_MANAGER.name)}</p>
+              <p className="mquiz__manager-role">{nbspText(MODULAR_QUIZ_MANAGER.role)}</p>
             </div>
-            <p className="mquiz__message">{message}</p>
+            <p className="mquiz__message">{nbspText(message)}</p>
           </aside>
 
           <div className="mquiz__card">
