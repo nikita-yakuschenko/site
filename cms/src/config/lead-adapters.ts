@@ -33,6 +33,15 @@ export const deliveryModeEnv = 'LEAD_DELIVERY_MODE'
 export const deliveryUrlEnv = 'LEAD_DELIVERY_URL'
 export const bitrixCategoryEnv = 'LEAD_DELIVERY_CATEGORY'
 export const bitrixStageEnv = 'LEAD_DELIVERY_STAGE'
+export const bitrixAssignedEnv = 'LEAD_DELIVERY_ASSIGNED'
+
+function bitrixAssignedFromEnv() {
+  const value = text(process.env[bitrixAssignedEnv])
+  if (!value) return null
+  if (/^\d+$/.test(value)) return value
+  console.warn(`[cms] ${bitrixAssignedEnv}=«${value}» не распознан: ожидается числовой ID сотрудника — используется настройка CMS`)
+  return null
+}
 
 function deliveryModeFromEnv() {
   const value = text(process.env[deliveryModeEnv])
@@ -57,7 +66,7 @@ export function deliveryOverriddenByEnv(settings: LeadDeliverySettings) {
   const effective = deliverySettingsFromEnv(settings)
   const envMode = text(process.env[deliveryModeEnv])
   const modeSet = Boolean(envMode) && deliveryModes.includes(envMode as LeadDeliveryMode)
-  return modeSet || Boolean(text(process.env[deliveryUrlEnv])) && (effective.mode === 'webhook' || effective.mode === 'bitrix')
+  return modeSet || Boolean(text(process.env[deliveryUrlEnv])) && (effective.mode === 'webhook' || effective.mode === 'bitrix') || bitrixAssignedFromEnv() !== null
 }
 
 export function deliveryIsEnabled(settings: LeadDeliverySettings) {
@@ -187,7 +196,7 @@ async function deliverBitrixLead(settings: LeadDeliverySettings, base: URL, lead
     // Текст ошибки не переносим: он может содержать адрес с токеном.
     contactFailure = true
   }
-  const assigned = text(settings.bitrixAssignedById)
+  const assigned = bitrixAssignedFromEnv() ?? text(settings.bitrixAssignedById)
   const quizAnswers = quizAnswersText(meta.quizAnswers ?? meta.quiz_answers)
   const quizResult = text(meta.quizResult) || text(meta.quiz_result)
   const comments = [requestDetails(lead), marketingDetails(lead)].filter(Boolean).join('\n\n')

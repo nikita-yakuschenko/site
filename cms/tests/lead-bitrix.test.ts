@@ -137,3 +137,22 @@ test('сбой контакта не теряет заявку: сделка с�
   assert.equal('CONTACT_ID' in calls[1].body.fields, false)
   assert.match(String(calls[1].body.fields.COMMENTS), /Контакт не создан в Битрикс24/)
 }))
+
+test('ответственный из LEAD_DELIVERY_ASSIGNED: переменная важнее настройки, мусор игнорируется', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined, LEAD_DELIVERY_MODE: undefined, LEAD_DELIVERY_URL: undefined, LEAD_DELIVERY_ASSIGNED: undefined }, async () => {
+  const fromSettings = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+  await deliverLead(settings, lead, 'req-11', fromSettings.request)
+  assert.equal(fromSettings.calls[1].body.fields.ASSIGNED_BY_ID, 5)
+  assert.equal(deliveryOverriddenByEnv(settings), false)
+
+  process.env.LEAD_DELIVERY_ASSIGNED = '1'
+  const fromEnv = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+  await deliverLead(settings, lead, 'req-12', fromEnv.request)
+  assert.equal(fromEnv.calls[1].body.fields.ASSIGNED_BY_ID, 1)
+  assert.equal(deliveryOverriddenByEnv(settings), true)
+
+  process.env.LEAD_DELIVERY_ASSIGNED = 'не число'
+  const garbage = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+  await deliverLead({ ...settings, bitrixAssignedById: '7' }, lead, 'req-13', garbage.request)
+  assert.equal(garbage.calls[1].body.fields.ASSIGNED_BY_ID, 7)
+  assert.equal(deliveryOverriddenByEnv({ ...settings, bitrixAssignedById: '7' }), false)
+}))
