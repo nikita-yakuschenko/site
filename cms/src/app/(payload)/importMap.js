@@ -13,6 +13,7 @@ import { PartContentFields as PartContentFields_2d2d336a1052969464e1b6893a911fc4
 import { HiddenPartField as HiddenPartField_2d2d336a1052969464e1b6893a911fc4 } from '../../components/admin/PageBlockComposition'
 import { BlockPartLabel as BlockPartLabel_2d2d336a1052969464e1b6893a911fc4 } from '../../components/admin/PageBlockComposition'
 import { BlockRecordMetadata as BlockRecordMetadata_39c824816878a36ded3bfc43acf44e05 } from '../../components/admin/PageMetadataFields'
+import { HeroSlotNotice as HeroSlotNotice_3ff3d1452927b3583d04967682170465 } from '../../components/admin/HeroSlotNotice'
 import { HeroProductField as HeroProductField_58a0bea62f190a5c911e32f97e4525f7 } from '../../components/admin/HeroProductField'
 import { ProjectSectionCard as ProjectSectionCard_d765b3f71029d4ead95942beafa9a060 } from '../../components/admin/ProjectSectionCard'
 import { ProjectPreviewField as ProjectPreviewField_f36084f4533b8ea164459dde60141639 } from '../../components/admin/PagePreviewField'
@@ -105,6 +106,7 @@ export const importMap = {
   "./components/admin/PageBlockComposition#HiddenPartField": HiddenPartField_2d2d336a1052969464e1b6893a911fc4,
   "./components/admin/PageBlockComposition#BlockPartLabel": BlockPartLabel_2d2d336a1052969464e1b6893a911fc4,
   "./components/admin/PageMetadataFields#BlockRecordMetadata": BlockRecordMetadata_39c824816878a36ded3bfc43acf44e05,
+  "./components/admin/HeroSlotNotice#HeroSlotNotice": HeroSlotNotice_3ff3d1452927b3583d04967682170465,
   "./components/admin/HeroProductField#HeroProductField": HeroProductField_58a0bea62f190a5c911e32f97e4525f7,
   "./components/admin/ProjectSectionCard#ProjectSectionCard": ProjectSectionCard_d765b3f71029d4ead95942beafa9a060,
   "./components/admin/PagePreviewField#ProjectPreviewField": ProjectPreviewField_f36084f4533b8ea164459dde60141639,
