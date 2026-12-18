@@ -19,10 +19,13 @@ import { PhoneInput } from './phone-input'
 import './modular-quiz.css'
 
 type Answers = Partial<Record<ModularQuizQuestionId, string>>
-type FieldErrors = { question?: boolean; name?: boolean; phone?: boolean; consent?: boolean }
+type FieldErrors = { name?: boolean; phone?: boolean; consent?: boolean }
 type Phase = 'idle' | 'sending' | 'done'
 
 const CONTACTS_STEP = MODULAR_QUIZ_QUESTIONS.length
+
+/** Клавиши, которые двигают фокус в радиогруппе, не выбирая ответ. */
+const NAV_KEYS = /^(Arrow(Up|Down|Left|Right)|Home|End)$/
 
 export function ModularQuiz() {
   const [step, setStep] = useState(0)
@@ -38,6 +41,13 @@ export function ModularQuiz() {
   const nameField = useRef<HTMLInputElement>(null)
   const phoneField = useRef<HTMLInputElement>(null)
   const consentField = useRef<HTMLInputElement>(null)
+  // Один переход за раз: change и click от одного жеста приходят на один и
+  // тот же шаг, второй вызов видит, что с этого шага уже ушли. Сравнение по
+  // номеру шага, а не по времени события: метка времени в части браузеров
+  // приходит нулевой и заблокировала бы первый же выбор.
+  const chosenStep = useRef(-1)
+  // Возврат ставит фокус на выбранный вариант, остальные экраны — на заголовок.
+  const focusSelected = useRef(false)
   // Последний показанный экран. Под StrictMode эффект запускается дважды,
   // поэтому фокус переносим только при реальной смене шага, а не на монтировании.
   const lastScreen = useRef('0:false')
@@ -48,28 +58,52 @@ export function ModularQuiz() {
   const message = contacts ? MODULAR_QUIZ_CONTACTS.message : question?.message ?? ''
 
   // Новый экран получает фокус на заголовке: с клавиатуры и в скринридере
-  // сразу слышно, какой шаг открылся.
+  // сразу слышно, какой шаг открылся. При возврате фокус остаётся на выборе,
+  // который человек уже сделал, — так его не приходится искать заново.
   useEffect(() => {
     const screen = `${step}:${finished}`
     if (lastScreen.current === screen) return
     lastScreen.current = screen
+    if (focusSelected.current) {
+      focusSelected.current = false
+      const chosen = options.current?.querySelector<HTMLInputElement>('input:checked')
+      if (chosen) {
+        chosen.focus()
+        return
+      }
+    }
     heading.current?.focus()
   }, [step, finished])
 
   function goBack() {
     if (step === 0) return
+    chosenStep.current = -1
     setErrors({})
+    focusSelected.current = true
     setStep(step - 1)
   }
 
-  function next(event: React.FormEvent<HTMLFormElement>) {
+  // Стрелки только переносят фокус: ни один вариант не отмечается и не
+  // выглядит выбранным до явного подтверждения Enter/Space или кликом.
+  function moveFocus(event: React.KeyboardEvent<HTMLInputElement>) {
+    const inputs = Array.from(options.current?.querySelectorAll('input') ?? [])
+    const index = inputs.indexOf(event.currentTarget)
+    if (index < 0) return
+    const last = inputs.length - 1
+    let next = index
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = index === last ? 0 : index + 1
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = index === 0 ? last : index - 1
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = last
     event.preventDefault()
+    inputs[next]?.focus()
+  }
+
+  function choose(option: string) {
     if (!question) return
-    if (!answers[question.id]) {
-      setErrors({ question: true })
-      options.current?.querySelector<HTMLInputElement>('input')?.focus()
-      return
-    }
+    if (chosenStep.current === step) return
+    chosenStep.current = step
+    setAnswers((prev) => ({ ...prev, [question.id]: option }))
     setErrors({})
     setStep(step + 1)
   }
@@ -149,6 +183,7 @@ export function ModularQuiz() {
                 : `Шаг ${step + 1} из ${MODULAR_QUIZ_TOTAL_STEPS}.`}
             </p>
 
+            <div key={`${step}:${finished}`} className="mquiz__screen">
             {finished ? (
               <div className="mquiz__done">
                 <h2 className="mquiz__title" ref={heading} tabIndex={-1}>
@@ -181,7 +216,7 @@ export function ModularQuiz() {
                 </Link>
               </div>
             ) : contacts ? (
-              <form className="mquiz__form" onSubmit={submit} noValidate {...noAutofillFormProps}>
+              <form className="mquiz__form mquiz__form--contacts" onSubmit={submit} noValidate {...noAutofillFormProps}>
                 <h2 className="mquiz__title" ref={heading} tabIndex={-1}>
                   {MODULAR_QUIZ_CONTACTS.title}
                 </h2>
@@ -215,7 +250,9 @@ export function ModularQuiz() {
                   <p className="mquiz__error" id="mquiz-name-error" role="alert">
                     Укажите ФИО буквами
                   </p>
-                ) : null}
+                ) : (
+                  <p className="mquiz__error" id="mquiz-name-error" role="alert" />
+                )}
 
                 <div className="mquiz__field">
                   <label className="mquiz__label" htmlFor="mquiz-phone">Номер телефона</label>
@@ -236,7 +273,9 @@ export function ModularQuiz() {
                   <p className="mquiz__error" id="mquiz-phone-error" role="alert">
                     Введите номер полностью, с +7
                   </p>
-                ) : null}
+                ) : (
+                  <p className="mquiz__error" id="mquiz-phone-error" role="alert" />
+                )}
 
                 <label className={errors.consent ? 'mquiz__consent is-invalid' : 'mquiz__consent'}>
                   <input
@@ -262,10 +301,12 @@ export function ModularQuiz() {
                   </span>
                 </label>
                 {errors.consent ? (
-                  <p className="mquiz__error" id="mquiz-consent-error" role="alert">
+                  <p className="mquiz__error mquiz__error--wide" id="mquiz-consent-error" role="alert">
                     Отметьте согласие на обработку персональных данных
                   </p>
-                ) : null}
+                ) : (
+                  <p className="mquiz__error mquiz__error--wide" id="mquiz-consent-error" role="alert" />
+                )}
 
                 <div className="mquiz__actions">
                   <button type="button" className="btn btn-outline-dark" onClick={goBack}>
@@ -280,14 +321,15 @@ export function ModularQuiz() {
                 </p>
               </form>
             ) : question ? (
-              <form className="mquiz__form" onSubmit={next} noValidate>
-                <h2 className="mquiz__title" ref={heading} tabIndex={-1}>
+              <form className="mquiz__form" onSubmit={(event) => event.preventDefault()} noValidate>
+                <h2 className="mquiz__title" id={`mquiz-question-${step}`} ref={heading} tabIndex={-1}>
                   {step + 1}. {question.title}
                 </h2>
                 <fieldset
                   className="mquiz__options"
                   ref={options}
-                  aria-describedby={errors.question ? 'mquiz-question-error' : undefined}
+                  role="radiogroup"
+                  aria-labelledby={`mquiz-question-${step}`}
                 >
                   <legend className="visually-hidden">{question.title}</legend>
                   {question.options.map((option) => (
@@ -298,31 +340,40 @@ export function ModularQuiz() {
                         value={option}
                         checked={answers[question.id] === option}
                         onChange={() => {
+                          // Ответ записываем и сразу идём дальше: вариант
+                          // отмечается только настоящим выбором.
                           setAnswers((prev) => ({ ...prev, [question.id]: option }))
-                          setErrors((prev) => ({ ...prev, question: false }))
+                          choose(option)
+                        }}
+                        onClick={() => {
+                          // Повторный клик по уже выбранному варианту (после
+                          // возврата) тоже ведёт вперёд.
+                          choose(option)
+                        }}
+                        onKeyDown={(event) => {
+                          if (NAV_KEYS.test(event.key)) {
+                            moveFocus(event)
+                            return
+                          }
+                          if (event.key !== 'Enter' && event.key !== ' ') return
+                          event.preventDefault()
+                          choose(option)
                         }}
                       />
                       <span>{option}</span>
                     </label>
                   ))}
                 </fieldset>
-                {errors.question ? (
-                  <p className="mquiz__error" id="mquiz-question-error" role="alert">
-                    Выберите вариант ответа
-                  </p>
-                ) : null}
-                <div className="mquiz__actions">
-                  {step > 0 ? (
+                {step > 0 ? (
+                  <div className="mquiz__actions">
                     <button type="button" className="btn btn-outline-dark" onClick={goBack}>
                       Назад
                     </button>
-                  ) : null}
-                  <button className="btn btn-yellow" type="submit">
-                    Далее
-                  </button>
-                </div>
+                  </div>
+                ) : null}
               </form>
             ) : null}
+            </div>
           </div>
         </div>
       </div>

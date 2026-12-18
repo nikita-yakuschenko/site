@@ -26,7 +26,6 @@ export default function ModularQuizPage() {
       email={SITE.contacts.email}
       address={SITE.contacts.address}
       navigation={[...SITE.navigation]}
-      overlay={false}
       footer={SITE.footer.legal}
       about={footerAboutFor(SITE.name)}
     >

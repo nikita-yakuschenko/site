@@ -3,8 +3,17 @@
    акцент --brand-yellow, радиусы --radius / --surface-radius. Второй
    визуальный язык здесь не заводим. */
 
+/* Ширина шапки квиза: на десктопе заголовок рвётся на две строки
+   «Получите расчет стоимости» / «вашего дома», лид держит ту же меру.
+   Узкие экраны переносятся сами, строки выравнивает balance. */
 .mquiz__head {
-  max-width: 72ch;
+  max-width: 620px;
+}
+
+.mquiz__head h1 {
+  /* Сохраняем намеренный перенос из текста заголовка. */
+  white-space: pre-line;
+  text-wrap: balance;
 }
 
 .mquiz__lead {
@@ -12,6 +21,7 @@
   color: var(--ink-1);
   font-size: 16px;
   line-height: 1.55;
+  text-wrap: balance;
 }
 
 .mquiz__layout {
@@ -135,12 +145,23 @@
   background: var(--brand-yellow);
 }
 
-/* Заголовок шага. Кегль и начертание наследуются от .section h2 —
-   отдельный размер не вводим. Фокус ставим программно для скринридера:
-   рамка вокруг неинтерактивного заголовка читается как дефект вёрстки,
-   а смена шага объявляется через aria-live. */
+/* Заголовок шага — h2, но не в стиле H1: обычный кегль карточных
+   заголовков сайта (18 на телефоне, 20 на десктопе), строчные буквы.
+   Единственный H1 страницы — заголовок в шапке квиза. */
 .mquiz .mquiz__title {
   margin: 16px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+@media (min-width: 1024px) {
+  .mquiz .mquiz__title {
+    font-size: 20px;
+  }
 }
 
 .mquiz .mquiz__title:focus,
@@ -154,10 +175,31 @@
   margin-top: 16px;
 }
 
+/* Смена шага: новый экран появляется снизу и проявляется. Только
+   opacity/transform — высота блока ответов не меняется. */
+.mquiz__screen {
+  animation: mquiz-screen-in 170ms var(--ease-out);
+}
+
+@keyframes mquiz-screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .mquiz__options {
   display: grid;
   gap: 8px;
   min-width: 0;
+  /* Высота не зависит от числа вариантов на шаге: 4 — максимум в квизе
+     (шаг оплаты), плюс строка запаса на перенос длинного текста. 48 — высота
+     однострочного варианта, 8 — зазор сетки. При новых вопросах пересчитать. */
+  min-height: calc(4 * 48px + 3 * 8px + 24px);
   margin: 16px 0 0;
   padding: 0;
   border: 0;
@@ -227,15 +269,28 @@
   .mquiz__option input::after {
     transition: none;
   }
+
+  .mquiz__screen {
+    animation: none;
+  }
 }
 
 .mquiz__error {
-  /* Ошибка относится к полю выше: подтягиваем её к нему, не меняя сетку. */
+  /* Ошибка относится к полю выше: подтягиваем её к нему, не меняя сетку.
+     Место под строку зарезервировано всегда, иначе экран контактов прыгает
+     при проверке формы. */
+  min-height: 1.4em;
   margin: -6px 0 0;
   color: var(--danger);
   font-size: 13px;
   font-weight: 500;
   line-height: 1.4;
+}
+
+/* Длинный текст согласия на узком экране занимает две строки: держим и
+   второй ряд, чтобы появление ошибки не сдвигало кнопки. */
+.mquiz__error--wide {
+  min-height: 2.8em;
 }
 
 .mquiz__actions {
@@ -262,6 +317,25 @@
 @media (min-width: 640px) {
   .mquiz__actions .btn-yellow {
     margin-left: auto;
+  }
+}
+
+/* Шаг контактов: карточка остаётся широкой, но поля, согласие и действия
+   идут узкой колонкой — строки ввода не растягиваются на 700+ px.
+   Заголовок шага живёт на всю ширину карточки. */
+.mquiz__form--contacts > :not(.mquiz__title) {
+  max-width: 440px;
+}
+
+/* Кнопки на контактах компактные и на телефоне: не растягиваются в строку
+   на всю ширину, а стоят рядом по содержимому. */
+@media (max-width: 639px) {
+  .mquiz__form--contacts .mquiz__actions {
+    flex-direction: row;
+  }
+
+  .mquiz__form--contacts .mquiz__actions .btn {
+    width: auto;
   }
 }
 
