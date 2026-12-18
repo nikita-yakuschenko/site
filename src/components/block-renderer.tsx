@@ -7,6 +7,7 @@ import {
   IconUsers,
 } from "@tabler/icons-react";
 import Image from "next/image";
+import Link from "next/link";
 import { isRegisteredBlock } from "../blocks/registry";
 import { copy, nbspText } from "../lib/copy";
 import { mediaUrl, optimizedSrc } from "../lib/media";
@@ -27,6 +28,7 @@ import { IndependentReview } from "./independent-review";
 import { LeadDialogButton } from "./lead-dialog";
 import { LeadForm } from "./lead-form";
 import { PopularProjects } from "./popular-projects";
+import { QuizBlockLazy } from "./quiz-block-lazy";
 import { ReferralProgram } from "./referral-program";
 import { VideoTestimonials } from "./video-testimonials";
 import { SeriesBento } from "./series-bento";
@@ -180,9 +182,9 @@ function MortgageShowcase({ block }: { block: LayoutBlock }) {
                 {copy.mortgageCalcCta}
                 <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
               </a>
-              <a className="mortgage-family__more" href="/catalog" data-cms-content-connected>
+              <Link className="mortgage-family__more" href="/catalog" data-cms-content-connected>
                 {copy.mortgageChooseProject}
-              </a>
+              </Link>
             </div>
           </div>
         </div>
@@ -580,6 +582,19 @@ export function BlockRenderer({
         if (block.blockType === "projectsCatalog") {
           return (
             <PopularProjects key={index} block={block} projects={projects} />
+          );
+        }
+        if (block.blockType === "quiz") {
+          // Нет данных или квиз невалиден — QuizBlockLazy вернёт null.
+          return (
+            <QuizBlockLazy
+              key={index}
+              quiz={block.quiz}
+              heading={block.heading ? String(block.heading) : undefined}
+              submitLabel={
+                block.submitLabel ? String(block.submitLabel) : undefined
+              }
+            />
           );
         }
         if (block.blockType === "faq") return <Faq key={index} block={block} />;
