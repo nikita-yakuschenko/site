@@ -1,6 +1,6 @@
 ﻿import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deliverLead, deliveryIsEnabled, activeRoistatProjectId, normalizeRoistatCounters } from '../src/config/lead-adapters'
+import { deliverLead, deliveryIsEnabled, deliveryOverriddenByEnv, activeRoistatProjectId, normalizeRoistatCounters } from '../src/config/lead-adapters'
 const lead = { name: 'Тест', phone: '+79990000000', siteId: 'corporate', consent: true as const, formId: 'contacts-question', projectId: 'PROJ08AB', meta: { region: 'msk' } }
 test('test adapter accepts a lead without any external request', async () => {
   const result = await deliverLead({ mode: 'test' }, lead, 'test-id', async () => { throw Error('unexpected network request') })
@@ -48,6 +48,83 @@ test('disabled integration and unsupported URLs cannot report successful deliver
   await assert.rejects(deliverLead({ mode: 'webhook', url: 'file:///test' }, lead, 'test-id'))
   assert.equal(deliveryIsEnabled({ mode: 'roistat', deliveryEnabled: false }), false)
   assert.equal(deliveryIsEnabled({ mode: 'roistat' }), true)
+})
+test('окружение перекрывает значение из базы: боевой адрес и режим важнее только при заданной переменной', async () => {
+  const savedMode = process.env.LEAD_DELIVERY_MODE
+  const savedUrl = process.env.LEAD_DELIVERY_URL
+  const base = { mode: 'roistat' as const, url: 'https://prod.example/webhook', roistatWebhookUrl: 'https://cloud.roistat.com/integration/webhook?key=prod' }
+  try {
+    delete process.env.LEAD_DELIVERY_MODE
+    delete process.env.LEAD_DELIVERY_URL
+    // Без переменных доставка идёт по адресу из базы.
+    const fromSettings = await deliverLead(base, lead, 'test-id', async url => {
+      assert.equal(String(url), 'https://cloud.roistat.com/integration/webhook?key=prod')
+      return new Response('{}')
+    })
+    assert.equal(fromSettings.status, 'sent')
+    // Боевой адрес в глобале, тестовый в LEAD_DELIVERY_URL: доставка идёт на тестовый.
+    process.env.LEAD_DELIVERY_URL = 'https://stage.example/webhook'
+    const urlFromEnv = await deliverLead({ ...base, mode: 'webhook' }, lead, 'test-id', async url => {
+      assert.equal(String(url), 'https://stage.example/webhook')
+      return new Response('{}')
+    })
+    assert.equal(urlFromEnv.status, 'sent')
+    // Глобал roistat, окружение webhook: вебхук по адресу из окружения.
+    process.env.LEAD_DELIVERY_MODE = 'webhook'
+    const modeFromEnv = await deliverLead(base, lead, 'test-id', async url => {
+      assert.equal(String(url), 'https://stage.example/webhook')
+      return new Response('{}')
+    })
+    assert.equal(modeFromEnv.status, 'sent')
+    // Отключённая окружением передача не выполняется, даже если в базе включена.
+    delete process.env.LEAD_DELIVERY_URL
+    process.env.LEAD_DELIVERY_MODE = 'disabled'
+    assert.equal(deliveryIsEnabled(base), false)
+    await assert.rejects(deliverLead(base, lead, 'test-id'), /integration-disabled/)
+  } finally {
+    if (savedMode === undefined) delete process.env.LEAD_DELIVERY_MODE
+    else process.env.LEAD_DELIVERY_MODE = savedMode
+    if (savedUrl === undefined) delete process.env.LEAD_DELIVERY_URL
+    else process.env.LEAD_DELIVERY_URL = savedUrl
+  }
+})
+test('неизвестный режим из окружения игнорируется с записью в лог', async () => {
+  const savedMode = process.env.LEAD_DELIVERY_MODE
+  const savedWarn = console.warn
+  const warnings: string[] = []
+  console.warn = (...args: unknown[]) => { warnings.push(args.map(String).join(' ')) }
+  try {
+    process.env.LEAD_DELIVERY_MODE = 'staging'
+    const result = await deliverLead({ mode: 'test' }, lead, 'test-id')
+    assert.equal(result.status, 'test')
+    assert.ok(warnings.some(message => message.includes('LEAD_DELIVERY_MODE') && message.includes('staging')))
+  } finally {
+    console.warn = savedWarn
+    if (savedMode === undefined) delete process.env.LEAD_DELIVERY_MODE
+    else process.env.LEAD_DELIVERY_MODE = savedMode
+  }
+})
+test('админка видит, что передачу задаёт окружение, только когда переменная влияет', () => {
+  const savedMode = process.env.LEAD_DELIVERY_MODE
+  const savedUrl = process.env.LEAD_DELIVERY_URL
+  try {
+    delete process.env.LEAD_DELIVERY_MODE
+    delete process.env.LEAD_DELIVERY_URL
+    assert.equal(deliveryOverriddenByEnv({ mode: 'webhook', url: 'https://panel.example/webhook' }), false)
+    // Режим из окружения перекрывает настройку, даже если совпадает с сохранённой.
+    process.env.LEAD_DELIVERY_MODE = 'webhook'
+    assert.equal(deliveryOverriddenByEnv({ mode: 'webhook', url: 'https://panel.example/webhook' }), true)
+    // Адрес из окружения влияет только в режиме webhook.
+    delete process.env.LEAD_DELIVERY_MODE
+    process.env.LEAD_DELIVERY_URL = 'https://stage.example/webhook'
+    assert.equal(deliveryOverriddenByEnv({ mode: 'roistat' }), false)
+    assert.equal(deliveryOverriddenByEnv({ mode: 'webhook' }), true)
+  } finally {
+    if (savedMode === undefined) delete process.env.LEAD_DELIVERY_MODE
+    else process.env.LEAD_DELIVERY_MODE = savedMode
+    if (savedUrl === undefined) delete process.env.LEAD_DELIVERY_URL
+    else process.env.LEAD_DELIVERY_URL = savedUrl
+  }
 })
 test('active counter is the first enabled project id', () => {
   assert.deepEqual(normalizeRoistatCounters([{ projectId: 'a8d2dafd7f03641ecee21e18684113d2', connectedAt: '2026-10-18', enabled: true }]), [{ projectId: 'a8d2dafd7f03641ecee21e18684113d2', connectedAt: '2026-10-18', enabled: true }])

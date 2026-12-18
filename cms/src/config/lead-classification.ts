@@ -28,6 +28,8 @@ export function detectLeadType(value: unknown): LeadClassification {
 }
 
 export function resolveLeadClassification(value: unknown, previous: unknown = {}): LeadClassification {
+  // Стенд: любая заявка тестовая, чтобы не попасть в рабочую воронку.
+  if ((process.env.LEAD_DELIVERY_FORCE_TEST || '').trim() === '1') return { leadType: 'test', typeSource: 'manual', typeReason: 'Принудительно на стенде (LEAD_DELIVERY_FORCE_TEST)' }
   const data = record(value), original = record(previous)
   const source = data.typeSource ?? original.typeSource
   const type = data.leadType ?? original.leadType
