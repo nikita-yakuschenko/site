@@ -1,0 +1,64 @@
+import { NextResponse } from 'next/server'
+import { leadInputSchema } from '../../../lib/leads'
+import { leadAttribution } from '../../../lib/lead-attribution'
+import { quizLeadPayload, quizResponseSchema } from '../../../lib/quiz/response'
+import { requirePublicRequestLimit, requestFailure } from '../../../lib/request-limits'
+import { readJsonLimited } from '../../../lib/request-security'
+
+export const dynamic = 'force-dynamic'
+
+const noStore = { 'Cache-Control': 'no-store' }
+
+function absoluteUrl(value: string | null) {
+  if (!value) return undefined
+  try {
+    const url = new URL(value)
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href.slice(0, 2000) : undefined
+  } catch { return undefined }
+}
+
+/**
+ * Приём ответа квиза.
+ *
+ * Контактный экран может быть выключен (`contact.mode = never`) — тогда
+ * возвращаем успех без заявки. Когда контакты есть, заявка уходит в CMS
+ * тем же путём, что и паспорт проекта: `lead-submissions/submit` с ключом
+ * сайта и согласием, выставленным на сервере. Ограничение частоты — общее
+ * для заявок (`lead`), отдельного счётчика квиз не заводит.
+ */
+export async function POST(request: Request) {
+  let rateLimit: Awaited<ReturnType<typeof requirePublicRequestLimit>>
+  try { rateLimit = await requirePublicRequestLimit(request, 'lead') } catch (error) { return requestFailure(error) }
+
+  let body: unknown
+  try { body = await readJsonLimited(request, 16384) } catch (error) { return requestFailure(error) }
+  const parsed = quizResponseSchema.safeParse(body)
+  if (!parsed.success) return NextResponse.json({ error: 'invalid-input' }, { status: 400, headers: noStore })
+
+  const input = parsed.data
+  if (!input.contact) return NextResponse.json({ ok: true, stored: false }, { headers: noStore })
+
+  const key = process.env.CMS_SITE_API_KEY
+  if (!key) return NextResponse.json({ error: 'integration-not-configured' }, { status: 503, headers: noStore })
+  const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
+  const sourceUrl = absoluteUrl(request.headers.get('referer'))
+  const payload = quizLeadPayload(input, leadAttribution(sourceUrl, request.headers.get('cookie') || ''), sourceUrl)
+  if (rateLimit === 'unchecked') Object.assign(payload.meta, { rateLimitUnchecked: true })
+  const lead = leadInputSchema.safeParse(payload)
+  if (!lead.success) return NextResponse.json({ error: 'invalid-input' }, { status: 400, headers: noStore })
+
+  try {
+    const response = await fetch(origin + '/api/lead-submissions/submit', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(lead.data),
+      signal: AbortSignal.timeout(15000),
+      cache: 'no-store',
+    })
+    if (!response.ok) return NextResponse.json({ error: 'delivery-failed' }, { status: response.status === 503 ? 503 : 502, headers: noStore })
+    const receipt = await response.json() as { accepted?: boolean; id?: string | number }
+    return NextResponse.json({ ok: true, stored: true, id: receipt.id ?? null }, { headers: noStore })
+  } catch {
+    return NextResponse.json({ error: 'delivery-unavailable' }, { status: 502, headers: noStore })
+  }
+}

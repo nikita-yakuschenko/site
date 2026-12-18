@@ -80,6 +80,12 @@ const chrome = [
     { key: 'videoTestimonials.all', title: 'Все истории' },
   ] },
   { key: 'referralProgram', title: 'Реферальная программа', parts: [{ key: 'referralProgram.banner', title: 'Баннер' }] },
+  // Квиз подбирает проекты по ответам. Сам квиз — запись коллекции «Квизы», блок лишь ссылается на неё.
+  { key: 'quiz', title: 'Квиз', source: 'src/components/quiz-block.tsx', exportName: 'QuizBlock', parts: [
+    { key: 'quiz.heading', title: 'Заголовок', text: 'Получите расчет стоимости строительства вашего дома' },
+    { key: 'quiz.intro', title: 'Описание', text: 'Ответьте на 4 вопроса, мы подберём проекты и рассчитаем стоимость строительства и ежемесячного платежа.' },
+    { key: 'quiz.quiz', title: 'Квиз' },
+  ] },
   { key: 'contactsSection', title: 'Контакты', parts: [
     { key: 'contactsSection.contacts', title: 'Контакты' },
     { key: 'contactsSection.places', title: 'Площадки' },
@@ -90,7 +96,13 @@ const chrome = [
   ] },
 ]
 
-export const chromeByKey = new Map<string, { title: string; shared?: boolean; parts: { key: string; title: string; text?: string; textMore?: string; href?: string }[] }>(chrome.map(item => [item.key, { title: item.title, ...('shared' in item ? { shared: true } : {}), parts: item.parts.map(part => ({ ...part })) }]))
+export const chromeByKey = new Map<string, { title: string; shared?: boolean; source?: string; exportName?: string; parts: { key: string; title: string; text?: string; textMore?: string; href?: string }[] }>(chrome.map(item => [item.key, {
+  title: item.title,
+  ...('shared' in item ? { shared: true } : {}),
+  ...('source' in item ? { source: item.source } : {}),
+  ...('exportName' in item ? { exportName: item.exportName } : {}),
+  parts: item.parts.map(part => ({ ...part })),
+}]))
 export const standardBlockKeys = new Set([
   ...siteIndex.definitions.filter(item => item.kind === 'blocks').map(item => item.key),
   ...chrome.map(item => item.key),

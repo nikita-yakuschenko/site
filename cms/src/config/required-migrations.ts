@@ -40,4 +40,5 @@ export const requiredMigrations = [
   '20261217_120000_project_media_links',
   '20261217_130000_journal_reactions',
   '20261218_120000_b24_auth',
+  '20261218_150000_quizzes',
 ]

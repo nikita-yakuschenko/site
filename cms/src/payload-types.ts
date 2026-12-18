@@ -29,6 +29,7 @@ export interface Config {
     forms: Form;
     projects: Project;
     stories: Story;
+    quizzes: Quiz;
     'project-prices': ProjectPrice;
     'lead-submissions': LeadSubmission;
     'referral-participants': ReferralParticipant;
@@ -53,6 +54,7 @@ export interface Config {
     forms: FormsSelect<false> | FormsSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
     stories: StoriesSelect<false> | StoriesSelect<true>;
+    quizzes: QuizzesSelect<false> | QuizzesSelect<true>;
     'project-prices': ProjectPricesSelect<false> | ProjectPricesSelect<true>;
     'lead-submissions': LeadSubmissionsSelect<false> | LeadSubmissionsSelect<true>;
     'referral-participants': ReferralParticipantsSelect<false> | ReferralParticipantsSelect<true>;
@@ -619,6 +621,10 @@ export interface Block {
         action?: ('link' | 'form') | null;
         link?: string | null;
         form?: (number | null) | Form;
+        /**
+         * Квиз, который показывает блок.
+         */
+        quiz?: (number | null) | Quiz;
         image?: (number | null) | Media;
         imageMobile?: (number | null) | Media;
         id?: string | null;
@@ -657,6 +663,10 @@ export interface Form {
         action?: ('link' | 'form') | null;
         link?: string | null;
         form?: (number | null) | Form;
+        /**
+         * Квиз, который показывает блок.
+         */
+        quiz?: (number | null) | Quiz;
         image?: (number | null) | Media;
         imageMobile?: (number | null) | Media;
         id?: string | null;
@@ -664,6 +674,96 @@ export interface Form {
     | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quizzes".
+ */
+export interface Quiz {
+  id: number;
+  title: string;
+  slug: string;
+  /**
+   * Первый экран квиза. Заголовок — короткий вопрос или обещание результата, текст — что получит посетитель.
+   */
+  intro?: {
+    heading?: string | null;
+    text?: string | null;
+  };
+  questions?:
+    | {
+        /**
+         * Латиницей, без пробелов: term, area, plot. По нему ответ попадает в заявку.
+         */
+        key: string;
+        title: string;
+        /**
+         * Показывается под вопросом: зачем он и что вы подберёте по ответу.
+         */
+        message?: string | null;
+        allowBack?: boolean | null;
+        options?:
+          | {
+              label: string;
+              /**
+               * Если пусто, берётся надпись. Значение уходит в заявку.
+               */
+              value?: string | null;
+              /**
+               * Метки для правил результата: modular, family, budget.
+               */
+              tags?: string[] | null;
+              weight?: number | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  result?: {
+    /**
+     * Правило срабатывает, когда сумма баллов по его тегам не меньше порога. Правило без тегов считает общий балл.
+     */
+    rules?:
+      | {
+          tags?: string[] | null;
+          minScore?: number | null;
+          title: string;
+          text?: string | null;
+          cta?: {
+            label?: string | null;
+            href?: string | null;
+          };
+          /**
+           * Из сработавших правил побеждает старшее.
+           */
+          priority?: number | null;
+          id?: string | null;
+        }[]
+      | null;
+    fallback?: {
+      title?: string | null;
+      text?: string | null;
+      cta?: {
+        label?: string | null;
+        href?: string | null;
+      };
+    };
+  };
+  contact: {
+    mode: 'onResult' | 'always' | 'never';
+    heading?: string | null;
+    text?: string | null;
+  };
+  analytics?: {
+    /**
+     * Идентификатор цели, которая отправляется после сохранённой заявки.
+     */
+    goal?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -746,7 +846,13 @@ export interface Project {
     | null;
   floorPlans?:
     | {
+        /**
+         * legacy: URL, оставлен только для значений, не перенесённых на imageMedia; новые данные пишутся в imageMedia. Удаляется после шага Б.
+         */
         image?: string | null;
+        /**
+         * Основной источник картинки. Если пусто, берётся устаревшее поле image.
+         */
         imageMedia?: (number | null) | Media;
         id?: string | null;
       }[]
@@ -858,8 +964,23 @@ export interface Project {
       }[]
     | null;
   priceAmount?: number | null;
+  options?:
+    | {
+        key: string;
+        name: string;
+        price: number;
+        defaultSelected?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
   partnerCabinet?: {
+    /**
+     * Необязательно. На сайт не выводится.
+     */
     lengthM?: number | null;
+    /**
+     * Необязательно. На сайт не выводится.
+     */
     widthM?: number | null;
     passportUrl?: string | null;
     passportNote?: string | null;
@@ -879,15 +1000,6 @@ export interface Project {
     transportUnloading?: string | null;
     transportMounting?: string | null;
   };
-  options?:
-    | {
-        key: string;
-        name: string;
-        price: number;
-        defaultSelected?: boolean | null;
-        id?: string | null;
-      }[]
-    | null;
   readyHome?: {
     location?: string | null;
     locationPrepositional?: string | null;
@@ -932,7 +1044,13 @@ export interface Project {
     | {
         title: string;
         text: string;
+        /**
+         * legacy: URL, оставлен только для значений, не перенесённых на imageMedia; новые данные пишутся в imageMedia. Удаляется после шага Б.
+         */
         image?: string | null;
+        /**
+         * Основной источник картинки. Если пусто, берётся устаревшее поле image.
+         */
         imageMedia?: (number | null) | Media;
         id?: string | null;
       }[]
@@ -1052,7 +1170,15 @@ export interface ProjectPrice {
     | number
     | boolean
     | null;
-  dealerOptions?: { [k: string]: unknown } | unknown[] | string | number | boolean | null;
+  dealerOptions?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1325,6 +1451,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'stories';
         value: number | Story;
+      } | null)
+    | ({
+        relationTo: 'quizzes';
+        value: number | Quiz;
       } | null)
     | ({
         relationTo: 'project-prices';
@@ -1897,6 +2027,7 @@ export interface BlocksSelect<T extends boolean = true> {
         action?: T;
         link?: T;
         form?: T;
+        quiz?: T;
         image?: T;
         imageMobile?: T;
         id?: T;
@@ -1926,6 +2057,7 @@ export interface FormsSelect<T extends boolean = true> {
         action?: T;
         link?: T;
         form?: T;
+        quiz?: T;
         image?: T;
         imageMobile?: T;
         id?: T;
@@ -2079,6 +2211,15 @@ export interface ProjectsSelect<T extends boolean = true> {
         id?: T;
       };
   priceAmount?: T;
+  options?:
+    | T
+    | {
+        key?: T;
+        name?: T;
+        price?: T;
+        defaultSelected?: T;
+        id?: T;
+      };
   partnerCabinet?:
     | T
     | {
@@ -2101,15 +2242,6 @@ export interface ProjectsSelect<T extends boolean = true> {
         transportDelivery?: T;
         transportUnloading?: T;
         transportMounting?: T;
-      };
-  options?:
-    | T
-    | {
-        key?: T;
-        name?: T;
-        price?: T;
-        defaultSelected?: T;
-        id?: T;
       };
   readyHome?:
     | T
@@ -2226,16 +2358,95 @@ export interface StoriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quizzes_select".
+ */
+export interface QuizzesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  intro?:
+    | T
+    | {
+        heading?: T;
+        text?: T;
+      };
+  questions?:
+    | T
+    | {
+        key?: T;
+        title?: T;
+        message?: T;
+        allowBack?: T;
+        options?:
+          | T
+          | {
+              label?: T;
+              value?: T;
+              tags?: T;
+              weight?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  result?:
+    | T
+    | {
+        rules?:
+          | T
+          | {
+              tags?: T;
+              minScore?: T;
+              title?: T;
+              text?: T;
+              cta?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                  };
+              priority?: T;
+              id?: T;
+            };
+        fallback?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              cta?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                  };
+            };
+      };
+  contact?:
+    | T
+    | {
+        mode?: T;
+        heading?: T;
+        text?: T;
+      };
+  analytics?:
+    | T
+    | {
+        goal?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "project-prices_select".
  */
 export interface ProjectPricesSelect<T extends boolean = true> {
-  dealerOptions?: T;
   lookupKey?: T;
   project?: T;
   configuration?: T;
   region?: T;
   price?: T;
   history?: T;
+  dealerOptions?: T;
   updatedAt?: T;
   createdAt?: T;
 }
