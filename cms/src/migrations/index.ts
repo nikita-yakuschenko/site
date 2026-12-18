@@ -1,4 +1,5 @@
 import * as migration_20261217_120000_project_media_links from './20261217_120000_project_media_links';
+import * as migration_20261218_120000_b24_auth from './20261218_120000_b24_auth';
 import * as migration_20261217_130000_journal_reactions from './20261217_130000_journal_reactions';
 import * as migration_20261209_150000_frame_regulation_copy from './20261209_150000_frame_regulation_copy';
 import * as migration_20261209_140000_december_frame_prices from './20261209_140000_december_frame_prices';
@@ -175,4 +176,5 @@ export const migrations = [
   { up: migration_20261209_150000_frame_regulation_copy.up, down: migration_20261209_150000_frame_regulation_copy.down, name: '20261209_150000_frame_regulation_copy' },
   { up: migration_20261217_120000_project_media_links.up, down: migration_20261217_120000_project_media_links.down, name: '20261217_120000_project_media_links' },
   { up: migration_20261217_130000_journal_reactions.up, down: migration_20261217_130000_journal_reactions.down, name: '20261217_130000_journal_reactions' },
+  { up: migration_20261218_120000_b24_auth.up, down: migration_20261218_120000_b24_auth.down, name: '20261218_120000_b24_auth' },
 ];

@@ -29,3 +29,6 @@
 
 # Standalone journal reaction counters. New table only; existing tables and data are untouched.
 20261217_130000_journal_reactions
+
+# Standalone Bitrix24 app tokens for the Avito deal event receiver. New table only; no changes to existing rows.
+20261218_120000_b24_auth
