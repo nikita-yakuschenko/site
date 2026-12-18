@@ -22,7 +22,9 @@ function send(url: string, secret: string, tags: string[]) {
 
 // Сайт держит ISR-кэш по тегам. Сохранение не ждёт сайт: ошибка доставки только пишется в лог.
 export function notifySiteRevalidate(tags: string[]) {
-  // blocks/content отвечает из кэша этого процесса, поэтому тег blocks чистит его первым.
+  // blocks/content отвечает из кэша этого процесса, поэтому тег blocks сначала сбрасывает его
+  // и рассылает сброс остальным репликам, и только потом уходит сайту: страница, пересобранная
+  // по тегу, обязана получить уже свежий ответ.
   if (tags.includes('blocks')) clearBlockContentCache()
   const url = process.env.CMS_REVALIDATE_URL
   const secret = process.env.CMS_REVALIDATE_SECRET

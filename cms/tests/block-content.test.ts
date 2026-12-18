@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { blockContentEndpoint } from '../src/collections/block-content-endpoint'
-import { clearBlockContentCache } from '../src/collections/block-content-cache'
+import { clearBlockContentCache, logBlockContentCacheSummary } from '../src/collections/block-content-cache'
 import { notifySiteRevalidate } from '../src/config/revalidate'
 
 const apiKey = 'block-content-test-key-0123456789abcdef'
@@ -9,11 +9,11 @@ const apiKey = 'block-content-test-key-0123456789abcdef'
 async function withSiteEnv<T>(run: () => Promise<T>) {
   // Каждый тест начинает с пустого кэша, иначе соседние тесты видят сохранённый ответ.
   clearBlockContentCache()
-  const previous = { key: process.env.CMS_SITE_API_KEY, url: process.env.CMS_PUBLIC_URL }
+  const previous = { key: process.env.CMS_SITE_API_KEY, url: process.env.CMS_PUBLIC_URL, log: process.env.CMS_CACHE_LOG }
   process.env.CMS_SITE_API_KEY = apiKey
   process.env.CMS_PUBLIC_URL = 'http://cms.test'
   try { return await run() } finally {
-    for (const [name, value] of [['CMS_SITE_API_KEY', previous.key], ['CMS_PUBLIC_URL', previous.url]] as const) {
+    for (const [name, value] of [['CMS_SITE_API_KEY', previous.key], ['CMS_PUBLIC_URL', previous.url], ['CMS_CACHE_LOG', previous.log]] as const) {
       if (value === undefined) delete process.env[name]
       else process.env[name] = value
     }
@@ -91,6 +91,42 @@ test('blocks/content answers a repeated route request without reading the databa
   })
 })
 
+test('the common answer is shared by every route and scope blocks are added only for their route', async () => {
+  let finds = 0
+  const docs = [
+    { key: 'common', defaults: { contentBinding: 'react' }, parts: [{ key: 'common.content.heading', title: 'Общий' }] },
+    { key: 'manufacture', defaults: { contentBinding: 'react', contentScope: '/manufacture' }, parts: [{ key: 'manufacture.content.heading', title: 'Производство' }] },
+    { key: 'about', defaults: { contentBinding: 'react', contentScope: '/about' }, parts: [{ key: 'about.content.heading', title: 'О нас' }] },
+    { key: 'static', defaults: null, parts: [{ key: 'static.content.heading', title: 'X' }] },
+  ]
+  const req = (route: string) => cachedReq(`http://cms.test/api/blocks/content?all=1&route=${encodeURIComponent(route)}`, async () => {
+    finds++
+    return { docs }
+  })
+  await withSiteEnv(async () => {
+    const keys = async (route: string) => ((await (await blockContentEndpoint.handler!(req(route) as never)).json()) as { blocks: { key: string }[] }).blocks.map(block => block.key)
+    assert.deepEqual(await keys('/manufacture'), ['common', 'manufacture'])
+    assert.equal(finds, 2)
+    assert.deepEqual(await keys('/about'), ['common', 'about'])
+    assert.equal(finds, 3)
+    // Маршрут без scope-блоков читает только общий ключ: лишнего похода в базу нет.
+    assert.deepEqual(await keys('/contacts'), ['common'])
+    assert.equal(finds, 3)
+  })
+})
+
+test('all=1 without a route keeps every scoped block', async () => {
+  const docs = [
+    { key: 'common', defaults: { contentBinding: 'react' }, parts: [] },
+    { key: 'about', defaults: { contentBinding: 'react', contentScope: '/about' }, parts: [] },
+  ]
+  const req = cachedReq('http://cms.test/api/blocks/content?all=1', async () => ({ docs }))
+  await withSiteEnv(async () => {
+    const body = await (await blockContentEndpoint.handler!(req as never)).json() as { blocks: { key: string }[] }
+    assert.deepEqual(body.blocks.map(block => block.key).sort(), ['about', 'common'])
+  })
+})
+
 test('blocks/content caches key= requests separately', async () => {
   const finds = new Map<string, number>()
   const req = (key: string) => cachedReq(`http://cms.test/api/blocks/content?key=${key}`, async () => {
@@ -117,5 +153,65 @@ test('the blocks tag drops the cached answer on the next request', async () => {
     console.warn = () => {}
     try { notifySiteRevalidate(['blocks']) } finally { console.warn = warn }
     assert.equal((await (await blockContentEndpoint.handler!(req as never)).json() as { parts: { text: string }[] }).parts[0].text, 'Новый текст')
+  })
+})
+
+async function captureCacheLog(run: () => Promise<void>) {
+  const lines: Record<string, unknown>[] = []
+  process.env.CMS_CACHE_LOG = 'brief'
+  const log = console.log
+  console.log = (message?: unknown) => {
+    if (typeof message === 'string' && message.includes('"event":"cms.cache"')) lines.push(JSON.parse(message) as Record<string, unknown>)
+  }
+  try { await run() } finally { console.log = log }
+  return lines
+}
+
+test('cms.cache logs a line per read with the key type, bytes and durations', async () => {
+  const docs = [
+    { key: 'common', defaults: { contentBinding: 'react' }, parts: [{ key: 'common.content.heading', title: 'Общий', text: 'Текст' }] },
+    { key: 'manufacture', defaults: { contentBinding: 'react', contentScope: '/manufacture' }, parts: [{ key: 'manufacture.content.heading', title: 'Производство' }] },
+  ]
+  const req = cachedReq('http://cms.test/api/blocks/content?all=1&route=/manufacture', async () => ({ docs }))
+  await withSiteEnv(async () => {
+    const lines = await captureCacheLog(async () => {
+      await blockContentEndpoint.handler!(req as never)
+      await blockContentEndpoint.handler!(req as never)
+      await blockContentEndpoint.handler!(cachedReq('http://cms.test/api/blocks/content?key=hero', async () => ({ docs: [{ parts: [{ key: 'hero.content.heading', title: 'Герой' }] }] })) as never)
+    })
+    assert.equal(lines.length, 5)
+    assert.deepEqual(lines.map(line => [line.key, line.hit]), [
+      ['route:common', false], ['route:/manufacture', false],
+      ['route:common', true], ['route:/manufacture', true],
+      ['key:hero', false],
+    ])
+    for (const line of lines) {
+      assert.equal(line.event, 'cms.cache')
+      assert.equal(typeof line.bytes, 'number')
+      assert.ok((line.bytes as number) > 0)
+      assert.equal(typeof line.durMs, 'number')
+      // queueMs пишется только при явной точке ожидания; её в обработчике нет.
+      if ('queueMs' in line) assert.ok((line.queueMs as number) <= (line.durMs as number))
+      if (line.hit) assert.ok(!('buildMs' in line), 'buildMs только при промахе')
+      else assert.equal(typeof line.buildMs, 'number')
+    }
+  })
+})
+
+test('the five-minute summary carries the fields DevOps reads', async () => {
+  await withSiteEnv(async () => {
+    const lines = await captureCacheLog(async () => {
+      await blockContentEndpoint.handler!(cachedReq('http://cms.test/api/blocks/content?key=hero', async () => ({ docs: [{ parts: [] }] })) as never)
+      await blockContentEndpoint.handler!(cachedReq('http://cms.test/api/blocks/content?key=hero', async () => ({ docs: [{ parts: [] }] })) as never)
+      logBlockContentCacheSummary()
+    })
+    const summary = lines.find(line => line.summary === true)
+    assert.ok(summary, 'сводка должна быть в логе')
+    assert.equal(summary!.keys, 1)
+    assert.equal(summary!.hits, 1)
+    assert.equal(summary!.misses, 1)
+    assert.equal(summary!.evictions, 0)
+    assert.ok((summary!.sizeBytes as number) > 0)
+    assert.equal(typeof summary!.sinceUtc, 'string')
   })
 })
