@@ -19,6 +19,35 @@ export function uniqueFileName(original: string) {
   return `${base || 'file'}-${Date.now().toString(36)}-${randomBytes(2).toString('hex')}${ext}`
 }
 
+const JPEG_START = Buffer.from([0xff, 0xd8, 0xff])
+const JPEG_SCAN = Buffer.from([0xff, 0xda])
+const JPEG_END = Buffer.from([0xff, 0xd9])
+const PNG_START = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+const PNG_IEND = Buffer.from('0000000049454e44ae426082', 'hex')
+
+// Multipart parsing accepts any bytes: a file cut mid-upload only fails later inside sharp
+// ("VipsJpeg: premature end of JPEG image"), where Payload turns every sharp error into the generic
+// «Возникла проблема при загрузке файла». Cheap end-marker check gives the caller the real reason.
+// shortcut: JPEG/PNG/WebP only; other formats keep Payload's generic error.
+export function isTruncatedImage(data: Buffer): boolean {
+  if (data.subarray(0, 3).equals(JPEG_START)) {
+    const scan = data.indexOf(JPEG_SCAN)
+    // FFD9 can only be the end of the image after the first scan starts; an EXIF thumbnail has its own.
+    return data.indexOf(JPEG_END, scan === -1 ? 0 : scan) === -1
+  }
+  if (data.subarray(0, 8).equals(PNG_START)) return data.indexOf(PNG_IEND) === -1
+  if (data.length >= 12 && data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP') {
+    return data.readUInt32LE(4) + 8 > data.length
+  }
+  return false
+}
+
+function uploadSizeLabel(bytes: number) {
+  return bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} КБ`
+    : `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} МБ`
+}
+
 // Каждая анонимная картинка иначе перечитывает все проекты и исчерпывает пул подключений.
 const PUBLIC_MEDIA_TTL_MS = 10_000
 let publicMediaCache: { expires: number; ids: Promise<number[]> } | null = null
@@ -160,6 +189,11 @@ export function createMedia({ directory, uploadsEnabled }: { directory: string; 
     hooks: {
       beforeOperation: [({ operation, req }) => {
         if ((operation !== 'create' && operation !== 'update') || !req.file) return
+        if (isTruncatedImage(req.file.data)) {
+          const received = req.file.data.length
+          req.payload.logger.warn(`media upload truncated: ${req.file.name}, received ${received} bytes, content-length ${req.headers.get('content-length') ?? 'none'}`)
+          throw new APIError(`Файл «${req.file.name}» пришёл не целиком (${uploadSizeLabel(received)}): загрузка прервалась. Попробуйте загрузить его ещё раз.`, 400)
+        }
         // Название и alt по умолчанию берут исходное имя, а не имя с меткой времени.
         req.context.mediaOriginalName = req.file.name
         req.file.name = uniqueFileName(req.file.name)
