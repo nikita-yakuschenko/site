@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { PayloadRequest } from 'payload'
-import { seal } from '../src/automation/crypto'
+import type { Payload, PayloadRequest } from 'payload'
+import { seal, unseal } from '../src/automation/crypto'
 import { avitoListing, handleDealAdded } from '../src/b24/deal'
-import { b24EventEndpoint, b24OauthEndpoint } from '../src/b24/endpoints'
+import { b24BindEndpoint, b24EventEndpoint, b24EventGetEndpoint, b24OauthEndpoint, processEvent } from '../src/b24/endpoints'
 
 process.env.PAYLOAD_SECRET = 'b24-unit-test-secret-at-least-32-chars'
 
@@ -24,6 +24,29 @@ function payloadWithTokens() {
   return {
     find: async () => ({ docs: [{ id: 1, accessToken: seal('access'), refreshToken: seal('refresh'), expiresAt: new Date(Date.now() + 3600_000).toISOString() }] }),
   } as unknown as never
+}
+
+function payloadWithStore() {
+  const store: { id: number, accessToken?: string | null, refreshToken?: string | null, expiresAt?: string | null }[] = []
+  const payload = {
+    find: async () => ({ docs: store }),
+    create: async ({ data }: { data: Record<string, unknown> }) => {
+      const doc = { id: 1, ...data }
+      store.push(doc)
+      return doc
+    },
+    update: async ({ data }: { data: Record<string, unknown> }) => {
+      Object.assign(store[0], data)
+      return store[0]
+    },
+    logger: { info() {}, error() {} },
+  }
+  return { store, payload: payload as unknown as Payload }
+}
+
+const eventRequest = (fields: Record<string, string>) => {
+  const request = new Request('https://cms.test/api/b24/event', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields) })
+  return { url: request.url, headers: request.headers, body: request.body, payload: {} } as unknown as PayloadRequest
 }
 
 test('Avito listing URL is found in nested session history only when present', () => {
@@ -76,14 +99,76 @@ test('webhook and oauth guards answer before touching Bitrix', async () => {
     if (previous.secret !== undefined) process.env.B24_CLIENT_SECRET = previous.secret
   }
 
-  const event = (fields: Record<string, string>) => {
-    const request = new Request('https://cms.test/api/b24/event', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields) })
-    return { url: request.url, headers: request.headers, body: request.body, payload: {} } as unknown as PayloadRequest
-  }
+  const event = eventRequest
   const foreign = await b24EventEndpoint.handler(event({ event: 'ONCRMDEALADD', 'auth[domain]': 'evil.bitrix24.ru', 'data[FIELDS][ID]': '700' }))
   assert.equal(foreign.status, 403)
 
   const accepted = await b24EventEndpoint.handler(event({ event: 'ONCRMDEALADD', 'auth[domain]': 'avgstroy.bitrix24.ru', 'data[FIELDS][ID]': '0' }))
   assert.equal(accepted.status, 200)
   assert.equal(await accepted.text(), 'OK')
+
+  const browser = await b24EventGetEndpoint.handler({} as PayloadRequest)
+  assert.equal(browser.status, 200)
+  assert.equal(await browser.text(), 'OK')
+})
+
+test('installation callback stores sealed tokens and binds ONCRMDEALADD once', async () => {
+  const { store, payload } = payloadWithStore()
+  const { calls, restore } = stubFetch({ 'event.get': [], 'event.bind': true })
+  try {
+    await processEvent(payload, {
+      event: 'ONAPPINSTALL',
+      auth: { access_token: 'a1', refresh_token: 'r1', expires_in: 3600, domain: 'avgstroy.bitrix24.ru' },
+    })
+  } finally { restore() }
+  assert.equal(store.length, 1)
+  assert.notEqual(store[0].accessToken, 'a1')
+  assert.equal(unseal(store[0].accessToken || ''), 'a1')
+  assert.equal(unseal(store[0].refreshToken || ''), 'r1')
+  assert.deepEqual(calls.map(call => call.method), ['event.get', 'event.bind', 'event.get'])
+  assert.equal(calls[1].body.event, 'ONCRMDEALADD')
+  assert.equal(calls[1].body.handler, 'https://cms.avgst.ru/api/b24/event')
+})
+
+test('installation callback with a foreign application token saves nothing', async () => {
+  const previous = process.env.B24_APP_TOKEN
+  process.env.B24_APP_TOKEN = 'right-token'
+  try {
+    const response = await b24EventEndpoint.handler(eventRequest({
+      event: 'ONAPPINSTALL',
+      'auth[domain]': 'avgstroy.bitrix24.ru',
+      'auth[access_token]': 'a1',
+      'auth[refresh_token]': 'r1',
+      'auth[application_token]': 'wrong-token',
+    }))
+    assert.equal(response.status, 403)
+  } finally {
+    if (previous === undefined) delete process.env.B24_APP_TOKEN
+    else process.env.B24_APP_TOKEN = previous
+  }
+})
+
+test('manual bind is hidden without B24_SETUP_TOKEN and binds with it', async () => {
+  const previous = process.env.B24_SETUP_TOKEN
+  delete process.env.B24_SETUP_TOKEN
+  try {
+    const hidden = await b24BindEndpoint.handler({ headers: new Headers(), payload: {} } as unknown as PayloadRequest)
+    assert.equal(hidden.status, 404)
+    process.env.B24_SETUP_TOKEN = 'setup-secret'
+    const { calls, restore } = stubFetch({ 'event.get': [], 'event.bind': true })
+    try {
+      const payload = payloadWithTokens()
+      const denied = await b24BindEndpoint.handler({ headers: new Headers({ 'x-b24-setup': 'wrong' }), payload } as unknown as PayloadRequest)
+      assert.equal(denied.status, 404)
+      const allowed = await b24BindEndpoint.handler({ headers: new Headers({ 'x-b24-setup': 'setup-secret' }), payload } as unknown as PayloadRequest)
+      assert.equal(allowed.status, 200)
+      const result = await allowed.json() as { bound: boolean, handler: string, events: unknown[] }
+      assert.equal(result.bound, true)
+      assert.equal(result.handler, 'https://cms.avgst.ru/api/b24/event')
+      assert.deepEqual(calls.map(call => call.method), ['event.get', 'event.bind', 'event.get'])
+    } finally { restore() }
+  } finally {
+    if (previous === undefined) delete process.env.B24_SETUP_TOKEN
+    else process.env.B24_SETUP_TOKEN = previous
+  }
 })
