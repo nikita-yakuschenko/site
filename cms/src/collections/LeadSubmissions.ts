@@ -4,7 +4,7 @@ import type { CollectionConfig, GlobalConfig } from 'payload'
 import { authenticated, contentManager, superAdmin } from '../access/staff'
 import { authorizeSiteRequest } from './project-hero-endpoint'
 import { leadInputSchema } from '../../../src/lib/leads'
-import { activeRoistatProjectId, deliverLead, deliveryIsEnabled, roistatWebhookUrlError } from '../config/lead-adapters'
+import { activeRoistatProjectId, deliverLead, deliveryIsEnabled, deliveryState, roistatWebhookUrlError } from '../config/lead-adapters'
 import { leadTitle } from '../config/lead-title'
 import { normalizeMapsApiKey, normalizeMetricaCounterId, publicMapsKey, publicMetrica } from '../config/yandex'
 import { normalizeMessengerPhone, normalizeMessengerUrl, publicMessengers } from '../../../src/lib/messengers'
@@ -161,6 +161,6 @@ export const LeadSubmissions: CollectionConfig = {
       update: (id, data) => req.payload.update({ collection: 'lead-submissions', id, data, overrideAccess: true }),
       report: error => req.payload.logger.error({ failure: error instanceof Error ? error.name : 'Error', requestId: lead.requestId, msg: 'Lead integration delivery failed; receipt retained in CMS' }),
     })
-    return Response.json(result, { status: 202, headers: { 'Cache-Control': 'no-store' } })
+    return Response.json({ ...result, delivery: deliveryState(settings) }, { status: 202, headers: { 'Cache-Control': 'no-store' } })
   } }],
 }

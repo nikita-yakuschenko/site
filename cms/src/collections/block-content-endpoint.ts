@@ -13,6 +13,11 @@ function formKey(form: unknown) {
   return typeof form.key === 'string' ? form.key : ''
 }
 
+function quizSlug(quiz: unknown) {
+  if (!quiz || typeof quiz !== 'object' || !('slug' in quiz)) return ''
+  return typeof quiz.slug === 'string' ? quiz.slug : ''
+}
+
 // The public site reads saved block copy. The admin API stays staff-only.
 export const blockContentEndpoint: Endpoint = {
   path: '/content', method: 'get', handler: async req => {
@@ -47,6 +52,7 @@ export const blockContentEndpoint: Endpoint = {
       action: part.action === 'link' ? 'link' : part.action === 'form' ? 'form' : '',
       url: part.link || '',
       form: formKey(part.form),
+      quiz: quizSlug(part.quiz),
       image: mediaURL(part.image),
       imageMobile: mediaURL(part.imageMobile),
     }))

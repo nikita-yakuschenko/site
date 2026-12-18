@@ -105,5 +105,7 @@ export function leadTitle(lead: LeadInput, formTitle = '') {
     default:
       title = prefix + (text(meta.formHeading) || text(formTitle) || text(lead.formId))
   }
+  // Квизы приходят с адресом quiz:<slug>; название сделки собираем из самого квиза и его результата.
+  if (/^quiz:/.test(text(lead.formId))) title = prefix + join('Квиз', text(meta.quizTitle), text(meta.quizResult))
   return regionPrefix(lead) + title
 }

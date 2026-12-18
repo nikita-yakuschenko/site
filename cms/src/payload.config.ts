@@ -11,6 +11,7 @@ import { B24Auth } from './collections/B24Auth'
 import { Pages, Blocks, Forms } from './collections/Structure'
 import { Projects } from './collections/Projects'
 import { Stories } from './collections/Stories'
+import { Quizzes } from './collections/Quizzes'
 import { ProjectPrices } from './collections/ProjectPrices'
 import { LeadDelivery, LeadSubmissions } from './collections/LeadSubmissions'
 import { AutomationImports, AutomationJobs, AutomationSettings, EventRegistrations, Events, ReferralParticipants } from './collections/Automation'
@@ -94,7 +95,7 @@ export default buildConfig({
   debug: false,
   defaultDepth: 0,
   maxDepth: 3,
-  collections: [RequestLimits, JournalReactions, B24Auth, Users, Pages, Blocks, Forms, Projects, Stories, ProjectPrices, LeadSubmissions, ReferralParticipants, Events, EventRegistrations, AutomationJobs, AutomationImports, createMedia({ directory: path.resolve(environment.mediaDir), uploadsEnabled: environment.uploadsEnabled })].map(withNumericIdGuard),
+  collections: [RequestLimits, JournalReactions, B24Auth, Users, Pages, Blocks, Forms, Projects, Stories, Quizzes, ProjectPrices, LeadSubmissions, ReferralParticipants, Events, EventRegistrations, AutomationJobs, AutomationImports, createMedia({ directory: path.resolve(environment.mediaDir), uploadsEnabled: environment.uploadsEnabled })].map(withNumericIdGuard),
   globals: [LeadDelivery, AutomationSettings],
   editor: lexicalEditor(),
   sharp,

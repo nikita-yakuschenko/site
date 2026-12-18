@@ -32,3 +32,6 @@
 
 # Standalone Bitrix24 app tokens for the Avito deal event receiver. New table only; no changes to existing rows.
 20261218_120000_b24_auth
+
+# Standalone quiz collection, its versions and the nullable blocks_parts.quiz_id link. New tables and a new nullable column only.
+20261218_150000_quizzes
