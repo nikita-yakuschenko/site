@@ -17,8 +17,9 @@ test.beforeAll(async ({ playwright, baseURL }) => {
   const published = (await (await api.get('/api/projects?limit=50&depth=0&draft=false')).json()).docs
   expect(published.length).toBeGreaterThan(0)
   clashSlug = published[0].slug
-  // A fresh project keeps the draft diff to the address only, so the counter stays deterministic
+  // A fresh project keeps the draft diff to fields the test controls, so the counter stays deterministic
   const media = (await (await api.get('/api/media?limit=2&depth=0')).json()).docs
+  expect(media.length).toBeGreaterThan(1)
   const slug = `dirty-state-${Date.now()}`
   const created = await api.post('/api/projects', { data: {
     name: 'Проверка несохранённых правок', slug, recordType: 'project',
@@ -30,8 +31,11 @@ test.beforeAll(async ({ playwright, baseURL }) => {
   } })
   expect(created.ok()).toBeTruthy()
   target = (await created.json()).doc.id
-  // A draft lives in the versions table, so its address clash only surfaces when publishing
-  const draft = await api.patch(`/api/projects/${target}?draft=true`, { data: { slug: clashSlug, _status: 'draft' } })
+  // The cover and the hero slot repeat the owner's card; the address provides the rejected publish.
+  // A draft lives in the versions table, so its address clash only surfaces when publishing.
+  const draft = await api.patch(`/api/projects/${target}?draft=true`, { data: {
+    slug: clashSlug, desktopImage: media[1].id, hero_product: 2, _status: 'draft',
+  } })
   expect(draft.ok()).toBeTruthy()
 })
 
@@ -52,8 +56,8 @@ async function openCard(page: Page) {
 test('a card with an unpublished draft opens without claiming unsaved changes', async ({ page }) => {
   await openCard(page)
   await expect(page.locator('#action-save-draft')).toBeDisabled()
-  // Only the address differs from the published card; the draft stamp is not a content change
-  await expect(page.locator('.project-unpublished')).toContainText('Не опубликовано: 1')
+  // The address, the cover and the hero slot differ; the draft stamp and the empty rows do not
+  await expect(page.locator('.project-unpublished')).toContainText('Не опубликовано: 3')
   expect(await promptPrevented(page)).toBe(false)
 })
 
@@ -72,6 +76,17 @@ test('a rejected publish of an untouched form leaves Save disabled and no leave 
   await rejected
   await expect(page.locator('#action-save-draft')).toBeDisabled()
   await expect.poll(() => promptPrevented(page)).toBe(false)
+})
+
+test('a real edit keeps the leave warning after a rejected publish', async ({ page }) => {
+  await openCard(page)
+  await page.locator('#field-areaValue').fill('93')
+  const rejected = page.waitForResponse(response => response.url().includes(`/api/projects/${target}`) && response.request().method() === 'PATCH' && response.status() === 400, { timeout: 60_000 })
+  await page.locator('#action-save').click()
+  await rejected
+  // The response clears Payload's flag, but the edit exists only in the browser and stays unsaved
+  await expect(page.locator('#action-save-draft')).toBeEnabled()
+  await expect.poll(() => promptPrevented(page)).toBe(true)
 })
 
 test('reverting an edit to the loaded value removes the leave warning again', async ({ page }) => {
