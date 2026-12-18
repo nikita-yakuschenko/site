@@ -1,6 +1,6 @@
 ﻿import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deliverLead, deliveryIsEnabled, activeRoistatProjectId, normalizeRoistatCounters } from '../src/config/lead-adapters'
+import { deliverLead, deliveryIsEnabled, deliveryState, activeRoistatProjectId, normalizeRoistatCounters } from '../src/config/lead-adapters'
 const lead = { name: 'Тест', phone: '+79990000000', siteId: 'corporate', consent: true as const, formId: 'contacts-question', projectId: 'PROJ08AB', meta: { region: 'msk' } }
 test('test adapter accepts a lead without any external request', async () => {
   const result = await deliverLead({ mode: 'test' }, lead, 'test-id', async () => { throw Error('unexpected network request') })
@@ -49,6 +49,14 @@ test('disabled integration and unsupported URLs cannot report successful deliver
   assert.equal(deliveryIsEnabled({ mode: 'roistat', deliveryEnabled: false }), false)
   assert.equal(deliveryIsEnabled({ mode: 'roistat' }), true)
 })
+test('delivery state says none whenever nothing leaves the CMS', () => {
+  assert.equal(deliveryState({ mode: 'test' }), 'none')
+  assert.equal(deliveryState({ mode: 'disabled' }), 'none')
+  assert.equal(deliveryState({ mode: 'webhook', deliveryEnabled: false }), 'none')
+  assert.equal(deliveryState({ mode: 'roistat', deliveryEnabled: true }), 'queued')
+  assert.equal(deliveryState({ mode: 'webhook' }), 'queued')
+})
+
 test('active counter is the first enabled project id', () => {
   assert.deepEqual(normalizeRoistatCounters([{ projectId: 'a8d2dafd7f03641ecee21e18684113d2', connectedAt: '2026-10-18', enabled: true }]), [{ projectId: 'a8d2dafd7f03641ecee21e18684113d2', connectedAt: '2026-10-18', enabled: true }])
   assert.deepEqual(activeRoistatProjectId([{ projectId: 'deadbeefdeadbeef', connectedAt: '2026-01-01', enabled: false }, { projectId: 'cafebabecafebabe', connectedAt: '2026-02-02', enabled: true }]), { projectId: 'cafebabecafebabe', configured: true })

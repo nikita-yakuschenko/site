@@ -4,7 +4,8 @@ import type { PayloadRequest } from 'payload'
 import { quizzesFeedEndpoint } from '../src/collections/quizzes-feed-endpoint'
 import { leadTitle } from '../src/config/lead-title'
 import { leadInputSchema } from '../../src/lib/leads'
-import { deliveryFromReceipt, quizLeadPayload, quizResponseSchema } from '../../src/lib/quiz/response'
+import { deliveryFromReceipt, quizLeadPayload, quizResponseSchema, validQuizAnswers } from '../../src/lib/quiz/response'
+import { readPublicQuiz } from '../../src/lib/quiz/feed'
 import { resolveQuizResult, scoreQuiz } from '../../src/lib/quiz/score'
 import type { PublicQuiz } from '../../src/lib/quiz/types'
 
@@ -102,6 +103,15 @@ const quiz: Pick<PublicQuiz, 'questions' | 'result'> = {
   },
 }
 
+const publishedQuiz: PublicQuiz = {
+  slug: 'modular',
+  title: 'Модульные дома',
+  intro: { heading: '', text: '' },
+  contact: { mode: 'onResult', heading: '', text: '' },
+  analytics: { goal: '' },
+  ...quiz,
+}
+
 test('scoring adds option weights to the total and to each tag', () => {
   assert.deepEqual(scoreQuiz(quiz, { area: 'large', payment: 'mortgage' }), { total: 5, byTag: { large: 3, mortgage: 2 } })
   assert.deepEqual(scoreQuiz(quiz, { area: 'unknown' }), { total: 0, byTag: {} })
@@ -116,14 +126,36 @@ test('the higher-priority matching rule wins and the fallback covers silence', (
   assert.equal(none.rule, null)
 })
 
+test('the published quiz is read from CMS and failures are distinguishable', async () => {
+  const feed = await readPublicQuiz('modular', 'secret', async (url, init) => {
+    assert.equal(url.endsWith('/api/quizzes/feed?slug=modular'), true)
+    assert.equal(new Headers(init.headers).get('authorization'), 'Bearer secret')
+    return Response.json({ quiz: publishedQuiz })
+  })
+  assert.equal('quiz' in feed && feed.quiz.slug, 'modular')
+  assert.deepEqual(await readPublicQuiz('modular', 'secret', async () => Response.json({}, { status: 404 })), { error: 'not-found' })
+  assert.deepEqual(await readPublicQuiz('modular', 'secret', async () => Response.json({}, { status: 503 })), { error: 'unavailable' })
+  assert.deepEqual(await readPublicQuiz('modular', 'secret', async () => Response.json({ quiz: { slug: 'modular', title: 'Без вопросов' } })), { error: 'unavailable' })
+  assert.deepEqual(await readPublicQuiz('modular', 'secret', async () => { throw new Error('timeout') }), { error: 'unavailable' })
+})
+
+test('answers are matched against the published quiz', () => {
+  const answers = validQuizAnswers(publishedQuiz, [
+    { key: 'area', value: 'large' },
+    { key: 'area', value: 'compact' },
+    { key: 'unknown', value: 'large' },
+    { key: 'payment', value: 'unknown' },
+  ])
+  assert.deepEqual(answers, [{ key: 'area', title: 'Площадь', value: 'compact', label: 'Маленькая' }])
+  assert.deepEqual(validQuizAnswers(publishedQuiz, [{ key: 'nope', value: 'x' }]), [])
+})
+
 const responseBody = {
   quiz: 'modular',
-  quizTitle: 'Модульные дома',
   answers: [
-    { key: 'area', title: 'Какая площадь ближе?', value: 'large', label: 'Больше 120 м²' },
-    { key: 'payment', title: 'Как приобретаете?', value: 'mortgage', label: 'В ипотеку' },
+    { key: 'area', value: 'large' },
+    { key: 'payment', value: 'mortgage' },
   ],
-  result: { title: 'Посчитаем ипотеку', text: 'Подберём проекты.', cta: { label: 'Смотреть', href: '/catalog?series=modular' } },
   contact: { name: 'Иван', phone: '+7 (999) 123-45-67' },
   page: '/modular',
   durationMs: 45000,
@@ -138,18 +170,54 @@ test('the response contract requires a name for contacts and bounds the payload'
   assert.equal(quizResponseSchema.safeParse({ ...responseBody, contact: undefined }).success, true)
 })
 
-test('a quiz lead keeps the shared lead contract and a readable deal title', () => {
+test('the client cannot choose the result or the labels', () => {
+  const parsed = quizResponseSchema.parse({
+    ...responseBody,
+    quizTitle: 'Подмена',
+    result: { title: 'Клиентский результат', text: 'Клиентский текст', cta: { label: 'X', href: '/x' } },
+    answers: [
+      { key: 'area', value: 'large', title: 'Клиентский вопрос', label: 'Клиентский вариант' },
+      { key: 'payment', value: 'mortgage' },
+    ],
+  })
+  assert.deepEqual(parsed.answers, [{ key: 'area', value: 'large' }, { key: 'payment', value: 'mortgage' }])
+  assert.equal('result' in parsed, false)
+  assert.equal('quizTitle' in parsed, false)
+})
+
+test('a quiz lead keeps the shared lead contract and the server result', () => {
   const parsed = quizResponseSchema.parse(responseBody)
-  const payload = quizLeadPayload(parsed, { utm_source: 'vk' }, 'https://avgst.ru/modular')
+  const answers = validQuizAnswers(publishedQuiz, parsed.answers)
+  const payload = quizLeadPayload(parsed, publishedQuiz, answers, { utm_source: 'vk' }, 'https://avgst.ru/modular')
   const lead = leadInputSchema.safeParse(payload)
   assert.equal(lead.success, true)
   assert.equal(payload.formId, 'quiz:modular')
   assert.equal(payload.consent, true)
   assert.equal(payload.sourcePath, '/modular')
+  assert.equal(payload.meta.quizTitle, 'Модульные дома')
+  assert.equal(payload.meta.quizResult, 'Ипотека')
   assert.equal(payload.meta.answers.length, 2)
-  assert.equal(payload.meta.quizResult, 'Посчитаем ипотеку')
-  assert.match(payload.message, /Какая площадь ближе\?: Больше 120 м²/)
-  assert.equal(leadTitle(payload as never), 'Новая заявка с сайта: Квиз - Модульные дома - Посчитаем ипотеку')
+  assert.match(payload.message, /Площадь: Большая/)
+  assert.match(payload.message, /Оплата: Ипотека/)
+  assert.equal(leadTitle(payload as never), 'Новая заявка с сайта: Квиз - Модульные дома - Ипотека')
+})
+
+test('a substituted client result never reaches the lead', () => {
+  const parsed = quizResponseSchema.parse({
+    ...responseBody,
+    quizTitle: 'Клиентский квиз',
+    result: { title: 'Клиентский результат', text: 'Клиентский текст', cta: { label: 'Купить', href: '/client' } },
+    answers: [{ key: 'area', value: 'large', title: 'Клиентский вопрос', label: 'Клиентский вариант' }],
+  })
+  const answers = validQuizAnswers(publishedQuiz, parsed.answers)
+  const payload = quizLeadPayload(parsed, publishedQuiz, answers, {}, 'https://avgst.ru/modular')
+  assert.doesNotMatch(JSON.stringify(payload), /Клиентск/)
+  assert.equal(payload.meta.quizResult, 'Большой дом')
+  assert.equal(payload.meta.quizResultText, 'Просторно')
+  assert.equal(payload.meta.quizTitle, 'Модульные дома')
+  assert.deepEqual(payload.meta.answers, [{ key: 'area', title: 'Площадь', value: 'large', label: 'Большая' }])
+  assert.match(payload.message, /^Квиз «Модульные дома»: Большой дом/)
+  assert.deepEqual(validQuizAnswers(publishedQuiz, []), [])
 })
 
 test('without contacts no lead is built', () => {
