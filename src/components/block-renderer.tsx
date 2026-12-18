@@ -27,6 +27,7 @@ import { IndependentReview } from "./independent-review";
 import { LeadDialogButton } from "./lead-dialog";
 import { LeadForm } from "./lead-form";
 import { PopularProjects } from "./popular-projects";
+import { QuizBlock } from "./quiz-block";
 import { ReferralProgram } from "./referral-program";
 import { VideoTestimonials } from "./video-testimonials";
 import { SeriesBento } from "./series-bento";
@@ -578,6 +579,19 @@ export function BlockRenderer({
         if (block.blockType === "projectsCatalog") {
           return (
             <PopularProjects key={index} block={block} projects={projects} />
+          );
+        }
+        if (block.blockType === "quiz") {
+          // Нет данных или квиз невалиден — QuizBlock сам вернёт null.
+          return (
+            <QuizBlock
+              key={index}
+              quiz={block.quiz}
+              heading={block.heading ? String(block.heading) : undefined}
+              submitLabel={
+                block.submitLabel ? String(block.submitLabel) : undefined
+              }
+            />
           );
         }
         if (block.blockType === "faq") return <Faq key={index} block={block} />;

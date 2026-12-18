@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
-import { ModularQuiz } from '../../../components/modular-quiz'
+import { QuizBlock } from '../../../components/quiz-block'
 import { SiteChrome } from '../../../components/site-chrome'
 import { footerAboutFor } from '../../../lib/copy'
+import { MODULAR_QUIZ } from '../../../lib/modular-quiz'
 import { SITE } from '../../../lib/site'
 
 /**
@@ -30,7 +31,7 @@ export default function ModularQuizPage() {
       about={footerAboutFor(SITE.name)}
     >
       <main>
-        <ModularQuiz />
+        <QuizBlock quiz={MODULAR_QUIZ} />
       </main>
     </SiteChrome>
   )

@@ -7,11 +7,16 @@
  */
 export type ModularQuizQuestionId = 'term' | 'area' | 'plot' | 'payment'
 
+/** Вариант ответа: строка или объект с подписью и весом для расчёта. */
+export type ModularQuizOption =
+  | string
+  | { readonly label: string; readonly weight?: number }
+
 export type ModularQuizQuestion = {
   readonly id: ModularQuizQuestionId
   readonly title: string
   readonly message: string
-  readonly options: readonly string[]
+  readonly options: readonly ModularQuizOption[]
 }
 
 export const MODULAR_QUIZ_QUESTIONS: readonly ModularQuizQuestion[] = [
@@ -119,4 +124,32 @@ export const MODULAR_QUIZ_COPY: {
     successBody: 'Дмитрий свяжется с вами и пришлёт расчёт.',
     doneTitle: 'Заявка принята',
   },
+}
+
+/**
+ * Данные квиза одним объектом — то, что получает блок `quiz` из CMS.
+ *
+ * Пока CMS не подключена, страница `/quiz/modular` берёт этот объект из кода.
+ * Обязательные поля повторяют текущий вид: вступление, менеджер, контакты,
+ * вопросы и подпись кнопки отправки.
+ */
+export type ModularQuizData = {
+  readonly intro: { readonly title: string; readonly body: string }
+  readonly manager: {
+    readonly name: string
+    readonly role: string
+    readonly photo: string
+    readonly intro: string
+  }
+  readonly contacts: { readonly title: string; readonly message: string }
+  readonly questions: readonly ModularQuizQuestion[]
+  readonly submitLabel: string
+}
+
+export const MODULAR_QUIZ: ModularQuizData = {
+  intro: MODULAR_QUIZ_INTRO,
+  manager: MODULAR_QUIZ_MANAGER,
+  contacts: MODULAR_QUIZ_CONTACTS,
+  questions: MODULAR_QUIZ_QUESTIONS,
+  submitLabel: 'Оставить заявку',
 }
