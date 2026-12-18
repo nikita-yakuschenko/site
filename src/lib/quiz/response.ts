@@ -35,6 +35,19 @@ export const quizResponseSchema = z.object({
   requestId: z.string().uuid().optional(),
 }).refine(value => !value.contact || value.contact.name.length >= 2, { path: ['contact', 'name'], message: 'Укажите имя' })
 
+export type QuizDelivery = 'none' | 'queued' | 'sent' | 'failed'
+
+/**
+ * Состояние передачи заявки из ответа CMS.
+ *
+ * CMS ставит передачу в очередь после сохранения и отвечает `queued`;
+ * в тестовом режиме наружу не уходит ничего (`none`). Неизвестное значение
+ * считаем очередью: заявка сохранена, а подтверждения передачи ещё нет.
+ */
+export function deliveryFromReceipt(value: unknown): QuizDelivery {
+  return value === 'none' || value === 'sent' || value === 'failed' ? value : 'queued'
+}
+
 export type QuizResponse = z.infer<typeof quizResponseSchema>
 
 function pagePath(input: QuizResponse, sourceUrl: string | undefined) {

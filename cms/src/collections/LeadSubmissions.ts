@@ -161,6 +161,6 @@ export const LeadSubmissions: CollectionConfig = {
       update: (id, data) => req.payload.update({ collection: 'lead-submissions', id, data, overrideAccess: true }),
       report: error => req.payload.logger.error({ failure: error instanceof Error ? error.name : 'Error', requestId: lead.requestId, msg: 'Lead integration delivery failed; receipt retained in CMS' }),
     })
-    return Response.json(result, { status: 202, headers: { 'Cache-Control': 'no-store' } })
+    return Response.json({ ...result, delivery: settings.mode === 'test' ? 'none' : 'queued' }, { status: 202, headers: { 'Cache-Control': 'no-store' } })
   } }],
 }

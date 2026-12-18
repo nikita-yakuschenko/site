@@ -4,7 +4,7 @@ import type { PayloadRequest } from 'payload'
 import { quizzesFeedEndpoint } from '../src/collections/quizzes-feed-endpoint'
 import { leadTitle } from '../src/config/lead-title'
 import { leadInputSchema } from '../../src/lib/leads'
-import { quizLeadPayload, quizResponseSchema } from '../../src/lib/quiz/response'
+import { deliveryFromReceipt, quizLeadPayload, quizResponseSchema } from '../../src/lib/quiz/response'
 import { resolveQuizResult, scoreQuiz } from '../../src/lib/quiz/score'
 import type { PublicQuiz } from '../../src/lib/quiz/types'
 
@@ -154,4 +154,13 @@ test('a quiz lead keeps the shared lead contract and a readable deal title', () 
 
 test('without contacts no lead is built', () => {
   assert.deepEqual(quizResponseSchema.safeParse({ ...responseBody, contact: undefined }).data?.contact, undefined)
+})
+
+test('the delivery state is reported honestly and never invented', () => {
+  assert.equal(deliveryFromReceipt('none'), 'none')
+  assert.equal(deliveryFromReceipt('queued'), 'queued')
+  assert.equal(deliveryFromReceipt('sent'), 'sent')
+  assert.equal(deliveryFromReceipt('failed'), 'failed')
+  assert.equal(deliveryFromReceipt(undefined), 'queued')
+  assert.equal(deliveryFromReceipt('unknown'), 'queued')
 })

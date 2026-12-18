@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { leadInputSchema } from '../../../lib/leads'
 import { leadAttribution } from '../../../lib/lead-attribution'
-import { quizLeadPayload, quizResponseSchema } from '../../../lib/quiz/response'
+import { deliveryFromReceipt, quizLeadPayload, quizResponseSchema } from '../../../lib/quiz/response'
 import { requirePublicRequestLimit, requestFailure } from '../../../lib/request-limits'
 import { readJsonLimited } from '../../../lib/request-security'
 
@@ -21,10 +21,11 @@ function absoluteUrl(value: string | null) {
  * Приём ответа квиза.
  *
  * Контактный экран может быть выключен (`contact.mode = never`) — тогда
- * возвращаем успех без заявки. Когда контакты есть, заявка уходит в CMS
- * тем же путём, что и паспорт проекта: `lead-submissions/submit` с ключом
- * сайта и согласием, выставленным на сервере. Ограничение частоты — общее
- * для заявок (`lead`), отдельного счётчика квиз не заводит.
+ * контактов в теле нет, заявка не создаётся, а ответ говорит `stored: false`.
+ * Когда контакты есть, заявка уходит в CMS тем же путём, что и паспорт проекта:
+ * `lead-submissions/submit` с ключом сайта и согласием, выставленным на сервере.
+ * Дальнейшую передачу в CRM решает режим `lead-delivery` в CMS; здесь наружу
+ * ничего не отправляется. Ограничение частоты — общее для заявок (`lead`).
  */
 export async function POST(request: Request) {
   let rateLimit: Awaited<ReturnType<typeof requirePublicRequestLimit>>
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: 'invalid-input' }, { status: 400, headers: noStore })
 
   const input = parsed.data
-  if (!input.contact) return NextResponse.json({ ok: true, stored: false }, { headers: noStore })
+  if (!input.contact) return NextResponse.json({ ok: true, stored: false, delivery: 'none' }, { headers: noStore })
 
   const key = process.env.CMS_SITE_API_KEY
   if (!key) return NextResponse.json({ error: 'integration-not-configured' }, { status: 503, headers: noStore })
@@ -56,8 +57,11 @@ export async function POST(request: Request) {
       cache: 'no-store',
     })
     if (!response.ok) return NextResponse.json({ error: 'delivery-failed' }, { status: response.status === 503 ? 503 : 502, headers: noStore })
-    const receipt = await response.json() as { accepted?: boolean; id?: string | number }
-    return NextResponse.json({ ok: true, stored: true, id: receipt.id ?? null }, { headers: noStore })
+    const receipt = await response.json() as { accepted?: boolean; delivery?: unknown }
+    if (receipt.accepted !== true) return NextResponse.json({ error: 'delivery-failed' }, { status: 502, headers: noStore })
+    // CMS сохраняет заявку и ставит передачу в очередь; `sent`/`failed` придут только
+    // от синхронной передачи. Наружу отсюда ничего не уходит — только ответ CMS.
+    return NextResponse.json({ ok: true, stored: true, delivery: deliveryFromReceipt(receipt.delivery) }, { headers: noStore })
   } catch {
     return NextResponse.json({ error: 'delivery-unavailable' }, { status: 502, headers: noStore })
   }
