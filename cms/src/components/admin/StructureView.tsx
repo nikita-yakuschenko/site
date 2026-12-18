@@ -57,7 +57,7 @@ async function leadDelivery(req: AdminViewServerProps['initPageResult']['req']) 
   try {
     const delivery = await req.payload.findGlobal({ slug: 'lead-delivery', req, overrideAccess: false })
     const stored = normalizeRoistatCounters(delivery.roistatCounters)
-    const mode = delivery.mode === 'test' || delivery.mode === 'webhook' || delivery.mode === 'roistat' ? delivery.mode : 'roistat'
+    const mode = delivery.mode === 'test' || delivery.mode === 'webhook' || delivery.mode === 'roistat' || delivery.mode === 'bitrix' ? delivery.mode : 'roistat'
     return {
       mode,
       enabled: deliveryIsEnabled(delivery),

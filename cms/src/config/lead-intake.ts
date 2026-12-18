@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { LeadInput } from '../../../src/lib/leads'
 
 type Receipt = { id: string | number; requestId: string }
-type Result = { status: 'sent' | 'test' }
+type Result = { status: 'sent' | 'test'; externalId?: string; externalContactId?: string }
 type Intake = {
   find: (requestId: string) => Promise<Receipt | undefined>
   save: (requestId: string) => Promise<Receipt>
