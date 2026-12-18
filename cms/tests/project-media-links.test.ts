@@ -70,6 +70,38 @@ test('catalog endpoint returns image as a URL string and omits the key without a
   }
 })
 
+test('опубликованная обложка приходит в каталог из своего поля, мобильная — из своего', async () => {
+  const previousKey = process.env.CMS_SITE_API_KEY
+  const previousUrl = process.env.CMS_PUBLIC_URL
+  process.env.CMS_SITE_API_KEY = 'test-site-key-0123456789-0123456789'
+  process.env.CMS_PUBLIC_URL = 'http://localhost:3001'
+  try {
+    const project = {
+      id: 24, code: 'NOR-92', importKey: null, slug: 'norway-92', name: 'Норвегия 92', recordType: 'project', _status: 'published',
+      hero_product: null, updatedAt: '2026-12-18T10:01:15.929Z', areaValue: 92, floorsValue: 1, bedrooms: 3, bathrooms: 2,
+      technologyBadge: 'Панельно-каркасный', series: 'panel',
+      desktopImage: { id: 1227, url: '/api/media/file/92169-mxstixdz-163e.webp' }, imageUrl: '/api/media/file/old-desktop.webp',
+      mobileImage: { id: 187, url: '/api/media/file/mobile-10.webp' }, mobileImageUrl: '/api/media/file/old-mobile.webp',
+      about: [], exteriors: [], interiors: [], built: [], floorPlans: [],
+    } as unknown as Project
+    const req = {
+      url: 'http://cms.test/api/projects/catalog?slug=norway-92',
+      headers: new Headers({ authorization: 'Bearer test-site-key-0123456789-0123456789' }),
+      payload: { find: async ({ collection }: { collection: string }) => ({ docs: collection === 'projects' ? [project] : [] }) },
+    } as unknown as PayloadRequest
+    const response = await projectCatalogEndpoint.handler(req)
+    const body = await response.json() as { items: { imageUrl: string; mobileImageUrl: string | null }[] }
+    // Новая обложка доезжает до сайта только после публикации; поля не подменяют друг друга.
+    assert.equal(body.items[0].imageUrl, 'http://localhost:3001/api/media/file/92169-mxstixdz-163e.webp')
+    assert.equal(body.items[0].mobileImageUrl, 'http://localhost:3001/api/media/file/mobile-10.webp')
+  } finally {
+    if (previousKey === undefined) delete process.env.CMS_SITE_API_KEY
+    else process.env.CMS_SITE_API_KEY = previousKey
+    if (previousUrl === undefined) delete process.env.CMS_PUBLIC_URL
+    else process.env.CMS_PUBLIC_URL = previousUrl
+  }
+})
+
 test('vk feed takes the floor plan from the media relation', () => {
   const base = { id: 2, name: 'Дом', slug: 'dom', _status: 'published', technologyBadge: 'Модульный', areaValue: 1, bedrooms: 1, bathrooms: 1, floorsValue: 1, imageUrl: null } as unknown as Project
   const linked = vkOfferPictures({ ...base, floorPlans: [{ imageMedia: { id: 7, url: '/api/media/file/plan.webp' } }] } as unknown as Project, 'https://cms.avgst.ru')
