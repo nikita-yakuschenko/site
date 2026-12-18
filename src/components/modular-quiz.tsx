@@ -305,11 +305,6 @@ export function ModularQuiz() {
         <h2 className="mquiz__title" ref={finished ? heading : null} tabIndex={-1}>
           Тестовая заявка: данные никуда не отправлены
         </h2>
-        <p className="mquiz__done-text">
-          Квиз пройден до конца, но приёмник заявок — заглушка. Данные остались в этом браузере и
-          записаны только в консоль: ни в CRM, ни менеджеру, ни в почту они не ушли. В рабочей
-          версии здесь было бы подтверждение — Дмитрий связался бы с вами и прислал расчёт.
-        </p>
         <dl className="mquiz__summary">
           {MODULAR_QUIZ_QUESTIONS.map((item) => (
             <div className="mquiz__summary-row" key={item.id}>
@@ -360,6 +355,21 @@ export function ModularQuiz() {
 
           <div className="mquiz__card">
             <div className="mquiz__progress">
+              {/* Сверху — одна строка: слева «Назад», справа «Шаг M из N».
+                  Кнопка появляется со второго шага, место под неё сохранено,
+                  поэтому высота строки не меняется. */}
+              <div className="mquiz__progress-row">
+                <div className="mquiz__back-slot">
+                  {step > 0 && !finished ? (
+                    <button type="button" className="btn btn-outline-dark mquiz__back" onClick={goBack}>
+                      Назад
+                    </button>
+                  ) : null}
+                </div>
+                <p className="mquiz__step">
+                  {finished ? 'Готово' : `Шаг ${step + 1} из ${MODULAR_QUIZ_TOTAL_STEPS}`}
+                </p>
+              </div>
               <div
                 className="mquiz__bar"
                 role="progressbar"
@@ -371,18 +381,6 @@ export function ModularQuiz() {
                 {Array.from({ length: MODULAR_QUIZ_TOTAL_STEPS }, (_, index) => (
                   <span key={index} className={finished || index <= step ? 'is-on' : undefined} />
                 ))}
-              </div>
-              <p className="mquiz__step">
-                {finished ? 'Готово' : `Шаг ${step + 1} из ${MODULAR_QUIZ_TOTAL_STEPS}`}
-              </p>
-              {/* Место под «Назад» зарезервировано на всех шагах: появление
-                  кнопки не меняет высоту карточки. */}
-              <div className="mquiz__back-slot">
-                {step > 0 && !finished ? (
-                  <button type="button" className="btn btn-outline-dark mquiz__back" onClick={goBack}>
-                    Назад
-                  </button>
-                ) : null}
               </div>
             </div>
 
