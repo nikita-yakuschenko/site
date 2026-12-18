@@ -43,8 +43,13 @@ test('a deal from the Avito line moves to category 91 only for the target listin
     try {
       await handleDealAdded(payloadWithTokens(), 700)
     } finally { restore() }
-    const update = calls.find(call => call.method === 'crm.deal.update')
-    assert.equal(update ? (update.body.fields as { CATEGORY_ID: number }).CATEGORY_ID : null, moved ? 91 : null)
+    const update = calls.find(call => call.method === 'crm.item.update')
+    assert.equal(update ? (update.body.fields as { categoryId: number }).categoryId : null, moved ? 91 : null)
+    if (update) {
+      assert.equal(update.body.entityTypeId, 2)
+      assert.equal(update.body.id, 700)
+      assert.equal((update.body.fields as { stageId: string }).stageId, 'C91:NEW')
+    }
   }
 })
 

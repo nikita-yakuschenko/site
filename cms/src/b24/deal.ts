@@ -3,6 +3,8 @@ import { b24Call } from './client'
 
 export const avitoLineSourceId = '17|AVITO'
 export const avitoCategoryId = 91
+// Начальный этап воронки «Авито»: crm.item.update требует этап вместе с категорией.
+export const avitoCategoryStage = 'C91:NEW'
 export const avitoListingId = '8340486818'
 // Системное сообщение открытой линии: «Ссылка на объявление в Avito: <url>».
 export const avitoListingMarker = 'Ссылка на объявление в Avito:'
@@ -28,7 +30,8 @@ export async function handleDealAdded(payload: Payload, dealId: number) {
     if (!Number.isInteger(sessionId) || sessionId <= 0) continue
     const history = await b24Call(payload, 'imopenlines.session.history.get', { SESSION_ID: sessionId })
     if (!avitoListing(history).includes(avitoListingId)) continue
-    await b24Call(payload, 'crm.deal.update', { id: dealId, fields: { CATEGORY_ID: avitoCategoryId } })
+    // crm.deal.update не переносит сделку: CATEGORY_ID там immutable. crm.item.update — переносит.
+    await b24Call(payload, 'crm.item.update', { entityTypeId: 2, id: dealId, fields: { categoryId: avitoCategoryId, stageId: avitoCategoryStage } })
     return { moved: true }
   }
   return { skipped: 'listing' }
