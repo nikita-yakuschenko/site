@@ -151,10 +151,34 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   height: 4px;
   border-radius: 999px;
   background: var(--tint-2);
+  transition: background-color 280ms var(--ease-out);
 }
 
 .mquiz__bar > span.is-on {
   background: var(--brand-yellow);
+}
+
+/* Место под «Назад» держим всегда: кнопка появляется со второго шага и
+   не должна менять высоту прогресс-зоны. */
+.mquiz__back-slot {
+  display: flex;
+  align-items: flex-start;
+  min-height: var(--btn-h-md);
+}
+
+.mquiz__back {
+  animation: mquiz-back-in 180ms var(--ease-out);
+}
+
+@keyframes mquiz-back-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* Заголовок шага — h2, но не в стиле H1: обычный кегль карточных
@@ -187,16 +211,48 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   margin-top: 16px;
 }
 
-/* Смена шага: новый экран появляется снизу и проявляется. Только
-   opacity/transform — высота блока ответов не меняется. */
-.mquiz__screen {
-  animation: mquiz-screen-in 170ms var(--ease-out);
+/* Панель ответов: все экраны лежат в одной ячейке сетки, поэтому высоту
+   задаёт самый высокий из них — карточка не меняет размер ни при переходе,
+   ни при показе ошибок. Неактивные экраны скрыты визуально (но занимают
+   раскладку) и не попадают в таб-порядок благодаря inert. */
+.mquiz__screens {
+  display: grid;
 }
 
-@keyframes mquiz-screen-in {
+.mquiz__screens > .mquiz__screen {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.mquiz__screen:not(.is-active) {
+  visibility: hidden;
+}
+
+/* Смена шага: fade и сдвиг 8 px по направлению движения. Только
+   opacity/transform — высота панели не участвует. */
+.mquiz__screens[data-dir="forward"] > .is-active {
+  animation: mquiz-screen-forward 190ms var(--ease-out);
+}
+
+.mquiz__screens[data-dir="back"] > .is-active {
+  animation: mquiz-screen-back 190ms var(--ease-out);
+}
+
+@keyframes mquiz-screen-forward {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mquiz-screen-back {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
   }
   to {
     opacity: 1;
@@ -278,40 +334,27 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
 
 @media (prefers-reduced-motion: reduce) {
   .mquiz__option,
-  .mquiz__option input::after {
+  .mquiz__option input::after,
+  .mquiz__bar > span {
     transition: none;
   }
 
-  .mquiz__screen {
+  .mquiz__screen.is-active,
+  .mquiz__back {
     animation: none;
   }
 }
 
+/* Внизу контактов только заявка: по ширине колонки полей, без нижней
+   «Назад» — она переехала в прогресс-зону. */
 .mquiz__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
+  margin-top: 0;
 }
 
-.mquiz__actions .btn {
-  min-width: 0;
-}
-
-@media (max-width: 639px) {
-  .mquiz__actions {
-    flex-direction: column;
-  }
-
-  .mquiz__actions .btn {
-    width: 100%;
-  }
-}
-
-@media (min-width: 640px) {
-  .mquiz__actions .btn-yellow {
-    margin-left: auto;
-  }
+.mquiz__actions .lead-card__submit {
+  flex: 1 1 auto;
+  margin-left: 0;
 }
 
 /* Шаг контактов собран из готового паттерна лид-форм: поля floating-field,
@@ -332,23 +375,6 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
 
 .mquiz__form--contacts > :not(.mquiz__title) {
   max-width: 440px;
-}
-
-/* «Назад» компактная, заявка занимает остаток колонки полей. На телефоне
-   пара тоже остаётся строкой и не растягивается на всю карточку. */
-.mquiz__form--contacts .mquiz__actions {
-  flex-direction: row;
-  flex-wrap: nowrap;
-  margin-top: 0;
-}
-
-.mquiz__form--contacts .mquiz__actions .btn {
-  width: auto;
-}
-
-.mquiz__form--contacts .mquiz__actions .lead-card__submit {
-  flex: 1 1 auto;
-  margin-left: 0;
 }
 
 .mquiz__note {

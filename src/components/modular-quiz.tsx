@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { copy } from '../lib/copy'
 import { noAutofillFieldProps, noAutofillFormProps } from '../lib/no-autofill'
 import {
@@ -22,6 +22,7 @@ import './modular-quiz.css'
 type Answers = Partial<Record<ModularQuizQuestionId, string>>
 type FieldErrors = { name?: boolean; phone?: boolean }
 type Phase = 'idle' | 'sending' | 'done'
+type Direction = 'forward' | 'back'
 
 const CONTACTS_STEP = MODULAR_QUIZ_QUESTIONS.length
 
@@ -36,6 +37,9 @@ export function ModularQuiz() {
   const [consent, setConsent] = useState(true)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [phase, setPhase] = useState<Phase>('idle')
+  // Направление перехода: новый экран входит справа при движении вперёд
+  // и слева при возврате.
+  const [direction, setDirection] = useState<Direction>('forward')
 
   const heading = useRef<HTMLHeadingElement>(null)
   const options = useRef<HTMLFieldSetElement>(null)
@@ -79,6 +83,7 @@ export function ModularQuiz() {
     if (step === 0) return
     chosenStep.current = -1
     setErrors({})
+    setDirection('back')
     focusSelected.current = true
     setStep(step - 1)
   }
@@ -99,12 +104,12 @@ export function ModularQuiz() {
     inputs[next]?.focus()
   }
 
-  function choose(option: string) {
-    if (!question) return
+  function choose(id: ModularQuizQuestionId, option: string) {
     if (chosenStep.current === step) return
     chosenStep.current = step
-    setAnswers((prev) => ({ ...prev, [question.id]: option }))
+    setAnswers((prev) => ({ ...prev, [id]: option }))
     setErrors({})
+    setDirection('forward')
     setStep(step + 1)
   }
 
@@ -121,6 +126,7 @@ export function ModularQuiz() {
     if (invalid.phone) return phoneField.current?.focus()
 
     setPhase('sending')
+    setDirection('forward')
     await submitMockQuizLead({
       answers,
       name: trimmed,
@@ -130,6 +136,202 @@ export function ModularQuiz() {
     })
     setPhase('done')
   }
+
+  // Все экраны остаются в раскладке одной ячейкой сетки: высоту панели задаёт
+  // самый высокий из них, поэтому карточка не меняет размер ни при переходе,
+  // ни при показе ошибок. Неактивные экраны скрыты и не берут фокус.
+  const screens: { key: string; active: boolean; node: ReactNode }[] = MODULAR_QUIZ_QUESTIONS.map(
+    (item, index) => {
+      const active = !contacts && !finished && index === step
+      return {
+        key: item.id,
+        active,
+        node: (
+          <form className="mquiz__form" onSubmit={(event) => event.preventDefault()} noValidate>
+            <h2
+              className="mquiz__title"
+              id={`mquiz-question-${index}`}
+              ref={active ? heading : null}
+              tabIndex={-1}
+            >
+              {index + 1}. {item.title}
+            </h2>
+            <fieldset
+              className="mquiz__options"
+              ref={active ? options : null}
+              role="radiogroup"
+              aria-labelledby={`mquiz-question-${index}`}
+              onClickCapture={(event) => {
+                // Второй клик двойного щелчка попадает уже в вариант
+                // следующего шага: не даём ему отметить ответ.
+                if (event.detail > 1) event.preventDefault()
+              }}
+            >
+              <legend className="visually-hidden">{item.title}</legend>
+              {item.options.map((option) => (
+                <label className="mquiz__option" key={option}>
+                  <input
+                    type="radio"
+                    name={item.id}
+                    value={option}
+                    checked={answers[item.id] === option}
+                    onChange={() => choose(item.id, option)}
+                    onClick={(event) => {
+                      if (event.detail > 1) return
+                      choose(item.id, option)
+                    }}
+                    onKeyDown={(event) => {
+                      if (NAV_KEYS.test(event.key)) {
+                        moveFocus(event)
+                        return
+                      }
+                      if (event.key !== 'Enter' && event.key !== ' ') return
+                      event.preventDefault()
+                      choose(item.id, option)
+                    }}
+                  />
+                  <span>{option}</span>
+                </label>
+              ))}
+            </fieldset>
+          </form>
+        ),
+      }
+    },
+  )
+
+  screens.push({
+    key: 'contacts',
+    active: contacts && !finished,
+    node: (
+      <form
+        className="mquiz__form mquiz__form--contacts lead-form"
+        onSubmit={submit}
+        noValidate
+        {...noAutofillFormProps}
+      >
+        <h2 className="mquiz__title" ref={contacts && !finished ? heading : null} tabIndex={-1}>
+          {MODULAR_QUIZ_CONTACTS.title}
+        </h2>
+
+        <FloatingField label="Имя" labelId="mquiz-name-label">
+          <input
+            ref={nameField}
+            id="mquiz-name"
+            name="name"
+            type="text"
+            placeholder=" "
+            {...noAutofillFieldProps}
+            value={name}
+            aria-labelledby="mquiz-name-label"
+            aria-invalid={errors.name || undefined}
+            aria-describedby={errors.name ? 'mquiz-name-error' : undefined}
+            className={errors.name ? 'is-invalid' : undefined}
+            onInput={(event) => {
+              const field = event.currentTarget
+              const caret = field.selectionStart ?? 0
+              const before = field.value.slice(0, caret)
+              const dropped = before.length - sanitizeName(before).length
+              field.value = sanitizeName(field.value)
+              const position = Math.max(0, caret - dropped)
+              field.setSelectionRange(position, position)
+              setName(field.value)
+              setErrors((prev) => ({ ...prev, name: false }))
+            }}
+          />
+          {errors.name ? (
+            <span className="lead-field__error is-quiet" id="mquiz-name-error" role="alert">
+              Укажите имя буквами
+            </span>
+          ) : null}
+        </FloatingField>
+
+        <FloatingField label="Телефон" labelId="mquiz-phone-label">
+          <PhoneInput
+            ref={phoneField}
+            id="mquiz-phone"
+            name="phone"
+            placeholder={copy.phonePlaceholder}
+            {...noAutofillFieldProps}
+            value={phone}
+            aria-labelledby="mquiz-phone-label"
+            aria-invalid={errors.phone || undefined}
+            aria-describedby={errors.phone ? 'mquiz-phone-error' : undefined}
+            className={errors.phone ? 'is-invalid' : undefined}
+            onValueChange={setPhone}
+            onEdited={() => setErrors((prev) => ({ ...prev, phone: false }))}
+          />
+          {errors.phone ? (
+            <span className="lead-field__error is-quiet" id="mquiz-phone-error" role="alert">
+              Введите номер полностью, с +7
+            </span>
+          ) : null}
+        </FloatingField>
+
+        <label className="lead-form__consent">
+          <input
+            name="consent"
+            type="checkbox"
+            checked={consent}
+            onChange={(event) => setConsent(event.target.checked)}
+          />
+          <span>
+            {copy.consentPrefix}
+            <Link
+              className="lead-form__consent-link"
+              href={copy.personalDataHref}
+              onClick={(event) => event.stopPropagation()}
+            >
+              {copy.consentLinkLabel}
+            </Link>
+          </span>
+        </label>
+
+        <div className="mquiz__actions">
+          <button className="btn btn-yellow lead-card__submit" type="submit" disabled={phase === 'sending'}>
+            {phase === 'sending' ? 'Проверяем' : 'Оставить заявку'}
+          </button>
+        </div>
+        <p className="mquiz__note">Это тестовый маршрут: заявка никуда не отправится.</p>
+      </form>
+    ),
+  })
+
+  screens.push({
+    key: 'done',
+    active: finished,
+    node: (
+      <div className="mquiz__done">
+        <h2 className="mquiz__title" ref={finished ? heading : null} tabIndex={-1}>
+          Тестовая заявка: данные никуда не отправлены
+        </h2>
+        <p className="mquiz__done-text">
+          Квиз пройден до конца, но приёмник заявок — заглушка. Данные остались в этом браузере и
+          записаны только в консоль: ни в CRM, ни менеджеру, ни в почту они не ушли. В рабочей
+          версии здесь было бы подтверждение — Дмитрий связался бы с вами и прислал расчёт.
+        </p>
+        <dl className="mquiz__summary">
+          {MODULAR_QUIZ_QUESTIONS.map((item) => (
+            <div className="mquiz__summary-row" key={item.id}>
+              <dt>{item.title}</dt>
+              <dd>{answers[item.id] ?? '—'}</dd>
+            </div>
+          ))}
+          <div className="mquiz__summary-row">
+            <dt>Имя</dt>
+            <dd>{name.trim() || '\u00A0'}</dd>
+          </div>
+          <div className="mquiz__summary-row">
+            <dt>Телефон</dt>
+            <dd>{phoneE164(phone) || '\u00A0'}</dd>
+          </div>
+        </dl>
+        <Link className="btn btn-yellow" href="/catalog">
+          Перейти к проектам
+        </Link>
+      </div>
+    ),
+  })
 
   return (
     <section className="section section--muted mquiz">
@@ -158,9 +360,6 @@ export function ModularQuiz() {
 
           <div className="mquiz__card">
             <div className="mquiz__progress">
-              <p className="mquiz__step">
-                {finished ? 'Готово' : `Шаг ${step + 1} из ${MODULAR_QUIZ_TOTAL_STEPS}`}
-              </p>
               <div
                 className="mquiz__bar"
                 role="progressbar"
@@ -173,6 +372,18 @@ export function ModularQuiz() {
                   <span key={index} className={finished || index <= step ? 'is-on' : undefined} />
                 ))}
               </div>
+              <p className="mquiz__step">
+                {finished ? 'Готово' : `Шаг ${step + 1} из ${MODULAR_QUIZ_TOTAL_STEPS}`}
+              </p>
+              {/* Место под «Назад» зарезервировано на всех шагах: появление
+                  кнопки не меняет высоту карточки. */}
+              <div className="mquiz__back-slot">
+                {step > 0 && !finished ? (
+                  <button type="button" className="btn btn-outline-dark mquiz__back" onClick={goBack}>
+                    Назад
+                  </button>
+                ) : null}
+              </div>
             </div>
 
             <p className="visually-hidden" aria-live="polite">
@@ -181,182 +392,17 @@ export function ModularQuiz() {
                 : `Шаг ${step + 1} из ${MODULAR_QUIZ_TOTAL_STEPS}.`}
             </p>
 
-            <div key={`${step}:${finished}`} className="mquiz__screen">
-            {finished ? (
-              <div className="mquiz__done">
-                <h2 className="mquiz__title" ref={heading} tabIndex={-1}>
-                  Тестовая заявка: данные никуда не отправлены
-                </h2>
-                <p className="mquiz__done-text">
-                  Квиз пройден до конца, но приёмник заявок — заглушка. Данные остались в этом
-                  браузере и записаны только в консоль: ни в CRM, ни менеджеру, ни в почту они не
-                  ушли. В рабочей версии здесь было бы подтверждение — Дмитрий связался бы с вами
-                  и прислал расчёт.
-                </p>
-                <dl className="mquiz__summary">
-                  {MODULAR_QUIZ_QUESTIONS.map((item) => (
-                    <div className="mquiz__summary-row" key={item.id}>
-                      <dt>{item.title}</dt>
-                      <dd>{answers[item.id] ?? '—'}</dd>
-                    </div>
-                  ))}
-                  <div className="mquiz__summary-row">
-                    <dt>Имя</dt>
-                    <dd>{name.trim()}</dd>
-                  </div>
-                  <div className="mquiz__summary-row">
-                    <dt>Телефон</dt>
-                    <dd>{phoneE164(phone)}</dd>
-                  </div>
-                </dl>
-                <Link className="btn btn-yellow" href="/catalog">
-                  Перейти к проектам
-                </Link>
-              </div>
-            ) : contacts ? (
-              <form className="mquiz__form mquiz__form--contacts lead-form" onSubmit={submit} noValidate {...noAutofillFormProps}>
-                <h2 className="mquiz__title" ref={heading} tabIndex={-1}>
-                  {MODULAR_QUIZ_CONTACTS.title}
-                </h2>
-
-                <FloatingField label="Имя" labelId="mquiz-name-label">
-                  <input
-                    ref={nameField}
-                    id="mquiz-name"
-                    name="name"
-                    type="text"
-                    placeholder=" "
-                    {...noAutofillFieldProps}
-                    value={name}
-                    aria-labelledby="mquiz-name-label"
-                    aria-invalid={errors.name || undefined}
-                    aria-describedby={errors.name ? 'mquiz-name-error' : undefined}
-                    className={errors.name ? 'is-invalid' : undefined}
-                    onInput={(event) => {
-                      const field = event.currentTarget
-                      const caret = field.selectionStart ?? 0
-                      const before = field.value.slice(0, caret)
-                      const dropped = before.length - sanitizeName(before).length
-                      field.value = sanitizeName(field.value)
-                      const position = Math.max(0, caret - dropped)
-                      field.setSelectionRange(position, position)
-                      setName(field.value)
-                      setErrors((prev) => ({ ...prev, name: false }))
-                    }}
-                  />
-                  {errors.name ? (
-                    <span className="lead-field__error is-quiet" id="mquiz-name-error" role="alert">
-                      Укажите имя буквами
-                    </span>
-                  ) : null}
-                </FloatingField>
-
-                <FloatingField label="Телефон" labelId="mquiz-phone-label">
-                  <PhoneInput
-                    ref={phoneField}
-                    id="mquiz-phone"
-                    name="phone"
-                    placeholder={copy.phonePlaceholder}
-                    {...noAutofillFieldProps}
-                    value={phone}
-                    aria-labelledby="mquiz-phone-label"
-                    aria-invalid={errors.phone || undefined}
-                    aria-describedby={errors.phone ? 'mquiz-phone-error' : undefined}
-                    className={errors.phone ? 'is-invalid' : undefined}
-                    onValueChange={setPhone}
-                    onEdited={() => setErrors((prev) => ({ ...prev, phone: false }))}
-                  />
-                  {errors.phone ? (
-                    <span className="lead-field__error is-quiet" id="mquiz-phone-error" role="alert">
-                      Введите номер полностью, с +7
-                    </span>
-                  ) : null}
-                </FloatingField>
-
-                <label className="lead-form__consent">
-                  <input
-                    name="consent"
-                    type="checkbox"
-                    checked={consent}
-                    onChange={(event) => setConsent(event.target.checked)}
-                  />
-                  <span>
-                    {copy.consentPrefix}
-                    <Link
-                      className="lead-form__consent-link"
-                      href={copy.personalDataHref}
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      {copy.consentLinkLabel}
-                    </Link>
-                  </span>
-                </label>
-
-                <div className="mquiz__actions">
-                  <button type="button" className="btn btn-outline-dark" onClick={goBack}>
-                    Назад
-                  </button>
-                  <button className="btn btn-yellow lead-card__submit" type="submit" disabled={phase === 'sending'}>
-                    {phase === 'sending' ? 'Проверяем' : 'Оставить заявку'}
-                  </button>
-                </div>
-                <p className="mquiz__note">
-                  Это тестовый маршрут: заявка никуда не отправится.
-                </p>
-              </form>
-            ) : question ? (
-              <form className="mquiz__form" onSubmit={(event) => event.preventDefault()} noValidate>
-                <h2 className="mquiz__title" id={`mquiz-question-${step}`} ref={heading} tabIndex={-1}>
-                  {step + 1}. {question.title}
-                </h2>
-                <fieldset
-                  className="mquiz__options"
-                  ref={options}
-                  role="radiogroup"
-                  aria-labelledby={`mquiz-question-${step}`}
+            <div className="mquiz__screens" data-dir={direction}>
+              {screens.map(({ key, active, node }) => (
+                <div
+                  key={key}
+                  className={active ? 'mquiz__screen is-active' : 'mquiz__screen'}
+                  inert={active ? undefined : true}
+                  aria-hidden={active ? undefined : true}
                 >
-                  <legend className="visually-hidden">{question.title}</legend>
-                  {question.options.map((option) => (
-                    <label className="mquiz__option" key={option}>
-                      <input
-                        type="radio"
-                        name={question.id}
-                        value={option}
-                        checked={answers[question.id] === option}
-                        onChange={() => {
-                          // Ответ записываем и сразу идём дальше: вариант
-                          // отмечается только настоящим выбором.
-                          setAnswers((prev) => ({ ...prev, [question.id]: option }))
-                          choose(option)
-                        }}
-                        onClick={() => {
-                          // Повторный клик по уже выбранному варианту (после
-                          // возврата) тоже ведёт вперёд.
-                          choose(option)
-                        }}
-                        onKeyDown={(event) => {
-                          if (NAV_KEYS.test(event.key)) {
-                            moveFocus(event)
-                            return
-                          }
-                          if (event.key !== 'Enter' && event.key !== ' ') return
-                          event.preventDefault()
-                          choose(option)
-                        }}
-                      />
-                      <span>{option}</span>
-                    </label>
-                  ))}
-                </fieldset>
-                {step > 0 ? (
-                  <div className="mquiz__actions">
-                    <button type="button" className="btn btn-outline-dark" onClick={goBack}>
-                      Назад
-                    </button>
-                  </div>
-                ) : null}
-              </form>
-            ) : null}
+                  {node}
+                </div>
+              ))}
             </div>
           </div>
         </div>
