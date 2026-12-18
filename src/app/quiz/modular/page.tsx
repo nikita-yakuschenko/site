@@ -39,7 +39,11 @@ const popularBlocks = HOME_LAYOUT.filter(
    Второй выход «Экскурсии» в прототипе не нужен: там одна запись на экскурсию. */
 const showcaseBlocks = HOME_LAYOUT.filter(
   block => block.blockType === 'mortgageShowcase',
-)
+).map(block => ({
+  ...block,
+  heading: 'Выберите своё решение для крупных планов',
+  body: 'Семейная, IT, общая ипотека и потребительский кредит на строительство дома.',
+}))
 const factoryBlocks = HOME_LAYOUT.filter(
   block => block.blockType === 'productionSection',
 ).map(block => ({
@@ -50,10 +54,30 @@ const factoryBlocks = HOME_LAYOUT.filter(
   ],
   moreHref: undefined,
   moreLabel: undefined,
+  /* В прототипе у завода нет ряда «Как это происходит»: оставляем рассказ,
+     кадр и запись на экскурсию. */
+  steps: [],
 }))
 const contactBlocks = HOME_LAYOUT.filter(
   block => block.blockType === 'contactsSection' || block.blockType === 'leadForm',
-)
+).map(block => {
+  if (block.blockType === 'contactsSection') {
+    return {
+      ...block,
+      muted: false,
+      body: 'Напишите или позвоните, ответим по проектам, просмотру дома, срокам и стоимости строительства.',
+    }
+  }
+  if (block.blockType === 'leadForm') {
+    return {
+      ...block,
+      heading: 'Оставить заявку',
+      body: 'Оставьте телефон, запишем на просмотр дома или подготовим расчёт строительства.',
+      submitLabel: 'Оставить заявку',
+    }
+  }
+  return block
+})
 
 export default async function ModularQuizPage() {
   const { blocks: [popularBlock], projects } = await applyPopularProjects(
@@ -80,7 +104,7 @@ export default async function ModularQuizPage() {
         </nav>
       }
     >
-      <main className="exposition-page">
+      <main className="exposition-page quiz-modular">
         <PageHero
           headingId="modular-quiz-title"
           sectionClassName="modular-quiz-hero"
@@ -109,7 +133,7 @@ export default async function ModularQuizPage() {
         {popularBlock && (
           <PopularProjects id="projects" block={popularBlock} projects={projects} highlightCards />
         )}
-        <ExpositionVisit />
+        <ExpositionVisit showLead withCta />
         <BlockRenderer
           blocks={[...showcaseBlocks, ...factoryBlocks]}
           projects={projects}
