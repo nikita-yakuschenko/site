@@ -10,7 +10,6 @@ import { noAutofillFieldProps, noAutofillFormProps } from '../lib/no-autofill'
 import {
   isValidName,
   isValidRuMobile,
-  maskPhone,
   phoneE164,
   sanitizeName,
 } from '../lib/phone'
@@ -450,22 +449,7 @@ function QuizView({
         <h2 className="mquiz__title" ref={finished ? headingRef : null} tabIndex={-1}>
           {nbspText(quizCopy.doneTitle)}
         </h2>
-        <dl className="mquiz__summary">
-          {data.questions.map((item) => (
-            <div className="mquiz__summary-row" key={item.id}>
-              <dt>{nbspText(item.title)}</dt>
-              <dd>{nbspText(answers[item.id] ?? '—')}</dd>
-            </div>
-          ))}
-          <div className="mquiz__summary-row">
-            <dt>Имя</dt>
-            <dd>{name.trim() || '\u00A0'}</dd>
-          </div>
-          <div className="mquiz__summary-row">
-            <dt>Телефон</dt>
-            <dd>{phone ? maskPhone(phone) : '\u00A0'}</dd>
-          </div>
-        </dl>
+        <p className="mquiz__done-text">{nbspText(quizCopy.successBody)}</p>
         <Link className="btn btn-yellow" href="/catalog">
           {nbspText('Перейти к проектам')}
         </Link>

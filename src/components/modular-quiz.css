@@ -449,61 +449,15 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   gap: 12px;
 }
 
-.mquiz__summary {
-  display: grid;
+.mquiz__done-text {
   margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-}
-
-.mquiz__summary-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: baseline;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.mquiz__summary dt {
-  color: var(--ink-2);
-  font-size: 13px;
-  line-height: 1.35;
-}
-
-.mquiz__summary dd {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: right;
+  color: var(--ink-1);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 @media (max-width: 479px) {
   .mquiz__done {
     gap: 10px;
-  }
-
-  .mquiz__summary {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 10px;
-  }
-
-  .mquiz__summary-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1px;
-    padding: 2px 0;
-    align-content: start;
-  }
-
-  .mquiz__summary dt {
-    font-size: 12px;
-    line-height: 1.3;
-  }
-
-  .mquiz__summary dd {
-    font-size: 12px;
-    line-height: 1.3;
-    text-align: left;
   }
 }
