@@ -444,6 +444,16 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   line-height: 1.45;
 }
 
+/* Ошибка доставки стоит там же, где подпись тестового режима: под кнопкой,
+   той же мерой 440 px. Повторная отправка остаётся доступной. */
+.mquiz__error {
+  max-width: 440px;
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .mquiz__done {
   display: grid;
   gap: 12px;

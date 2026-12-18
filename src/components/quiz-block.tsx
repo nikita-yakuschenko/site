@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { copy, nbspText } from '../lib/copy'
 import { MODULAR_QUIZ, MODULAR_QUIZ_COPY } from '../lib/modular-quiz'
-import { submitMockQuizLead } from '../lib/modular-quiz-mock'
 import { noAutofillFieldProps, noAutofillFormProps } from '../lib/no-autofill'
 import {
   isValidName,
@@ -13,14 +12,18 @@ import {
   phoneE164,
   sanitizeName,
 } from '../lib/phone'
+import { readRegionCode } from '../lib/regions'
+import { SITE } from '../lib/site'
 import { FloatingField } from './floating-field'
 import { FormSuccessAnimation } from './form-success-animation'
 import { LeadSubmitFeedback } from './lead-submit-feedback'
 import { PhoneInput } from './phone-input'
+import { submitLead, type LeadAttempt } from './submit-site-lead'
+import { useLeadCaptcha } from './use-lead-captcha'
 import './modular-quiz.css'
 
 type Answers = Record<string, string>
-type FieldErrors = { name?: boolean; phone?: boolean }
+type FieldErrors = { name?: boolean; phone?: boolean; consent?: boolean }
 type Phase = 'idle' | 'sending' | 'success' | 'done'
 type Direction = 'forward' | 'back'
 
@@ -103,6 +106,13 @@ function readQuiz(value: unknown): QuizData | null {
   }
 }
 
+/** Ответы одной строкой в сообщение заявки: менеджер видит их до звонка. */
+function answersMessage(data: QuizData, answers: Answers): string {
+  return data.questions
+    .map((item) => `${item.title}: ${answers[item.id] || '—'}`)
+    .join('\n')
+}
+
 export type QuizBlockProps = {
   /** Данные квиза: вопросы, варианты, менеджер, контакты. */
   quiz?: unknown
@@ -147,6 +157,13 @@ function QuizView({
   // Направление перехода: новый экран входит справа при движении вперёд
   // и слева при возврате.
   const [direction, setDirection] = useState<Direction>('forward')
+  // Ошибка отправки: показываем её на экране контактов и разрешаем повтор.
+  const [submitError, setSubmitError] = useState(false)
+
+  // Заявка уходит тем же путём, что и остальные формы сайта: невидимая
+  // капча выдаёт одноразовый токен, попытка хранит requestId для повтора.
+  const captcha = useLeadCaptcha(phase !== 'done' && step === data.questions.length)
+  const attempt = useRef<LeadAttempt['current']>(null)
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const options = useRef<HTMLFieldSetElement>(null)
@@ -231,26 +248,53 @@ function QuizView({
     const invalid = {
       name: !isValidName(trimmed),
       phone: !isValidRuMobile(phone),
+      consent: !consent,
     }
     setErrors(invalid)
     if (invalid.name) return nameField.current?.focus()
     if (invalid.phone) return phoneField.current?.focus()
+    if (invalid.consent) return
 
     setPhase('sending')
     setDirection('forward')
-    // Заглушка отвечает мгновенно, поэтому держим состояние отправки
-    // 700–900 мс: иначе его никто не увидит.
-    const started = performance.now()
-    await submitMockQuizLead({
-      answers,
-      name: trimmed,
-      phone: phoneE164(phone),
-      consent: true,
-      sourcePath: window.location.pathname,
-    })
-    const elapsed = performance.now() - started
-    if (elapsed < 800) await new Promise((resolve) => setTimeout(resolve, 800 - elapsed))
-    setPhase('success')
+    setSubmitError(false)
+    try {
+      const captchaToken = await captcha.verify()
+      // Форма могла закрыться, пока шла проверка безопасности.
+      if (!captcha.isActive()) return
+      await submitLead(
+        {
+          name: trimmed,
+          phone: phoneE164(phone),
+          message: answersMessage(data, answers),
+          consent,
+          siteId: SITE.id,
+          pageId: 'quiz-modular',
+          formId: 'quiz-modular',
+          captchaToken,
+          sourceUrl: window.location.href,
+          sourcePath: window.location.pathname,
+          meta: {
+            quiz: 'modular',
+            answers,
+            region: readRegionCode(),
+            pageTitle: document.title,
+          },
+        },
+        attempt,
+        fetch,
+        captcha.submissionSignal(),
+      )
+      if (!captcha.isActive()) return
+      setPhase('success')
+    } catch (error) {
+      if (!captcha.isActive()) return
+      // Без настроенного приёмника или капчи заявка не уходит: говорим об
+      // этом прямо, а не показываем ложное подтверждение.
+      console.error(error)
+      setSubmitError(true)
+      setPhase('idle')
+    }
   }
 
   // Все экраны остаются в раскладке одной ячейкой сетки: высоту панели задаёт
@@ -386,12 +430,15 @@ function QuizView({
             ) : null}
           </FloatingField>
 
-          <label className="lead-form__consent">
+          <label className={errors.consent ? 'lead-form__consent is-invalid' : 'lead-form__consent'}>
             <input
               name="consent"
               type="checkbox"
               checked={consent}
-              onChange={(event) => setConsent(event.target.checked)}
+              onChange={(event) => {
+                setConsent(event.target.checked)
+                setErrors((prev) => ({ ...prev, consent: false }))
+              }}
             />
             <span>
               {nbspText(copy.consentPrefix)}
@@ -405,11 +452,16 @@ function QuizView({
             </span>
           </label>
 
+          {captcha.widget}
+
           <div className="mquiz__actions">
             <button className="btn btn-yellow lead-card__submit" type="submit" disabled={phase === 'sending'}>
               {phase === 'sending' ? 'Проверяем' : buttonLabel}
             </button>
           </div>
+          {submitError ? (
+            <p className="mquiz__error" role="alert">{nbspText(copy.leadError)}</p>
+          ) : null}
           {quizCopy.notice ? (
             <p className="mquiz__note">{nbspText(quizCopy.notice)}</p>
           ) : null}
