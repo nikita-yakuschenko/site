@@ -1,0 +1,382 @@
+/* Квиз «Модульные дома» — тестовый маршрут.
+   Оформление собрано из токенов сайта: фон --page, карточка --surface,
+   акцент --brand-yellow, радиусы --radius / --surface-radius. Второй
+   визуальный язык здесь не заводим. */
+
+.mquiz__head {
+  max-width: 72ch;
+}
+
+.mquiz__lead {
+  margin: 12px 0 0;
+  color: var(--ink-1);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.mquiz__layout {
+  display: grid;
+  gap: var(--gap-stack);
+  align-items: start;
+  margin-top: var(--gap-stack);
+}
+
+/* Менеджер: на телефоне узкая строка, на десктопе — колонка рядом с квизом.
+   Снимок и подпись не раздувают первый экран: до вопросов не нужно
+   прокручивать портрет. */
+.mquiz__manager {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 10px;
+  min-width: 0;
+}
+
+.mquiz__photo {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius);
+  object-fit: cover;
+  object-position: center 18%;
+  background: var(--surface-sunken);
+}
+
+.mquiz__manager-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.mquiz__manager-role {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.mquiz__message {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ink-1);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (min-width: 1024px) {
+  .mquiz__layout {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: var(--gap-split);
+  }
+
+  .mquiz__manager {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+
+  .mquiz__photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: var(--surface-radius);
+  }
+
+  .mquiz__message {
+    grid-column: auto;
+  }
+}
+
+.mquiz__card {
+  min-width: 0;
+  padding: 20px 16px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--surface-radius);
+  background: var(--surface);
+}
+
+@media (min-width: 480px) {
+  .mquiz__card {
+    padding: 28px 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mquiz__card {
+    padding: 32px;
+  }
+}
+
+.mquiz__progress {
+  display: grid;
+  gap: 8px;
+}
+
+.mquiz__step {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mquiz__bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.mquiz__bar > span {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--tint-2);
+}
+
+.mquiz__bar > span.is-on {
+  background: var(--brand-yellow);
+}
+
+/* Заголовок шага. Кегль и начертание наследуются от .section h2 —
+   отдельный размер не вводим. Фокус ставим программно для скринридера:
+   рамка вокруг неинтерактивного заголовка читается как дефект вёрстки,
+   а смена шага объявляется через aria-live. */
+.mquiz .mquiz__title {
+  margin: 16px 0 0;
+}
+
+.mquiz .mquiz__title:focus,
+.mquiz .mquiz__title:focus-visible {
+  outline: none;
+}
+
+.mquiz__form {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.mquiz__options {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.mquiz__option {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+  transition:
+    border-color 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out);
+}
+
+.mquiz__option:hover {
+  border-color: var(--ink-3);
+}
+
+.mquiz__option:has(input:checked) {
+  border-color: var(--brand-yellow-strong);
+  background: color-mix(in srgb, var(--brand-yellow) 14%, #fff);
+}
+
+.mquiz__option input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--ink-3);
+  border-radius: 50%;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.mquiz__option input::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--avgst-ink);
+  transform: scale(0);
+  transition: transform 0.15s var(--ease-out);
+}
+
+.mquiz__option input:checked {
+  border-color: var(--avgst-ink);
+}
+
+.mquiz__option input:checked::after {
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mquiz__option,
+  .mquiz__option input::after {
+    transition: none;
+  }
+}
+
+.mquiz__error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.mquiz__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.mquiz__actions .btn {
+  min-width: 0;
+}
+
+@media (max-width: 639px) {
+  .mquiz__actions {
+    flex-direction: column;
+  }
+
+  .mquiz__actions .btn {
+    width: 100%;
+  }
+}
+
+@media (min-width: 640px) {
+  .mquiz__actions .btn-yellow {
+    margin-left: auto;
+  }
+}
+
+/* Поля контактов повторяют поля лид-форм сайта (высота 48, край --line-2,
+   радиус --radius), но объявлены локально, чтобы не зависеть от каскада
+   .lead-form на чужой странице. */.mquiz__form .floating-field > input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  padding: 15px 12px 2px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.mquiz__form .floating-field > input:focus {
+  outline: none;
+  border-color: var(--ink-2);
+}
+
+.mquiz__form .floating-field > input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.mquiz__consent {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 8px;
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.mquiz__consent input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--brand-yellow);
+}
+
+.mquiz__consent a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mquiz__consent.is-invalid {
+  color: var(--danger);
+}
+
+.mquiz__consent.is-invalid input {
+  outline: 2px solid var(--danger);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+.mquiz__note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mquiz__done {
+  margin-top: 16px;
+}
+
+.mquiz__done-text {
+  max-width: 62ch;
+  margin: 12px 0 0;
+  color: var(--ink-1);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.mquiz__summary {
+  display: grid;
+  margin: 20px 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.mquiz__summary-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.mquiz__summary dt {
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.mquiz__summary dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+}
+
+@media (max-width: 479px) {
+  .mquiz__summary-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .mquiz__summary dd {
+    text-align: left;
+  }
+}
