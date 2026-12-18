@@ -115,6 +115,7 @@ export const Projects: CollectionConfig = {
     ] },
     { name: 'unpublishedAt', type: 'date', admin: { hidden: true } },
     { name: 'code', label: 'Код', type: 'text', unique: true, index: true, admin: { hidden: true } },
+    { name: 'heroSlotNotice', type: 'ui', admin: { condition: data => data.recordType !== 'ready-home', components: { Field: './components/admin/HeroSlotNotice#HeroSlotNotice' } } },
     { type: 'collapsible', label: 'Настройки каталога', admin: { initCollapsed: true, condition: data => data.recordType !== 'ready-home' }, fields: [
       { name: 'hero_product', label: 'Закрепление в каталоге', type: 'number', unique: true, min: 1, max: 2,
         validate: (value: unknown) => value == null || value === 1 || value === 2 ? true : 'Выберите слот №1 или №2',

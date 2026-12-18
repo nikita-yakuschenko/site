@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { preserveProjectState, releaseProjectHeroSlot } from '../src/config/project-publication'
 import { projectPublicationStatus } from '../src/config/project-publication-status'
+import { projectHeroSlotTransferredMessage, projectHeroSlotTransferHolder } from '../src/config/project-hero-slot'
 import { projectChangeEffects } from '../src/collections/Projects'
 
 test('saving outdated editorial versions preserves live counters and distinguishes unpublication', async () => {
@@ -60,6 +61,18 @@ test('публикация закреплённого проекта освоб�
   assert.deepEqual(statements[0].params, [])
   assert.match(statements[1].text, /UPDATE projects SET hero_product = NULL WHERE hero_product = \? AND id <> \?/)
   assert.deepEqual(statements[1].params, [2, 24])
+})
+
+test('после публикации админка сообщает, от какого проекта перешло закрепление', () => {
+  const pending = { slot: 2 as const, holder: 'Прованс 121' }
+  // Публикация прошла, слот больше не у другого проекта — показываем сообщение.
+  assert.equal(projectHeroSlotTransferHolder(pending, 2, null, true), 'Прованс 121')
+  assert.equal(projectHeroSlotTransferredMessage('Прованс 121'), 'Проект опубликован. Закрепление в каталоге перешло от проекта «Прованс 121».')
+  // До публикации, при другом занятом слоте и без конфликта сообщения нет.
+  assert.equal(projectHeroSlotTransferHolder(pending, 2, null, false), null)
+  assert.equal(projectHeroSlotTransferHolder(pending, 2, 'Прованс 121', true), null)
+  assert.equal(projectHeroSlotTransferHolder(pending, 1, null, true), null)
+  assert.equal(projectHeroSlotTransferHolder(null, 2, null, true), null)
 })
 
 test('после сохранения проекта сайт получает устаревший тег projects', () => {
