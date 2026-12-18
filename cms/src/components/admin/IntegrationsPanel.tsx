@@ -23,7 +23,7 @@ type Provider = (typeof providers)[number]
 type DeliveryMode = 'test' | 'webhook' | 'roistat'
 type Counter = { projectId: string; connectedAt: string; enabled: boolean }
 type CounterRow = Counter & { key: string }
-export type DeliverySettings = { mode: DeliveryMode; enabled: boolean; webhookUrl: string; counters: Counter[] } | null
+export type DeliverySettings = { mode: DeliveryMode; enabled: boolean; webhookUrl: string; counters: Counter[]; envOverride: boolean } | null
 export type YandexPanelSettings = { metricaEnabled: boolean; metricaCounterId: string; metricaConnectedAt: string; mapsEnabled: boolean; mapsApiKey: string } | null
 export type MessengerPanelSettings = { maxEnabled: boolean; maxUrl: string; telegramEnabled: boolean; telegramUrl: string; whatsappEnabled: boolean; whatsappPhone: string } | null
 
@@ -112,6 +112,7 @@ export function IntegrationsPanel({ delivery, yandex, messengers }: { delivery: 
   const [busy, setBusy] = useState(false)
   const saving = useRef(false)
   const bitrixOn = Boolean(delivery) && enabled && mode === 'roistat'
+  const envOverride = Boolean(delivery?.envOverride)
 
   async function persist(patch: Record<string, unknown>) {
     if (saving.current) throw new Error('Save in progress')
@@ -161,6 +162,7 @@ export function IntegrationsPanel({ delivery, yandex, messengers }: { delivery: 
             }}>
             {editing => <Field>
               <FieldLabel htmlFor="lead-delivery-mode">Способ отправки</FieldLabel>
+              {envOverride && <p className="text-sm text-muted-foreground">Переопределено окружением</p>}
               <Select value={editing ? draftMode : mode} disabled={!editing || busy} onValueChange={value => setDraftMode(value as DeliveryMode)}>
                 <SelectTrigger id="lead-delivery-mode" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>

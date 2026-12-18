@@ -5,8 +5,10 @@ import { attributionKeys, type Attribution } from '../../../src/lib/lead-attribu
 
 export type RoistatCounter = { projectId?: string | null; connectedAt?: string | null; enabled?: boolean | null }
 
+export type LeadDeliveryMode = 'disabled' | 'test' | 'webhook' | 'roistat'
+
 export type LeadDeliverySettings = {
-  mode?: 'disabled' | 'test' | 'webhook' | 'roistat' | null
+  mode?: LeadDeliveryMode | null
   url?: string | null
   authorizationEnv?: string | null
   roistatWebhookUrl?: string | null
@@ -22,8 +24,40 @@ export const roistatWebhookEnv = 'ROISTAT_UNIVERSAL_WEBHOOK_URL'
 export const fallbackRoistatProjectId = 'a8d2dafd7f03641ecee21e18684113d2'
 export const fallbackRoistatConnectedAt = '2026-10-18'
 
+const deliveryModes: LeadDeliveryMode[] = ['disabled', 'test', 'webhook', 'roistat']
+// Стенд задаёт их в окружении: заданная переменная важнее настройки CMS, пустая не влияет.
+export const deliveryModeEnv = 'LEAD_DELIVERY_MODE'
+export const deliveryUrlEnv = 'LEAD_DELIVERY_URL'
+
+function deliveryModeFromEnv() {
+  const value = text(process.env[deliveryModeEnv])
+  if (!value) return null
+  if (deliveryModes.includes(value as LeadDeliveryMode)) return value as LeadDeliveryMode
+  console.warn(`[cms] ${deliveryModeEnv}=«${value}» не распознан: ожидается disabled, test, webhook или roistat — используется настройка CMS`)
+  return null
+}
+
+/** Настройки с учётом окружения. Без переменных возвращает тот же объект: поведение из CMS не меняется. */
+export function deliverySettingsFromEnv(settings: LeadDeliverySettings): LeadDeliverySettings {
+  const mode = deliveryModeFromEnv()
+  const url = text(process.env[deliveryUrlEnv])
+  if (!mode && !url) return settings
+  const effective = mode ? { ...settings, mode } : settings
+  // Адрес из окружения принудительный только для режима webhook.
+  return url && effective.mode === 'webhook' ? { ...effective, url } : effective
+}
+
+/** Подсказка для админки: переменная окружения реально влияет на передачу; сами значения не раскрываются. */
+export function deliveryOverriddenByEnv(settings: LeadDeliverySettings) {
+  const effective = deliverySettingsFromEnv(settings)
+  const envMode = text(process.env[deliveryModeEnv])
+  const modeSet = Boolean(envMode) && deliveryModes.includes(envMode as LeadDeliveryMode)
+  return modeSet || Boolean(text(process.env[deliveryUrlEnv])) && effective.mode === 'webhook'
+}
+
 export function deliveryIsEnabled(settings: LeadDeliverySettings) {
-  return settings.mode !== 'disabled' && settings.deliveryEnabled !== false
+  const effective = deliverySettingsFromEnv(settings)
+  return effective.mode !== 'disabled' && effective.deliveryEnabled !== false
 }
 
 export function roistatWebhookAddress(settings: LeadDeliverySettings) {
@@ -90,6 +124,7 @@ export function webhookBody(lead: LeadInput, id: string, title: string) {
 }
 
 export async function deliverLead(settings: LeadDeliverySettings, lead: LeadInput, id: string, request: typeof fetch = fetch, title = leadTitle(lead)) {
+  settings = deliverySettingsFromEnv(settings)
   if (!deliveryIsEnabled(settings)) throw new Error('integration-disabled')
   if (settings.mode === 'test') return { status: 'test' as const }
   const roistat = settings.mode === 'roistat'
