@@ -410,7 +410,7 @@ export function ModularQuiz() {
                     ? 'Отправляем'
                     : phase === 'success' || finished
                       ? 'Готово'
-                      : `Шаг ${step + 1} из ${MODULAR_QUIZ_TOTAL_STEPS}`}
+                      : nbspText(`Шаг ${step + 1} из ${MODULAR_QUIZ_TOTAL_STEPS}`)}
                 </p>
               </div>
               <div
@@ -429,7 +429,7 @@ export function ModularQuiz() {
 
             {phase === 'idle' ? (
               <p className="visually-hidden" aria-live="polite">
-                {`Шаг ${step + 1} из ${MODULAR_QUIZ_TOTAL_STEPS}.`}
+                {nbspText(`Шаг ${step + 1} из ${MODULAR_QUIZ_TOTAL_STEPS}.`)}
               </p>
             ) : null}
 
