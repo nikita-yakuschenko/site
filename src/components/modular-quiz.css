@@ -10,6 +10,18 @@
   max-width: 620px;
 }
 
+/* Верх квиза — тот же серый, что и первый блок: тело страницы и служебная
+   полоса шапки красятся в фон секции, белой ленты над заголовком нет.
+   Другие маршруты не затрагиваются. */
+body:has(.mquiz) {
+  background: var(--page);
+}
+
+body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
+  --tech-bar-bg: var(--page);
+  box-shadow: none;
+}
+
 .mquiz__head h1 {
   /* Сохраняем намеренный перенос из текста заголовка. */
   white-space: pre-line;
@@ -275,24 +287,6 @@
   }
 }
 
-.mquiz__error {
-  /* Ошибка относится к полю выше: подтягиваем её к нему, не меняя сетку.
-     Место под строку зарезервировано всегда, иначе экран контактов прыгает
-     при проверке формы. */
-  min-height: 1.4em;
-  margin: -6px 0 0;
-  color: var(--danger);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-/* Длинный текст согласия на узком экране занимает две строки: держим и
-   второй ряд, чтобы появление ошибки не сдвигало кнопки. */
-.mquiz__error--wide {
-  min-height: 2.8em;
-}
-
 .mquiz__actions {
   display: flex;
   flex-wrap: wrap;
@@ -320,113 +314,41 @@
   }
 }
 
-/* Шаг контактов: карточка остаётся широкой, но поля, согласие и действия
-   идут узкой колонкой — строки ввода не растягиваются на 700+ px.
-   Заголовок шага живёт на всю ширину карточки. */
+/* Шаг контактов собран из готового паттерна лид-форм: поля floating-field,
+   согласие lead-form__consent, кнопка lead-card__submit. Карточка остаётся
+   широкой, колонка полей — читаемой мерой 440 px, заголовок на всю ширину. */
+.mquiz__form--contacts {
+  gap: 12px;
+}
+
+/* Обёртка лид-формы даёт полям нужные размеры; поверхность и поля карточки
+   уже нарисованы карточкой квиза, поэтому рамку и фон снимаем. */
+.mquiz__form--contacts.lead-form {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
 .mquiz__form--contacts > :not(.mquiz__title) {
   max-width: 440px;
 }
 
-/* Кнопки на контактах компактные и на телефоне: не растягиваются в строку
-   на всю ширину, а стоят рядом по содержимому. */
-@media (max-width: 639px) {
-  .mquiz__form--contacts .mquiz__actions {
-    flex-direction: row;
-  }
-
-  .mquiz__form--contacts .mquiz__actions .btn {
-    width: auto;
-  }
+/* «Назад» компактная, заявка занимает остаток колонки полей. На телефоне
+   пара тоже остаётся строкой и не растягивается на всю карточку. */
+.mquiz__form--contacts .mquiz__actions {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  margin-top: 0;
 }
 
-/* Поля контактов: постоянная подпись над полем, само поле как в лид-формах
-   сайта (высота 48, край --line-2, радиус --radius). Плейсхолдер остаётся
-   только примером формата. */
-.mquiz__field {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
+.mquiz__form--contacts .mquiz__actions .btn {
+  width: auto;
 }
 
-.mquiz__label {
-  color: var(--ink-1);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.3;
-}
-
-.mquiz__field > input {
-  box-sizing: border-box;
-  width: 100%;
-  height: 48px;
-  padding: 0 12px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--foreground);
-  font: inherit;
-}
-
-/* Общее правило про 16px на сенсорных экранах сильнее из-за класса:
-   повторяем локально, иначе Safari на iOS приближает страницу при фокусе. */
-@media (pointer: coarse) {
-  .mquiz__field > input {
-    font-size: 16px;
-  }
-}
-
-.mquiz__field > input::placeholder {
-  color: var(--ink-3);
-  opacity: 1;
-}
-
-.mquiz__field > input:focus {
-  outline: none;
-  border-color: var(--ink-2);
-  box-shadow: none;
-}
-
-.mquiz__field > input[aria-invalid="true"] {
-  border-color: var(--danger);
-}
-
-.mquiz__field:has(> input[aria-invalid="true"]) > .mquiz__label {
-  color: var(--danger);
-}
-
-.mquiz__consent {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  align-items: start;
-  column-gap: 8px;
-  margin: 2px 0 0;
-  color: var(--ink-2);
-  font-size: 13px;
-  line-height: 1.4;
-  cursor: pointer;
-}
-
-.mquiz__consent input {
-  width: 16px;
-  height: 16px;
-  margin: 2px 0 0;
-  accent-color: var(--brand-yellow);
-}
-
-.mquiz__consent a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.mquiz__consent.is-invalid {
-  color: var(--danger);
-}
-
-.mquiz__consent.is-invalid input {
-  outline: 2px solid var(--danger);
-  outline-offset: 1px;
-  border-radius: 3px;
+.mquiz__form--contacts .mquiz__actions .lead-card__submit {
+  flex: 1 1 auto;
+  margin-left: 0;
 }
 
 .mquiz__note {

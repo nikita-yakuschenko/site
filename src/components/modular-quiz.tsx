@@ -15,11 +15,12 @@ import {
 } from '../lib/modular-quiz'
 import { submitMockQuizLead } from '../lib/modular-quiz-mock'
 import { isValidName, isValidRuMobile, phoneE164, sanitizeName } from '../lib/phone'
+import { FloatingField } from './floating-field'
 import { PhoneInput } from './phone-input'
 import './modular-quiz.css'
 
 type Answers = Partial<Record<ModularQuizQuestionId, string>>
-type FieldErrors = { name?: boolean; phone?: boolean; consent?: boolean }
+type FieldErrors = { name?: boolean; phone?: boolean }
 type Phase = 'idle' | 'sending' | 'done'
 
 const CONTACTS_STEP = MODULAR_QUIZ_QUESTIONS.length
@@ -32,7 +33,7 @@ export function ModularQuiz() {
   const [answers, setAnswers] = useState<Answers>({})
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [consent, setConsent] = useState(false)
+  const [consent, setConsent] = useState(true)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [phase, setPhase] = useState<Phase>('idle')
 
@@ -40,7 +41,6 @@ export function ModularQuiz() {
   const options = useRef<HTMLFieldSetElement>(null)
   const nameField = useRef<HTMLInputElement>(null)
   const phoneField = useRef<HTMLInputElement>(null)
-  const consentField = useRef<HTMLInputElement>(null)
   // Один переход за раз: change и click от одного жеста приходят на один и
   // тот же шаг, второй вызов видит, что с этого шага уже ушли. Сравнение по
   // номеру шага, а не по времени события: метка времени в части браузеров
@@ -115,12 +115,10 @@ export function ModularQuiz() {
     const invalid = {
       name: !isValidName(trimmed),
       phone: !isValidRuMobile(phone),
-      consent: !consent,
     }
     setErrors(invalid)
     if (invalid.name) return nameField.current?.focus()
     if (invalid.phone) return phoneField.current?.focus()
-    if (invalid.consent) return consentField.current?.focus()
 
     setPhase('sending')
     await submitMockQuizLead({
@@ -203,7 +201,7 @@ export function ModularQuiz() {
                     </div>
                   ))}
                   <div className="mquiz__summary-row">
-                    <dt>ФИО</dt>
+                    <dt>Имя</dt>
                     <dd>{name.trim()}</dd>
                   </div>
                   <div className="mquiz__summary-row">
@@ -216,23 +214,24 @@ export function ModularQuiz() {
                 </Link>
               </div>
             ) : contacts ? (
-              <form className="mquiz__form mquiz__form--contacts" onSubmit={submit} noValidate {...noAutofillFormProps}>
+              <form className="mquiz__form mquiz__form--contacts lead-form" onSubmit={submit} noValidate {...noAutofillFormProps}>
                 <h2 className="mquiz__title" ref={heading} tabIndex={-1}>
                   {MODULAR_QUIZ_CONTACTS.title}
                 </h2>
 
-                <div className="mquiz__field">
-                  <label className="mquiz__label" htmlFor="mquiz-name">ФИО</label>
+                <FloatingField label="Имя" labelId="mquiz-name-label">
                   <input
                     ref={nameField}
                     id="mquiz-name"
                     name="name"
                     type="text"
-                    placeholder="Иван Петров"
+                    placeholder=" "
                     {...noAutofillFieldProps}
                     value={name}
+                    aria-labelledby="mquiz-name-label"
                     aria-invalid={errors.name || undefined}
                     aria-describedby={errors.name ? 'mquiz-name-error' : undefined}
+                    className={errors.name ? 'is-invalid' : undefined}
                     onInput={(event) => {
                       const field = event.currentTarget
                       const caret = field.selectionStart ?? 0
@@ -245,17 +244,14 @@ export function ModularQuiz() {
                       setErrors((prev) => ({ ...prev, name: false }))
                     }}
                   />
-                </div>
-                {errors.name ? (
-                  <p className="mquiz__error" id="mquiz-name-error" role="alert">
-                    Укажите ФИО буквами
-                  </p>
-                ) : (
-                  <p className="mquiz__error" id="mquiz-name-error" role="alert" />
-                )}
+                  {errors.name ? (
+                    <span className="lead-field__error is-quiet" id="mquiz-name-error" role="alert">
+                      Укажите имя буквами
+                    </span>
+                  ) : null}
+                </FloatingField>
 
-                <div className="mquiz__field">
-                  <label className="mquiz__label" htmlFor="mquiz-phone">Номер телефона</label>
+                <FloatingField label="Телефон" labelId="mquiz-phone-label">
                   <PhoneInput
                     ref={phoneField}
                     id="mquiz-phone"
@@ -263,36 +259,31 @@ export function ModularQuiz() {
                     placeholder={copy.phonePlaceholder}
                     {...noAutofillFieldProps}
                     value={phone}
+                    aria-labelledby="mquiz-phone-label"
                     aria-invalid={errors.phone || undefined}
                     aria-describedby={errors.phone ? 'mquiz-phone-error' : undefined}
+                    className={errors.phone ? 'is-invalid' : undefined}
                     onValueChange={setPhone}
                     onEdited={() => setErrors((prev) => ({ ...prev, phone: false }))}
                   />
-                </div>
-                {errors.phone ? (
-                  <p className="mquiz__error" id="mquiz-phone-error" role="alert">
-                    Введите номер полностью, с +7
-                  </p>
-                ) : (
-                  <p className="mquiz__error" id="mquiz-phone-error" role="alert" />
-                )}
+                  {errors.phone ? (
+                    <span className="lead-field__error is-quiet" id="mquiz-phone-error" role="alert">
+                      Введите номер полностью, с +7
+                    </span>
+                  ) : null}
+                </FloatingField>
 
-                <label className={errors.consent ? 'mquiz__consent is-invalid' : 'mquiz__consent'}>
+                <label className="lead-form__consent">
                   <input
-                    ref={consentField}
                     name="consent"
                     type="checkbox"
                     checked={consent}
-                    aria-invalid={errors.consent || undefined}
-                    aria-describedby={errors.consent ? 'mquiz-consent-error' : undefined}
-                    onChange={(event) => {
-                      setConsent(event.target.checked)
-                      setErrors((prev) => ({ ...prev, consent: false }))
-                    }}
+                    onChange={(event) => setConsent(event.target.checked)}
                   />
                   <span>
                     {copy.consentPrefix}
                     <Link
+                      className="lead-form__consent-link"
                       href={copy.personalDataHref}
                       onClick={(event) => event.stopPropagation()}
                     >
@@ -300,19 +291,12 @@ export function ModularQuiz() {
                     </Link>
                   </span>
                 </label>
-                {errors.consent ? (
-                  <p className="mquiz__error mquiz__error--wide" id="mquiz-consent-error" role="alert">
-                    Отметьте согласие на обработку персональных данных
-                  </p>
-                ) : (
-                  <p className="mquiz__error mquiz__error--wide" id="mquiz-consent-error" role="alert" />
-                )}
 
                 <div className="mquiz__actions">
                   <button type="button" className="btn btn-outline-dark" onClick={goBack}>
                     Назад
                   </button>
-                  <button className="btn btn-yellow mquiz__submit" type="submit" disabled={phase === 'sending'}>
+                  <button className="btn btn-yellow lead-card__submit" type="submit" disabled={phase === 'sending'}>
                     {phase === 'sending' ? 'Проверяем' : 'Оставить заявку'}
                   </button>
                 </div>
