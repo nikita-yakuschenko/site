@@ -6,6 +6,7 @@ import { listJournalSlugs } from './app/journal/archive'
 import { REGION_COOKIE, SELECTED_REGION_COOKIE, MOSCOW_SITE_HOST, PRIMARY_SITE_HOST, regionFromSearch, regionFromSiteHost } from './lib/region-traffic'
 import { attributionFromUrl, LEAD_ATTRIBUTION_COOKIE, readAttribution } from './lib/lead-attribution'
 import { BUILT_GALLERY_COOKIE, BUILT_GALLERY_HEADER, BUILT_GALLERY_MAX_AGE, CATALOG_SESSION_COOKIE, CATALOG_SESSION_HEADER, catalogSessionSeed } from './lib/catalog/session'
+import { previewFrameAncestors } from './lib/preview-frame'
 
 export async function proxy(request: NextRequest) {
   // Один хоп: www — зеркало основного хоста, поиск должен знать только avgst.ru.
@@ -41,6 +42,17 @@ export async function proxy(request: NextRequest) {
   const legacy = managed ? { url: managed, status: 308 as const } : legacyJournalRedirect(new URL(request.url), listJournalSlugs) ?? legacyRedirect(new URL(request.url))
   const response = legacy ? NextResponse.redirect(legacy.url, legacy.status) : NextResponse.next({ request: { headers } })
   response.headers.set('X-Request-ID', requestId)
+  // CMS встраивает только страницы предпросмотра; остальные остаются невстраиваемыми.
+  if (!legacy) {
+    const preview = request.nextUrl.searchParams.has('cmsPreview') || request.nextUrl.searchParams.has('cmsIndex')
+    const frameAncestors = preview ? previewFrameAncestors() : ''
+    if (frameAncestors) {
+      response.headers.set('Content-Security-Policy', `frame-ancestors ${frameAncestors}`)
+      response.headers.delete('X-Frame-Options')
+    } else {
+      response.headers.set('X-Frame-Options', 'DENY')
+    }
+  }
   if (catalogSeed && catalogSeed !== savedCatalogSeed) response.cookies.set(CATALOG_SESSION_COOKIE, catalogSeed, { path: '/', httpOnly: true, sameSite: 'lax', secure: request.nextUrl.protocol === 'https:' })
   if (gallerySeed && gallerySeed !== savedGallerySeed) response.cookies.set(BUILT_GALLERY_COOKIE, gallerySeed, { path: '/catalog', maxAge: BUILT_GALLERY_MAX_AGE, httpOnly: true, sameSite: 'lax', secure: request.nextUrl.protocol === 'https:' })
   if (marked && marked !== saved) response.cookies.set(REGION_COOKIE, marked, { path: '/', sameSite: 'lax', secure: request.nextUrl.protocol === 'https:' })
