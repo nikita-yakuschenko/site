@@ -121,8 +121,10 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
 .mquiz__card {
   min-width: 0;
   /* Верхний отступ равен зазору между строкой прогресса и полосой: кнопка
-     «Назад» не «подвешена» над полосой. 11 + 1 px рамки = 12 px от края. */
-  padding: 11px 16px 24px;
+     «Назад» не «подвешена» над полосой. 11 + 1 px рамки = 12 px от края.
+     Нижний отступ 13 px: под формой и сводкой до края карточки остаётся
+     не больше 32 px, включая самый короткий экран. */
+  padding: 11px 16px 13px;
   border: 1px solid var(--line);
   border-radius: var(--surface-radius);
   background: var(--surface);
@@ -130,13 +132,13 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
 
 @media (min-width: 480px) {
   .mquiz__card {
-    padding: 11px 24px 28px;
+    padding: 11px 24px 13px;
   }
 }
 
 @media (min-width: 1024px) {
   .mquiz__card {
-    padding: 11px 32px 32px;
+    padding: 11px 32px 13px;
   }
 }
 
@@ -323,9 +325,9 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   gap: 8px;
   min-width: 0;
   /* Высота не зависит от числа вариантов на шаге: 4 — максимум в квизе
-     (шаг оплаты), плюс строка запаса на перенос длинного текста. 48 — высота
-     однострочного варианта, 8 — зазор сетки. При новых вопросах пересчитать. */
-  min-height: calc(4 * 48px + 3 * 8px + 24px);
+     (шаг оплаты). 48 — высота однострочного варианта, 8 — зазор сетки.
+     При новых вопросах пересчитать. */
+  min-height: calc(4 * 48px + 3 * 8px);
   margin: 0;
   padding: 0;
   border: 0;
