@@ -1,0 +1,139 @@
+﻿import test from 'node:test'
+import assert from 'node:assert/strict'
+import { deliverLead, deliveryOverriddenByEnv } from '../src/config/lead-adapters'
+
+const baseUrl = 'https://portal.example/rest/1/test-token'
+const lead = {
+  name: 'Александр',
+  phone: '+79049220541',
+  siteId: 'corporate',
+  consent: true as const,
+  formId: 'contacts-question',
+  sourceUrl: 'https://avgst.ru/catalog/barnhouse-71',
+  message: 'Интересует дом из бруса',
+  meta: {
+    region: 'msk',
+    email: 'client@avgst.ru',
+    projectName: 'Barnhouse 71',
+    quizAnswers: [{ question: 'Когда планируете?', answer: 'В этом году' }],
+    quizResult: 'Готов к сделке',
+  },
+}
+const settings = { mode: 'bitrix' as const, url: baseUrl, bitrixCategoryId: '87', bitrixAssignedById: '5' }
+const title = '[MSK] Новая заявка с сайта: Задать вопрос на странице Barnhouse 71'
+
+type Call = { url: string; body: { fields: Record<string, unknown> } }
+
+function fakeFetch(responses: Array<(body: Call['body']) => unknown>) {
+  const calls: Call[] = []
+  const request = (async (url: unknown, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body)) as Call['body']
+    calls.push({ url: String(url), body })
+    const respond = responses[calls.length - 1]
+    if (!respond) throw new Error(`unexpected network call: ${String(url)}`)
+    return Response.json(respond(body))
+  }) as typeof fetch
+  return { calls, request }
+}
+
+function withEnv(values: Record<string, string | undefined>, work: () => Promise<void>) {
+  const saved = Object.fromEntries(Object.keys(values).map(name => [name, process.env[name]]))
+  for (const [name, value] of Object.entries(values)) {
+    if (value === undefined) delete process.env[name]
+    else process.env[name] = value
+  }
+  return work().finally(() => {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+  })
+}
+
+test('bitrix создаёт контакт, затем сделку в настроенной воронке с полями заявки', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined }, async () => {
+  const { calls, request } = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+  const result = await deliverLead(settings, lead, 'req-1', request)
+  assert.equal(result.status, 'sent')
+  assert.equal(result.externalId, '22')
+  assert.equal(result.externalContactId, '11')
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].url, `${baseUrl}/crm.contact.add.json`)
+  assert.deepEqual(calls[0].body, { fields: { NAME: 'Александр', PHONE: [{ VALUE: '+79049220541', VALUE_TYPE: 'WORK' }], EMAIL: [{ VALUE: 'client@avgst.ru', VALUE_TYPE: 'WORK' }] } })
+  assert.equal(calls[1].url, `${baseUrl}/crm.deal.add.json`)
+  const fields = calls[1].body.fields
+  assert.equal(fields.TITLE, title)
+  assert.equal(fields.CATEGORY_ID, 87)
+  assert.equal(fields.STAGE_ID, 'C87:NEW')
+  assert.equal(fields.CONTACT_ID, 11)
+  assert.equal(fields.ASSIGNED_BY_ID, 5)
+  assert.equal(fields.UF_CRM_1792569073285, 'https://avgst.ru/catalog/barnhouse-71')
+  assert.equal(fields.UF_CRM_QUIZ_ANSWERS, 'Когда планируете?: В этом году')
+  assert.equal(fields.UF_CRM_QUIZ_RESULT, 'Готов к сделке')
+  assert.match(String(fields.COMMENTS), /Интересует дом из бруса/)
+  assert.equal('SOURCE_DESCRIPTION' in fields, false)
+}))
+
+test('пустые поля не отправляются, заявка без квиза — норма', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined, LEAD_DELIVERY_CATEGORY: undefined, LEAD_DELIVERY_STAGE: undefined }, async () => {
+  const plain = { ...lead, name: '', sourceUrl: undefined, meta: { region: 'msk' } }
+  const { calls, request } = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+  await deliverLead({ mode: 'bitrix', url: baseUrl, bitrixCategoryId: '87' }, plain, 'req-2', request)
+  const contact = calls[0].body.fields
+  assert.equal('NAME' in contact, false)
+  assert.equal('EMAIL' in contact, false)
+  const fields = calls[1].body.fields
+  for (const key of ['NAME', 'ASSIGNED_BY_ID', 'UF_CRM_QUIZ_ANSWERS', 'UF_CRM_QUIZ_RESULT', 'UF_CRM_1792569073285', 'SOURCE_DESCRIPTION']) assert.equal(key in fields, false)
+}))
+
+test('префикс [DEV] и SOURCE_DESCRIPTION отправляются только при LEAD_DELIVERY_FORCE_TEST', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined }, async () => {
+  const plain = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+  await deliverLead(settings, lead, 'req-3', plain.request)
+  assert.equal(plain.calls[1].body.fields.TITLE, title)
+  assert.equal('SOURCE_DESCRIPTION' in plain.calls[1].body.fields, false)
+  process.env.LEAD_DELIVERY_FORCE_TEST = '1'
+  const forced = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+  await deliverLead(settings, lead, 'req-4', forced.request)
+  assert.equal(forced.calls[1].body.fields.TITLE, `[DEV] ${title}`)
+  assert.equal(forced.calls[1].body.fields.SOURCE_DESCRIPTION, 'dev-стенд')
+}))
+
+test('без воронки передача не выполняется и не ходит в сеть', () => withEnv({ LEAD_DELIVERY_CATEGORY: undefined }, async () => {
+  const { calls, request } = fakeFetch([])
+  await assert.rejects(deliverLead({ mode: 'bitrix', url: baseUrl }, lead, 'req-5', request), /integration-category-missing/)
+  assert.equal(calls.length, 0)
+}))
+
+test('ответ Битрикс24 без result считается ошибкой передачи', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined }, async () => {
+  const empty = fakeFetch([() => ({ result: 11 }), () => ({})])
+  await assert.rejects(deliverLead(settings, lead, 'req-6', empty.request), /integration-delivery-failed/)
+  const failed = fakeFetch([() => ({ result: 11 }), () => ({ error: 'ERROR_METHOD_CALL' })])
+  await assert.rejects(deliverLead(settings, lead, 'req-7', failed.request), /integration-delivery-failed/)
+}))
+
+test('webhook на портал Битрикс24 отклоняется до отправки', () => withEnv({ LEAD_DELIVERY_MODE: undefined, LEAD_DELIVERY_URL: undefined }, async () => {
+  const { calls, request } = fakeFetch([])
+  for (const url of ['https://company.bitrix24.ru/rest/1/token', 'https://bitrix24.ru/rest/1/token']) {
+    await assert.rejects(deliverLead({ mode: 'webhook', url }, lead, 'req-8', request), /Для Битрикс24 используйте отдельный режим отправки/)
+  }
+  assert.equal(calls.length, 0)
+}))
+
+test('окружение перекрывает режим, адрес, воронку и этап из базы', () => withEnv({ LEAD_DELIVERY_MODE: 'bitrix', LEAD_DELIVERY_URL: 'https://stage.example/rest/1/stage-token', LEAD_DELIVERY_CATEGORY: '99', LEAD_DELIVERY_STAGE: 'C99:PREPARATION' }, async () => {
+  const base = { mode: 'roistat' as const, url: 'https://prod.example/rest/1/prod-token', roistatWebhookUrl: 'https://cloud.roistat.com/integration/webhook?key=prod', bitrixCategoryId: '87', bitrixStageId: 'C87:NEW' }
+  const { calls, request } = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+  const result = await deliverLead(base, lead, 'req-9', request)
+  assert.equal(result.status, 'sent')
+  assert.equal(calls[0].url, 'https://stage.example/rest/1/stage-token/crm.contact.add.json')
+  assert.equal(calls[1].body.fields.CATEGORY_ID, 99)
+  assert.equal(calls[1].body.fields.STAGE_ID, 'C99:PREPARATION')
+  assert.equal(deliveryOverriddenByEnv(base), true)
+}))
+
+test('сбой контакта не теряет заявку: сделка создаётся с отметкой в комментарии', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined }, async () => {
+  const { calls, request } = fakeFetch([() => { throw new Error('contact boom') }, () => ({ result: 22 })])
+  const result = await deliverLead(settings, lead, 'req-10', request)
+  assert.equal(result.status, 'sent')
+  assert.equal(result.externalId, '22')
+  assert.equal(result.externalContactId, undefined)
+  assert.equal('CONTACT_ID' in calls[1].body.fields, false)
+  assert.match(String(calls[1].body.fields.COMMENTS), /Контакт не создан в Битрикс24/)
+}))

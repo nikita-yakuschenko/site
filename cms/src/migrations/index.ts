@@ -1,6 +1,7 @@
 import * as migration_20261218_160000_media_upload_warning from './20261218_160000_media_upload_warning';
 import * as migration_20261217_120000_project_media_links from './20261217_120000_project_media_links';
 import * as migration_20261218_120000_b24_auth from './20261218_120000_b24_auth';
+import * as migration_20261218_150000_bitrix_lead_delivery from './20261218_150000_bitrix_lead_delivery';
 import * as migration_20261217_130000_journal_reactions from './20261217_130000_journal_reactions';
 import * as migration_20261209_150000_frame_regulation_copy from './20261209_150000_frame_regulation_copy';
 import * as migration_20261209_140000_december_frame_prices from './20261209_140000_december_frame_prices';
@@ -178,5 +179,6 @@ export const migrations = [
   { up: migration_20261217_120000_project_media_links.up, down: migration_20261217_120000_project_media_links.down, name: '20261217_120000_project_media_links' },
   { up: migration_20261217_130000_journal_reactions.up, down: migration_20261217_130000_journal_reactions.down, name: '20261217_130000_journal_reactions' },
   { up: migration_20261218_120000_b24_auth.up, down: migration_20261218_120000_b24_auth.down, name: '20261218_120000_b24_auth' },
+  { up: migration_20261218_150000_bitrix_lead_delivery.up, down: migration_20261218_150000_bitrix_lead_delivery.down, name: '20261218_150000_bitrix_lead_delivery' },
   { up: migration_20261218_160000_media_upload_warning.up, down: migration_20261218_160000_media_upload_warning.down, name: '20261218_160000_media_upload_warning' },
 ];

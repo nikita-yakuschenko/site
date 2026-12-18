@@ -20,7 +20,7 @@ import { AutomationPanel } from './AutomationPanel'
 
 const providers = ['roistat', 'bitrix', 'yandex', 'messengers', 'services'] as const
 type Provider = (typeof providers)[number]
-type DeliveryMode = 'test' | 'webhook' | 'roistat'
+type DeliveryMode = 'test' | 'webhook' | 'roistat' | 'bitrix'
 type Counter = { projectId: string; connectedAt: string; enabled: boolean }
 type CounterRow = Counter & { key: string }
 export type DeliverySettings = { mode: DeliveryMode; enabled: boolean; webhookUrl: string; counters: Counter[]; envOverride: boolean } | null
@@ -111,7 +111,7 @@ export function IntegrationsPanel({ delivery, yandex, messengers }: { delivery: 
   const [messengerSettings, setMessengerSettings] = useState(messengers)
   const [busy, setBusy] = useState(false)
   const saving = useRef(false)
-  const bitrixOn = Boolean(delivery) && enabled && mode === 'roistat'
+  const bitrixOn = Boolean(delivery) && enabled && (mode === 'roistat' || mode === 'bitrix')
   const envOverride = Boolean(delivery?.envOverride)
 
   async function persist(patch: Record<string, unknown>) {
@@ -167,11 +167,13 @@ export function IntegrationsPanel({ delivery, yandex, messengers }: { delivery: 
                 <SelectTrigger id="lead-delivery-mode" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="roistat">Roistat (универсальный вебхук)</SelectItem>
+                  <SelectItem value="bitrix">Битрикс24 (сделка напрямую)</SelectItem>
                   <SelectItem value="webhook">API / вебхук</SelectItem>
                   <SelectItem value="test">Тестовый обработчик</SelectItem>
                 </SelectContent>
               </Select>
               {(editing ? draftMode : mode) === 'webhook' && <Button asChild variant="link" className="h-auto justify-start px-0"><Link href="/globals/lead-delivery">Настроить API / вебхук<IconChevronRight /></Link></Button>}
+              {(editing ? draftMode : mode) === 'bitrix' && <Button asChild variant="link" className="h-auto justify-start px-0"><Link href="/globals/lead-delivery">Настроить Битрикс24<IconChevronRight /></Link></Button>}
             </Field>}
           </IntegrationEditor>
           <Button asChild variant="outline" size="sm" className="self-end"><Link href="/leads">Заявки<IconChevronRight /></Link></Button>
@@ -195,9 +197,9 @@ export function IntegrationsPanel({ delivery, yandex, messengers }: { delivery: 
       <Card className="shadow-none"><CardContent className="flex flex-col gap-5 py-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold">Сделки в CRM</h2>
-          <Badge variant="outline">{bitrixOn ? 'Передача через Roistat включена' : 'Передача через Roistat выключена'}</Badge>
+          <Badge variant="outline">{!bitrixOn ? 'Передача выключена' : mode === 'bitrix' ? 'Прямая передача в Битрикс24 включена' : 'Передача через Roistat включена'}</Badge>
         </div>
-        <p className="text-sm text-muted-foreground">Сделки создаются через интеграцию Roistat с Битрикс24.</p>
+        <p className="text-sm text-muted-foreground">{mode === 'bitrix' ? 'Сделка и контакт создаются напрямую в Битрикс24.' : 'Сделки создаются через интеграцию Roistat с Битрикс24.'}</p>
         <Button asChild variant="outline" size="sm" className="self-start"><Link href="/leads">Заявки<IconChevronRight /></Link></Button>
       </CardContent></Card>
     </TabsContent>

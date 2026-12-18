@@ -1070,6 +1070,8 @@ export interface LeadSubmission {
   typeSource?: ('auto' | 'manual') | null;
   typeReason?: string | null;
   title?: string | null;
+  externalId?: string | null;
+  externalContactId?: string | null;
   requestId: string;
   formId: string;
   status: 'pending' | 'test' | 'sent' | 'failed';
@@ -2252,6 +2254,8 @@ export interface LeadSubmissionsSelect<T extends boolean = true> {
   typeSource?: T;
   typeReason?: T;
   title?: T;
+  externalId?: T;
+  externalContactId?: T;
   requestId?: T;
   formId?: T;
   status?: T;
@@ -2474,9 +2478,9 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 export interface LeadDelivery {
   id: number;
   /**
-   * Сделку в Битрикс24 создаёт Roistat. Адрес вебхука и счётчики задаются в интеграциях.
+   * Куда передавать принятые заявки. Адрес, воронка и этап задаются ниже.
    */
-  mode: 'disabled' | 'test' | 'webhook' | 'roistat';
+  mode: 'disabled' | 'test' | 'webhook' | 'roistat' | 'bitrix';
   deliveryEnabled?: boolean | null;
   roistatWebhookUrl?: string | null;
   roistatCounters?:
@@ -2504,6 +2508,18 @@ export interface LeadDelivery {
    * Необязательно. Например, CRM_AUTHORIZATION. Значение с токеном задаётся в окружении CMS.
    */
   authorizationEnv?: string | null;
+  /**
+   * Номер воронки (CATEGORY_ID). Без него передача в Битрикс24 не выполняется.
+   */
+  bitrixCategoryId?: string | null;
+  /**
+   * Необязательно. По умолчанию C<воронка>:NEW.
+   */
+  bitrixStageId?: string | null;
+  /**
+   * Необязательно. Числовой ID сотрудника Битрикс24.
+   */
+  bitrixAssignedById?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2565,6 +2581,9 @@ export interface LeadDeliverySelect<T extends boolean = true> {
   whatsappPhone?: T;
   url?: T;
   authorizationEnv?: T;
+  bitrixCategoryId?: T;
+  bitrixStageId?: T;
+  bitrixAssignedById?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
