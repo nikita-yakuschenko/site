@@ -230,7 +230,8 @@
 }
 
 .mquiz__error {
-  margin: 0;
+  /* Ошибка относится к полю выше: подтягиваем её к нему, не меняя сетку. */
+  margin: -6px 0 0;
   color: var(--danger);
   font-size: 13px;
   font-weight: 500;
@@ -264,13 +265,27 @@
   }
 }
 
-/* Поля контактов повторяют поля лид-форм сайта (высота 48, край --line-2,
-   радиус --radius), но объявлены локально, чтобы не зависеть от каскада
-   .lead-form на чужой странице. */.mquiz__form .floating-field > input {
+/* Поля контактов: постоянная подпись над полем, само поле как в лид-формах
+   сайта (высота 48, край --line-2, радиус --radius). Плейсхолдер остаётся
+   только примером формата. */
+.mquiz__field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mquiz__label {
+  color: var(--ink-1);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.mquiz__field > input {
   box-sizing: border-box;
   width: 100%;
   height: 48px;
-  padding: 15px 12px 2px;
+  padding: 0 12px;
   border: 1px solid var(--line-2);
   border-radius: var(--radius);
   background: var(--surface);
@@ -278,13 +293,31 @@
   font: inherit;
 }
 
-.mquiz__form .floating-field > input:focus {
-  outline: none;
-  border-color: var(--ink-2);
+/* Общее правило про 16px на сенсорных экранах сильнее из-за класса:
+   повторяем локально, иначе Safari на iOS приближает страницу при фокусе. */
+@media (pointer: coarse) {
+  .mquiz__field > input {
+    font-size: 16px;
+  }
 }
 
-.mquiz__form .floating-field > input[aria-invalid="true"] {
+.mquiz__field > input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+.mquiz__field > input:focus {
+  outline: none;
+  border-color: var(--ink-2);
+  box-shadow: none;
+}
+
+.mquiz__field > input[aria-invalid="true"] {
   border-color: var(--danger);
+}
+
+.mquiz__field:has(> input[aria-invalid="true"]) > .mquiz__label {
+  color: var(--danger);
 }
 
 .mquiz__consent {

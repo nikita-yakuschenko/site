@@ -15,7 +15,6 @@ import {
 } from '../lib/modular-quiz'
 import { submitMockQuizLead } from '../lib/modular-quiz-mock'
 import { isValidName, isValidRuMobile, phoneE164, sanitizeName } from '../lib/phone'
-import { FloatingField } from './floating-field'
 import { PhoneInput } from './phone-input'
 import './modular-quiz.css'
 
@@ -187,12 +186,14 @@ export function ModularQuiz() {
                   {MODULAR_QUIZ_CONTACTS.title}
                 </h2>
 
-                <FloatingField label="ФИО">
+                <div className="mquiz__field">
+                  <label className="mquiz__label" htmlFor="mquiz-name">ФИО</label>
                   <input
                     ref={nameField}
+                    id="mquiz-name"
                     name="name"
                     type="text"
-                    placeholder=" "
+                    placeholder="Иван Петров"
                     {...noAutofillFieldProps}
                     value={name}
                     aria-invalid={errors.name || undefined}
@@ -209,16 +210,18 @@ export function ModularQuiz() {
                       setErrors((prev) => ({ ...prev, name: false }))
                     }}
                   />
-                </FloatingField>
+                </div>
                 {errors.name ? (
                   <p className="mquiz__error" id="mquiz-name-error" role="alert">
                     Укажите ФИО буквами
                   </p>
                 ) : null}
 
-                <FloatingField label="Номер телефона">
+                <div className="mquiz__field">
+                  <label className="mquiz__label" htmlFor="mquiz-phone">Номер телефона</label>
                   <PhoneInput
                     ref={phoneField}
+                    id="mquiz-phone"
                     name="phone"
                     placeholder={copy.phonePlaceholder}
                     {...noAutofillFieldProps}
@@ -228,7 +231,7 @@ export function ModularQuiz() {
                     onValueChange={setPhone}
                     onEdited={() => setErrors((prev) => ({ ...prev, phone: false }))}
                   />
-                </FloatingField>
+                </div>
                 {errors.phone ? (
                   <p className="mquiz__error" id="mquiz-phone-error" role="alert">
                     Введите номер полностью, с +7
