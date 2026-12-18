@@ -1,5 +1,6 @@
 import { APIError, type Access, type CollectionBeforeOperationHook, type CollectionConfig, type Endpoint, type PayloadRequest } from 'payload'
 import { randomBytes } from 'node:crypto'
+import sharp from 'sharp'
 import { authenticated, contentManager, contentWriter } from '../access/staff'
 import { mediaFitResponse } from '../config/media-fit'
 import { notifySiteRevalidate } from '../config/revalidate'
@@ -20,26 +21,58 @@ export function uniqueFileName(original: string) {
 }
 
 const JPEG_START = Buffer.from([0xff, 0xd8, 0xff])
-const JPEG_SCAN = Buffer.from([0xff, 0xda])
 const JPEG_END = Buffer.from([0xff, 0xd9])
 const PNG_START = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 const PNG_IEND = Buffer.from('0000000049454e44ae426082', 'hex')
 
+type UploadImageFormat = 'jpeg' | 'png' | 'webp'
+
+function uploadImageFormat(data: Buffer): UploadImageFormat | null {
+  if (data.subarray(0, 3).equals(JPEG_START)) return 'jpeg'
+  if (data.subarray(0, 8).equals(PNG_START)) return 'png'
+  if (data.length >= 12 && data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP') return 'webp'
+  return null
+}
+
 // Multipart parsing accepts any bytes: a file cut mid-upload only fails later inside sharp
 // ("VipsJpeg: premature end of JPEG image"), where Payload turns every sharp error into the generic
-// «Возникла проблема при загрузке файла». Cheap end-marker check gives the caller the real reason.
+// «Возникла проблема при загрузке файла». Cheap end-marker check tells a complete file from a cut one.
+// A cut file written by a preallocated download ends with zero padding, so it is ignored first.
 // shortcut: JPEG/PNG/WebP only; other formats keep Payload's generic error.
 export function isTruncatedImage(data: Buffer): boolean {
-  if (data.subarray(0, 3).equals(JPEG_START)) {
-    const scan = data.indexOf(JPEG_SCAN)
-    // FFD9 can only be the end of the image after the first scan starts; an EXIF thumbnail has its own.
-    return data.indexOf(JPEG_END, scan === -1 ? 0 : scan) === -1
+  const format = uploadImageFormat(data)
+  if (!format) return false
+  if (format === 'webp') return data.readUInt32LE(4) + 8 > data.length
+  let end = data.length
+  while (end > 0 && data[end - 1] === 0) end--
+  // The end marker is the last one in the file: an EXIF thumbnail has its own and is not the image end.
+  if (format === 'jpeg') return data.lastIndexOf(JPEG_END) !== end - 2
+  return !data.subarray(end - PNG_IEND.length, end).equals(PNG_IEND)
+}
+
+// Structural suspicion is not proof: retry the real strict decode so a complete file with unusual
+// trailing bytes is left as is. Only a decode that actually fails goes to recovery.
+async function decodesStrictly(data: Buffer) {
+  try {
+    await sharp(data).raw().toBuffer()
+    return true
+  } catch {
+    return false
   }
-  if (data.subarray(0, 8).equals(PNG_START)) return data.indexOf(PNG_IEND) === -1
-  if (data.length >= 12 && data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP') {
-    return data.readUInt32LE(4) + 8 > data.length
+}
+
+// Progressive JPEG cut before its refinement scans still decodes with failOn:'none' (only quality
+// refinements are lost), so hand Payload's strict sharp pass a re-encoded copy instead of failing.
+// Returns null when even the tolerant decode cannot produce pixels (e.g. cut right after the header).
+export async function repairTruncatedImage(data: Buffer, format: UploadImageFormat) {
+  try {
+    const options = format === 'png' ? undefined : { quality: 95 }
+    const { data: buffer, info } = await sharp(data, { failOn: 'none' }).rotate().toFormat(format, options).toBuffer({ resolveWithObject: true })
+    if (!info.width || !info.height || !buffer.length) return null
+    return { data: buffer, mimetype: `image/${format}`, width: info.width, height: info.height }
+  } catch {
+    return null
   }
-  return false
 }
 
 function uploadSizeLabel(bytes: number) {
@@ -187,21 +220,34 @@ export function createMedia({ directory, uploadsEnabled }: { directory: string; 
       adminThumbnail: 'thumbnail',
     },
     hooks: {
-      beforeOperation: [({ operation, req }) => {
+      beforeOperation: [async ({ operation, req }) => {
         if ((operation !== 'create' && operation !== 'update') || !req.file) return
-        if (isTruncatedImage(req.file.data)) {
+        const originalName = req.file.name
+        const format = uploadImageFormat(req.file.data)
+        if (format && isTruncatedImage(req.file.data) && !(await decodesStrictly(req.file.data))) {
           const received = req.file.data.length
-          req.payload.logger.warn(`media upload truncated: ${req.file.name}, received ${received} bytes, content-length ${req.headers.get('content-length') ?? 'none'}`)
-          throw new APIError(`Файл «${req.file.name}» пришёл не целиком (${uploadSizeLabel(received)}): загрузка прервалась. Попробуйте загрузить его ещё раз.`, 400)
+          const contentLength = req.headers.get('content-length') ?? 'none'
+          const repaired = await repairTruncatedImage(req.file.data, format)
+          if (!repaired) {
+            req.payload.logger.warn(`media upload truncated, recovery failed: ${originalName}, received ${received} bytes, content-length ${contentLength}`)
+            throw new APIError(`Файл «${originalName}» пришёл не целиком (${uploadSizeLabel(received)}): загрузка прервалась. Попробуйте загрузить его ещё раз.`, 400)
+          }
+          req.file.data = repaired.data
+          req.file.size = repaired.data.length
+          req.file.mimetype = repaired.mimetype
+          req.context.mediaUploadWarning = `Файл «${originalName}» был неполный, картинка восстановлена. Если ниже видно обрыв или полосы — загрузите файл заново.`
+          req.payload.logger.warn(`media upload repaired: ${originalName}, received ${received} bytes, content-length ${contentLength}, ${repaired.width}x${repaired.height}, ${repaired.data.length} bytes`)
         }
         // Название и alt по умолчанию берут исходное имя, а не имя с меткой времени.
-        req.context.mediaOriginalName = req.file.name
-        req.file.name = uniqueFileName(req.file.name)
+        req.context.mediaOriginalName = originalName
+        req.file.name = uniqueFileName(originalName)
       }, restrictPublicMediaList],
       afterChange: [() => { notifySiteRevalidate(['projects', 'blocks', 'stories']) }],
       afterDelete: [() => { notifySiteRevalidate(['projects', 'blocks', 'stories']) }],
       beforeValidate: [({ data, req }) => {
         if (!data) return data
+        if (typeof req.context.mediaUploadWarning === 'string') data.uploadWarning = req.context.mediaUploadWarning
+        else if (req.file) data.uploadWarning = null
         const original = typeof req.context.mediaOriginalName === 'string' ? req.context.mediaOriginalName : req.file?.name
         const label = labelFromFilename(typeof data.filename === 'string' ? data.filename : original)
         if (!data.title?.trim()) data.title = label
@@ -213,6 +259,17 @@ export function createMedia({ directory, uploadsEnabled }: { directory: string; 
       { name: 'alt', type: 'text', label: 'Альтернативный текст', admin: { description: 'Если пусто, подставится имя файла.' } },
       { name: 'title', type: 'text', label: 'Название', admin: { description: 'Если пусто, подставится имя файла.' } },
       { name: 'description', type: 'textarea', label: 'Описание' },
+      {
+        name: 'uploadWarning',
+        type: 'textarea',
+        label: 'Состояние загрузки',
+        admin: {
+          readOnly: true,
+          position: 'sidebar',
+          condition: (data) => Boolean(data?.uploadWarning),
+          description: 'Появляется, когда CMS восстановила неполный файл.',
+        },
+      },
     ],
   }
 }

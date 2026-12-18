@@ -680,6 +680,10 @@ export interface Media {
    */
   title?: string | null;
   description?: string | null;
+  /**
+   * Появляется, когда CMS восстановила неполный файл.
+   */
+  uploadWarning?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -2396,6 +2400,7 @@ export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   title?: T;
   description?: T;
+  uploadWarning?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
