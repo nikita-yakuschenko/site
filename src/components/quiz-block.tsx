@@ -7,6 +7,7 @@ import { copy, nbspText } from '../lib/copy'
 import { MODULAR_QUIZ, MODULAR_QUIZ_COPY } from '../lib/modular-quiz'
 import { submitMockQuizLead } from '../lib/modular-quiz-mock'
 import { noAutofillFieldProps, noAutofillFormProps } from '../lib/no-autofill'
+import { isQuizStandaloneEnabled } from '../lib/quiz-standalone'
 import {
   isValidName,
   isValidRuMobile,
@@ -120,6 +121,10 @@ export type QuizBlockProps = {
  * на странице пустую карточку.
  */
 export function QuizBlock({ quiz, heading, submitLabel }: QuizBlockProps) {
+  // Страховка мимо реестра: на сервере без флага блок не попадает в разметку.
+  // На клиенте флаг недоступен (переменная не NEXT_PUBLIC_*), поэтому проверка
+  // только при SSR: страница и реестр уже отсекли выключенный квиз.
+  if (typeof window === 'undefined' && !isQuizStandaloneEnabled()) return null
   const data = readQuiz(quiz)
   if (!data) return null
   return <QuizView data={data} heading={heading} submitLabel={submitLabel} />

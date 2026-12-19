@@ -494,6 +494,9 @@ export function BlockRenderer({
       {list.map((block, index) => {
         const render = () => {
         if (!isRegisteredBlock(block.blockType)) {
+          // quiz — тестовый блок: без флага его просто нет, а не плашка
+          // «Неизвестный блок». Остальные типы по-прежнему получают заглушку.
+          if (block.blockType === "quiz") return null;
           return (
             <UnknownBlock
               key={`${block.blockType}-${index}`}

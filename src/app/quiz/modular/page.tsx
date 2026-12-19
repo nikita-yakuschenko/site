@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import { QuizBlock } from '../../../components/quiz-block'
 import { SiteChrome } from '../../../components/site-chrome'
 import { footerAboutFor } from '../../../lib/copy'
 import { MODULAR_QUIZ } from '../../../lib/modular-quiz'
+import { isQuizStandaloneEnabled } from '../../../lib/quiz-standalone'
 import { SITE } from '../../../lib/site'
 
 /**
@@ -12,6 +14,11 @@ import { SITE } from '../../../lib/site'
  * и карты сайта на неё ничего не ссылается. Заявка уходит в заглушку, CMS
  * не требуется — содержимое квиза лежит в коде.
  */
+
+// Флаг включается окружением dev01, поэтому страницу нельзя пререндерить на
+// сборке: образ общий, и решение о 404 принимается на каждом запросе.
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Квиз по модульным домам (тестовый маршрут)',
   description:
@@ -20,6 +27,7 @@ export const metadata: Metadata = {
 }
 
 export default function ModularQuizPage() {
+  if (!isQuizStandaloneEnabled()) notFound()
   return (
     <SiteChrome
       name={SITE.name}
