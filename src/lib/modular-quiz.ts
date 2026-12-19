@@ -109,7 +109,9 @@ export const MODULAR_QUIZ_COPY: {
   readonly test: ModularQuizCopy
   readonly live: ModularQuizCopy
 } = {
-  testMode: true,
+  // Приёмник подключён: заявка уходит тем же путём, что и остальные формы
+  // сайта, поэтому показываем рабочие формулировки, а не «никуда не уйдёт».
+  testMode: false,
   test: {
     notice: 'Это тестовый маршрут: заявка никуда не отправится.',
     successTitle: 'Тестовая заявка принята',

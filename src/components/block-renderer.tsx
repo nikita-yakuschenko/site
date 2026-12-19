@@ -146,6 +146,9 @@ function TextSection({ block }: { block: LayoutBlock }) {
 
 function MortgageShowcase({ block }: { block: LayoutBlock }) {
   const offer = copy.familyMortgage;
+  /* Лендинг может показать свой заголовок и лид, не меняя общий блок главной. */
+  const heading = block.heading ? String(block.heading) : null;
+  const lead = block.body ? String(block.body) : null;
   const partners = [
     { name: "СберБанк", src: "/logos/banks/sber.svg" },
     { name: "ВТБ", src: "/logos/banks/vtb.svg" },
@@ -169,14 +172,16 @@ function MortgageShowcase({ block }: { block: LayoutBlock }) {
               <p className="eyebrow">Семейная ипотека</p>
             ) : null}
             <h2 id="mortgage-showcase-title" data-cms-content-connected>
-              {nbspText(offer.headingLine)}
-              <span className="mortgage-family__heading-tail">
-                {nbspText(offer.headingBefore)}
-                <em>{offer.headingRate}</em>
-                {nbspText(offer.headingRateSuffix)}
-              </span>
+              {heading ? nbspText(heading) : <>
+                {nbspText(offer.headingLine)}
+                <span className="mortgage-family__heading-tail">
+                  {nbspText(offer.headingBefore)}
+                  <em>{offer.headingRate}</em>
+                  {nbspText(offer.headingRateSuffix)}
+                </span>
+              </>}
             </h2>
-            <p data-cms-content-connected>{nbspText(offer.lead)}</p>
+            <p data-cms-content-connected>{nbspText(lead || offer.lead)}</p>
             <div className="mortgage-family__actions">
               <a className="btn btn-yellow" href="/family-mortgage" data-cms-content-connected>
                 {copy.mortgageCalcCta}
