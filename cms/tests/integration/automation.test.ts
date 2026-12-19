@@ -10,10 +10,11 @@ import { processJob } from '../../src/automation/worker'
 import { seedOpenDay } from '../../src/automation/seed'
 import { signToken } from '../../src/automation/crypto'
 import { importCrm } from '../../src/automation/import'
+import { loadPayloadConfig } from './payload-config'
 
 const enabled = process.env.CMS_AUTOMATION_TEST_DATABASE === 'true'
 // Load Payload before the test runner starts waiting on the test callback.
-const config = enabled ? (await import('../../src/payload.config')).default : undefined
+const config = enabled ? await loadPayloadConfig() : undefined
 
 test('durable registrations, independent confirmations, email queue, DMP idempotency and leases', { skip: !enabled, timeout: 120000 }, async () => {
   assert.ok(['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL!).hostname), 'Only an explicitly designated local test DB')
