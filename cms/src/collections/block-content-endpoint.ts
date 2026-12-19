@@ -1,7 +1,15 @@
 import type { Endpoint } from 'payload'
 import { authorizeSiteRequest } from './project-hero-endpoint'
+import { logBlockContentCacheAccess, readBlockContent, type BlockContentRead } from './block-content-cache'
 
 type MediaValue = { url?: string | null } | string | number | null | undefined
+type BlockDefaults = { contentBinding?: string; contentScope?: string; contentGallery?: boolean } | null
+type SiteBlock = {
+  key?: string | null
+  scope: string
+  gallery: boolean
+  parts: { key: string; title: string; text: string; textMore: string; href: string; image: string; originalImage: string }[]
+}
 
 function mediaURL(image: MediaValue) {
   if (!image || typeof image !== 'object' || !image.url) return ''
@@ -16,40 +24,99 @@ function formKey(form: unknown) {
 // The public site reads saved block copy. The admin API stays staff-only.
 export const blockContentEndpoint: Endpoint = {
   path: '/content', method: 'get', handler: async req => {
+    const startedAt = performance.now()
     const denied = authorizeSiteRequest(req)
     if (denied) return denied
     const params = new URL(req.url || '').searchParams
-    if (params.get('all') === '1') {
-      // false переводит select Payload в режим исключения, и явные true рядом с ним перестают
-      // включать поля. Поэтому здесь только то, что в ответ не попадает: без этого адаптер
-      // читает из Postgres все массивы configurationTemplates.
-      const result = await req.payload.find({ collection: 'blocks', pagination: false, depth: 1, overrideAccess: true, req, select: { configurationTemplates: false, forms: false } })
-      const route = params.get('route')
-      return Response.json({ blocks: result.docs.filter(block => (block.defaults as { contentBinding?: string } | null)?.contentBinding === 'react' && (!route || !(block.defaults as { contentScope?: string } | null)?.contentScope || (block.defaults as { contentScope?: string }).contentScope === route)).map(block => ({
-        key: block.key,
-        scope: (block.defaults as { contentScope?: string } | null)?.contentScope || '',
-        gallery: (block.defaults as { contentGallery?: boolean } | null)?.contentGallery === true,
-        parts: (block.parts || []).filter(part => part.key.includes('.content.')).map(part => {
-          const person = part.key.endsWith('.person')
-          return { key: part.key, title: part.title || '', text: part.text ?? '', textMore: part.textMore ?? '', href: part.href ?? '', image: mediaURL(part.image) || (person ? '' : part.textMore) || '', originalImage: person ? '' : (part.textMore || '') }
-        }),
-      })) }, { headers: { 'Cache-Control': 'no-store' } })
-    }
+    const all = params.get('all') === '1'
+    const route = params.get('route') || ''
     const key = params.get('key') || ''
-    if (!/^[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*$/.test(key)) return Response.json({ error: 'Некорректный ключ' }, { status: 400 })
-    const result = await req.payload.find({ collection: 'blocks', where: { key: { equals: key } }, limit: 1, depth: 1, overrideAccess: true, req })
-    const parts = (result.docs[0]?.parts || []).map(part => ({
-      key: part.key,
-      title: part.title || '',
-      text: part.text || '',
-      textMore: part.textMore || '',
-      href: part.href || '',
-      action: part.action === 'link' ? 'link' : part.action === 'form' ? 'form' : '',
-      url: part.link || '',
-      form: formKey(part.form),
-      image: mediaURL(part.image),
-      imageMobile: mediaURL(part.imageMobile),
-    }))
-    return Response.json({ parts }, { headers: { 'Cache-Control': 'no-store' } })
+    if (!all && !/^[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*$/.test(key)) return Response.json({ error: 'Некорректный ключ' }, { status: 400 })
+
+    // false переводит select Payload в режим исключения, и явные true рядом с ним перестают
+    // включать поля. Поэтому здесь только то, что в ответ не попадает: без этого адаптер
+    // читает из Postgres все массивы configurationTemplates.
+    const findBlocks = () => req.payload.find({ collection: 'blocks', pagination: false, depth: 1, overrideAccess: true, req, select: { configurationTemplates: false, forms: false } })
+
+    // Общий ответ без scope один на все маршруты; scope-блоки читаются отдельным ключом.
+    const buildCommon = async () => {
+      const result = await findBlocks()
+      const blocks: SiteBlock[] = []
+      const scopes = new Set<string>()
+      for (const block of result.docs) {
+        const defaults = block.defaults as BlockDefaults
+        if (defaults?.contentBinding !== 'react') continue
+        const scope = defaults.contentScope || ''
+        if (scope) scopes.add(scope)
+        else blocks.push(siteBlock(block))
+      }
+      return { body: JSON.stringify({ blocks }), scopes: [...scopes] }
+    }
+    const buildScope = async (scope: string) => {
+      const result = await findBlocks()
+      const blocks = result.docs
+        .filter(block => {
+          const defaults = block.defaults as BlockDefaults
+          return defaults?.contentBinding === 'react' && defaults.contentScope === scope
+        })
+        .map(siteBlock)
+      return { body: JSON.stringify({ blocks }) }
+    }
+    const buildKey = async () => {
+      const result = await req.payload.find({ collection: 'blocks', where: { key: { equals: key } }, limit: 1, depth: 1, overrideAccess: true, req })
+      const parts = (result.docs[0]?.parts || []).map(part => ({
+        key: part.key,
+        title: part.title || '',
+        text: part.text || '',
+        textMore: part.textMore || '',
+        href: part.href || '',
+        action: part.action === 'link' ? 'link' : part.action === 'form' ? 'form' : '',
+        url: part.link || '',
+        form: formKey(part.form),
+        image: mediaURL(part.image),
+        imageMobile: mediaURL(part.imageMobile),
+      }))
+      return { body: JSON.stringify({ parts }) }
+    }
+
+    const reads: BlockContentRead[] = []
+    let body: string
+    if (all) {
+      const common = await readBlockContent('route:common', buildCommon)
+      reads.push(common)
+      const scopes = route ? (common.scopes?.includes(route) ? [route] : []) : (common.scopes || [])
+      const scoped = await Promise.all(scopes.map(scope => readBlockContent(`route:${scope}`, () => buildScope(scope))))
+      reads.push(...scoped)
+      body = mergeBlocks([common.body, ...scoped.map(read => read.body)])
+    } else {
+      const cached = await readBlockContent(`key:${key}`, buildKey)
+      reads.push(cached)
+      body = cached.body
+    }
+
+    const response = new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
+    // durMs — всё обращение, поэтому у общего и scope-чтения одного запроса он одинаковый.
+    const durMs = Math.round(performance.now() - startedAt)
+    for (const read of reads) logBlockContentCacheAccess({ key: read.key, hit: read.hit, bytes: read.bytes, buildMs: read.buildMs, durMs })
+    return response
   },
+}
+
+function siteBlock(block: { key?: string | null; defaults?: unknown; parts?: { key: string; title?: string | null; text?: string | null; textMore?: string | null; href?: string | null; image?: MediaValue }[] | null }): SiteBlock {
+  const defaults = block.defaults as BlockDefaults
+  return {
+    key: block.key,
+    scope: defaults?.contentScope || '',
+    gallery: defaults?.contentGallery === true,
+    parts: (block.parts || []).filter(part => part.key.includes('.content.')).map(part => {
+      const person = part.key.endsWith('.person')
+      return { key: part.key, title: part.title || '', text: part.text ?? '', textMore: part.textMore ?? '', href: part.href ?? '', image: mediaURL(part.image) || (person ? '' : part.textMore) || '', originalImage: person ? '' : (part.textMore || '') }
+    }),
+  }
+}
+
+// {"blocks":[...]} without parsing: the wrapper is ours, so only the brackets move.
+function mergeBlocks(bodies: string[]) {
+  const inner = bodies.map(body => body.slice('{"blocks":['.length, -']}'.length)).filter(Boolean)
+  return `{"blocks":[${inner.join(',')}]}`
 }
