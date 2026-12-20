@@ -6,8 +6,58 @@ on:
     branches: [main]
     paths:
       - 'cms/**'
-      - 'src/lib/**'
+      - 'src/components/configuration-comparison/model/frame-data.ts'
+      - 'src/components/configuration-comparison/model/types.ts'
+      - 'src/components/use-mobile-form-reveal.ts'
+      - 'src/consent/cleanup.ts'
+      - 'src/consent/types.ts'
       - 'src/data/webp-assets.json'
+      - 'src/lib/catalog/collection.ts'
+      - 'src/lib/catalog/configuration-content.ts'
+      - 'src/lib/catalog/configuration-rules.ts'
+      - 'src/lib/catalog/display-price.ts'
+      - 'src/lib/catalog/filters.ts'
+      - 'src/lib/catalog/fixture-provider.ts'
+      - 'src/lib/catalog/frame-tiers.ts'
+      - 'src/lib/catalog/order.ts'
+      - 'src/lib/catalog/project-configurations-data.ts'
+      - 'src/lib/catalog/project-hero-data.ts'
+      - 'src/lib/catalog/project-plans-data.ts'
+      - 'src/lib/catalog/projects.ts'
+      - 'src/lib/catalog/session.ts'
+      - 'src/lib/catalog/tiers.ts'
+      - 'src/lib/catalog/types.ts'
+      - 'src/lib/cms/react-content.ts'
+      - 'src/lib/independent-review-content.ts'
+      - 'src/lib/independent-review-posters.ts'
+      - 'src/lib/lead-attribution.ts'
+      - 'src/lib/leads.ts'
+      - 'src/lib/locale.ts'
+      - 'src/lib/managed-redirects.ts'
+      - 'src/lib/media.ts'
+      - 'src/lib/messengers.ts'
+      - 'src/lib/metrica-form-goals.ts'
+      - 'src/lib/metrica-goals.json'
+      - 'src/lib/monitoring.ts'
+      - 'src/lib/mortgage/calc.ts'
+      - 'src/lib/mortgage/index.ts'
+      - 'src/lib/mortgage/programs.ts'
+      - 'src/lib/mortgage/projects.ts'
+      - 'src/lib/mortgage/routes.ts'
+      - 'src/lib/open-day-metadata.ts'
+      - 'src/lib/open-day/content.ts'
+      - 'src/lib/record-id.ts'
+      - 'src/lib/redirect-rules.ts'
+      - 'src/lib/region-traffic.ts'
+      - 'src/lib/regional-suffix.ts'
+      - 'src/lib/request-limits.ts'
+      - 'src/lib/request-security.ts'
+      - 'src/lib/roistat-phone.ts'
+      - 'src/lib/roistat-visit.ts'
+      - 'src/lib/story-project-details.ts'
+      - 'src/lib/submit-lead.ts'
+      - 'src/lib/vk-pixel.ts'
+      - 'scripts/check-cms-image-paths.mjs'
       - '.github/workflows/cms-image.yml'
   workflow_dispatch:
 
@@ -50,6 +100,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: cms/package-lock.json
+      - name: Проверить пути пересборки CMS
+        run: node scripts/check-cms-image-paths.mjs
       - name: Установить зависимости CMS
         working-directory: cms
         run: npm ci --no-audit --no-fund

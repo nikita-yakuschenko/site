@@ -1,11 +1,11 @@
-import { copy } from './copy'
+import { independentReview } from './independent-review-content'
 import { optimizedSrc } from './media'
 
 export const independentReviewPosterKey = (key: string, video: { provider: string; id: string }) =>
   `${key}.content.poster.${video.provider}-${video.id}.image`
 
 export const independentReviewPosterFields = (key: string) =>
-  copy.independentReview.videos.map(video => ({
+  independentReview.videos.map(video => ({
     key: independentReviewPosterKey(key, video),
     kind: 'image' as const,
     title: `Обложка: ${video.title}`,
