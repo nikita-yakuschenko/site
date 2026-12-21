@@ -8,11 +8,11 @@ import { legacyRedirect } from '../../config/legacy-redirects.ts'
 const journal = new DatabaseSync(fileURLToPath(new URL('../../data/journal.sqlite', import.meta.url)), { readOnly: true })
 const journalSlugs = () => journal.prepare('SELECT slug FROM journal_posts ORDER BY slug').all().map(row => row.slug)
 
-// Оба старых шаблона и оба хоста — четыре сочетания из замера индекса:
-// avgst 227 адресов /tpost и 72 /articles/tpost, msk 216 /tpost.
 const combinations = [
+  ['avgst.ru', '/articles'],
   ['avgst.ru', '/tpost'],
   ['avgst.ru', '/articles/tpost'],
+  ['msk.avgst.ru', '/articles'],
   ['msk.avgst.ru', '/tpost'],
   ['msk.avgst.ru', '/articles/tpost'],
 ]
@@ -40,7 +40,7 @@ test('слаг без статьи в журнале отдаёт 404, а не �
 })
 
 test('разделы блога по-прежнему уходят на старый сайт', () => {
-  for (const path of ['/articles', '/tpost']) {
+  for (const path of ['/articles', '/tpost', '/articles/foo', '/articles/abcdefghi-slug', '/articles/abcdefghijk-slug', '/articles/abcdefghij-slug/more']) {
     const source = new URL(`https://avgst.ru${path}`)
     assert.equal(legacyJournalRedirect(source, journalSlugs), null, path)
     const redirect = legacyRedirect(source)
