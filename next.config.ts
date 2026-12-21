@@ -32,17 +32,29 @@ const nextConfig: NextConfig = {
   },
   // CMS uploads retain their originals; cache resized versions for each screen.
   images: {
-    deviceSizes: [640, 750, 828, 1080, 1200, 1280, 1920, 2048, 2560, 3840],
-    qualities: [45, 60, 75, 80, 85, 90, 100],
+    // Above 2048 px the extra variants cost bytes without visible gain on the
+    // layouts we ship (largest full-bleed slot is 1920).
+    deviceSizes: [640, 750, 828, 1080, 1200, 1280, 1920, 2048],
+    // Only the qualities the components actually pass; keep in sync with media.ts.
+    qualities: [45, 60, 75, 80, 85, 90, 95],
+    formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       { protocol: 'https', hostname: 'new.avgst.ru', pathname: '/**' },
       { protocol: 'https', hostname: 'cms.avgst.ru', pathname: '/api/media/file/**' },
+      // Old journal covers are still served from Tilda.
+      { protocol: 'https', hostname: 'static.tildacdn.com', pathname: '/**' },
       { protocol: 'http', hostname: 'localhost', port: '3001', pathname: '/api/media/file/**' },
     ],
   },
   // Политики и правила в корне; старые /legal/* и /personal-data → редирект.
   async headers() {
-    return [{ source: '/generated/webp/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }]
+    // Assets under these directories are only images with stable content: they are
+    // served by exact path (hashed WebP goes through /generated/webp rewrites).
+    const imageDirs = ['/img', '/media', '/persons', '/promo', '/series', '/fixtures', '/logos']
+    return [
+      { source: '/generated/webp/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      ...imageDirs.map(dir => ({ source: `${dir}/:path*`, headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] })),
+    ]
   },
   async rewrites() {
     // Internal image requests must receive image bytes, not an HTTP redirect.

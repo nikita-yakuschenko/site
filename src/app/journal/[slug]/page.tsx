@@ -12,6 +12,7 @@ import { JournalMortgageBanner, JournalProjectRecommendations } from '../journal
 import { getJournalPost, listJournalPosts } from '../archive'
 import { sanitizeArticleHtml } from '../../../lib/sanitize-article-html'
 import { journalIndexable } from '../indexing'
+import { canOptimizeImage } from '../../../lib/media'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -54,7 +55,7 @@ export default async function ArticlePage(props: Props) {
           </div>
         </div>
         <button type="button" className="journal-cover journal-article-cover" data-journal-cover aria-label="Открыть обложку">
-          <Image src={story.image} alt={story.alt} fill unoptimized={story.image.startsWith('https://') || story.image.startsWith('/api/journal/')} sizes="(width < 1000px) calc(100vw - 32px), (width < 1192px) calc((100vw - 32px) * 2 / 3), 774px" preload />
+          <Image src={story.image} alt={story.alt} fill unoptimized={!canOptimizeImage(story.image)} sizes="(width < 1000px) calc(100vw - 32px), (width < 1192px) calc((100vw - 32px) * 2 / 3), 774px" preload />
           <span className="journal-cover-expand"><IconArrowsDiagonal size={20} aria-hidden /></span>
         </button>
       </header>

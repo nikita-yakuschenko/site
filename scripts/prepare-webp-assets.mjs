@@ -41,14 +41,21 @@ export async function prepareWebpAssets(root = process.cwd()) {
       const relative = path.relative(directory, source).split(path.sep).join('/')
       // Семья и цех показываются в ячейке уже этого размера. Меньший файл
       // с тем же кадрированием в CSS; остальные картинки кодируются как раньше.
+      // Крупные статичные картинки отдаются по хешированному пути без оптимизатора:
+      // готовим их сразу в размере слота, иначе браузер качает исходный WebP (до 2 МБ).
+      const fits = [
+        { test: /^img\/(?:онлайн|выставочн|архитектор|посадка)\.png$/, fit: { tag: 'webp-v2-art-512-q82', width: 512, quality: 82, lossless: false } },
+        { test: /^media\/referral\/banner-mobile\.png$/, fit: { tag: 'webp-v2-referral-mobile-828-q82', width: 828, quality: 82, lossless: false } },
+        { test: /^media\/referral\/banner-desktop\.jpg$/, fit: { tag: 'webp-v2-referral-desktop-1920-q80', width: 1920, quality: 80, lossless: false } },
+        { test: /^media\/project-next-steps\/(?:visit-house|architects-consult)\.png$/, fit: { tag: 'webp-v2-next-steps-1200-q82', width: 1200, quality: 82, lossless: false } },
+        { test: /^series\/(?:panel|barn|classic|modular)\.jpg$/, fit: { tag: 'webp-v2-series-1280-q80', width: 1280, quality: 80, lossless: false } },
+        { test: /^persons\/family_1\.png$/, fit: { tag: 'webp-v2-family-1600-q82', width: 1600, quality: 82, lossless: false } },
+        { test: /^production\/factory(?:-portrait)?\.jpg$/, fit: { tag: 'webp-v2-slot-1440-q80', width: 1440, quality: 80, lossless: false } },
+      ]
       const catalogPromo = /^promo\/(?:catalog-(?:architect|exhibition|site-planning)(?:-mobile)?|(?:mobile_)?banner_ipoteka)\.png$/.test(relative)
       const fitted = catalogPromo
         ? { tag: 'webp-v3-catalog-promo-q85', width: null, quality: 85, lossless: false }
-        : relative === 'persons/family_1.png'
-        ? { tag: 'webp-v2-family-1600-q82', width: 1600, quality: 82, lossless: false }
-        : relative === 'production/factory.jpg' || relative === 'production/factory-portrait.jpg'
-          ? { tag: 'webp-v2-slot-1440-q80', width: 1440, quality: 80, lossless: false }
-          : null
+        : fits.find(entry => entry.test.test(relative))?.fit ?? null
       const digest = createHash('sha256').update(fitted ? fitted.tag : 'webp-v1-quality85-max2560-png-lossless').update(original).digest('hex').slice(0, 16)
       const output = `${relative.replace(/\.[^.]+$/, '')}-${digest}.webp`
       const destination = path.join(generated, output)
