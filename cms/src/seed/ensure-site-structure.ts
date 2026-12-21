@@ -245,12 +245,32 @@ async function ensureQuizzes(payload: Payload) {
   const block = blocks.docs[0]
   if (block) {
     const parts = [...(block.parts || [])]
+    let partsChanged = false
+    // Заголовок и подпись кнопки — контентные части страницы: рендер читает их
+    // рядом со ссылкой `quiz.quiz`. Пустые заполняем, легаси-заголовок меняем
+    // только по известному значению, правки редактора не трогаем.
+    const ensureText = (key: string, title: string, text: string) => {
+      const index = parts.findIndex(part => part.key === key)
+      if (index < 0) {
+        parts.push({ key, title, text })
+        partsChanged = true
+        return
+      }
+      const current = parts[index]
+      if (!current.text || (key === 'quiz.heading' && current.text === legacyIntroHeading)) {
+        parts[index] = { ...current, text }
+        partsChanged = true
+      }
+    }
+    ensureText('quiz.heading', 'Заголовок', QUIZ_COPY.title)
+    ensureText('quiz.submitLabel', 'Кнопка отправки', QUIZ_COPY.submitLabel)
+
     const index = parts.findIndex(part => part.key === 'quiz.quiz')
     const current = index >= 0 ? parts[index] : undefined
     const linked = typeof current?.quiz === 'number' ? current.quiz : current?.quiz && typeof current.quiz === 'object' ? (current.quiz as { id?: number }).id : undefined
     const defaults = { ...((block.defaults as Record<string, unknown>) || {}), contentBinding: 'react', contentScope: '/modulnye-doma' }
     const defaultsChanged = JSON.stringify(defaults) !== JSON.stringify(block.defaults || {})
-    if (linked !== quiz.id || defaultsChanged) {
+    if (linked !== quiz.id || defaultsChanged || partsChanged) {
       const next = { ...(current || { key: 'quiz.quiz', title: 'Квиз' }), quiz: quiz.id }
       if (index >= 0) parts[index] = next
       else parts.push(next)

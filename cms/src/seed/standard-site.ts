@@ -1,4 +1,5 @@
 import indexJson from '../data/site-index.json'
+import { QUIZ_COPY } from '../../../src/lib/quiz/copy'
 import { DEFAULT_REGIONAL_SUFFIX } from '../../../src/lib/regional-suffix'
 
 export type SiteDefinition = { key: string; title: string; source: string; exportName: string; kind: 'blocks' | 'forms'; forms: string[] }
@@ -84,8 +85,9 @@ const chrome = [
   { key: 'referralProgram', title: 'Реферальная программа', parts: [{ key: 'referralProgram.banner', title: 'Баннер' }] },
   // Квиз подбирает проекты по ответам. Сам квиз — запись коллекции «Квизы», блок лишь ссылается на неё.
   { key: 'quiz', title: 'Квиз', source: 'src/components/quiz-block.tsx', exportName: 'QuizBlock', parts: [
-    { key: 'quiz.heading', title: 'Заголовок', text: 'Получите расчет стоимости строительства вашего дома' },
+    { key: 'quiz.heading', title: 'Заголовок', text: QUIZ_COPY.title },
     { key: 'quiz.intro', title: 'Описание', text: 'Ответьте на 4 вопроса, мы подберём проекты и\u00A0рассчитаем стоимость строительства и\u00A0ежемесячного платежа.' },
+    { key: 'quiz.submitLabel', title: 'Кнопка отправки', text: QUIZ_COPY.submitLabel },
     { key: 'quiz.quiz', title: 'Квиз' },
   ] },
   { key: 'contactsSection', title: 'Контакты', parts: [
