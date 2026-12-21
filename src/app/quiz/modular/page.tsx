@@ -11,8 +11,8 @@ import { SiteChrome } from '../../../components/site-chrome'
 import { CmsCatalogProvider } from '../../../lib/catalog/cms-provider'
 import { copy, footerAboutFor, nbspText } from '../../../lib/copy'
 import { HOME_LAYOUT } from '../../../lib/home-layout'
-import { MODULAR_QUIZ } from '../../../lib/modular-quiz'
 import { applyPopularProjects } from '../../../lib/popular-content'
+import { readQuizForPage } from '../../../lib/quiz/page-data'
 import { SITE } from '../../../lib/site'
 
 /**
@@ -21,8 +21,9 @@ import { SITE } from '../../../lib/site'
  * Страница живёт вне рабочей навигации и не индексируется: из меню, подвала
  * и карты сайта на неё ничего не ссылается. Порядок и смысл разделов взяты
  * из утверждённого прототипа; сами разделы собраны из принятых блоков сайта.
- * Содержимое квиза лежит в коде, остальное читается тем же путём, что и на
- * главной.
+ * Вопросы, варианты и режим контактов приходят из CMS: блок `quiz` ссылается
+ * на запись `quizzes`, страница отдаёт их готовыми. Остальное читается тем же
+ * путём, что и на главной.
  */
 export const metadata: Metadata = {
   title: 'Модульные дома: расчёт стоимости строительства',
@@ -80,11 +81,10 @@ const contactBlocks = HOME_LAYOUT.filter(
 })
 
 export default async function ModularQuizPage() {
-  const { blocks: [popularBlock], projects } = await applyPopularProjects(
-    popularBlocks,
-    new CmsCatalogProvider(),
-    SITE.code,
-  )
+  const [{ blocks: [popularBlock], projects }, quiz] = await Promise.all([
+    applyPopularProjects(popularBlocks, new CmsCatalogProvider(), SITE.code),
+    readQuizForPage(),
+  ])
 
   return (
     <SiteChrome
@@ -128,7 +128,7 @@ export default async function ModularQuizPage() {
           }
         />
         <div id="quiz">
-          <QuizBlock quiz={MODULAR_QUIZ} />
+          <QuizBlock quiz={quiz} />
         </div>
         {popularBlock && (
           <PopularProjects id="projects" block={popularBlock} projects={projects} highlightCards />
