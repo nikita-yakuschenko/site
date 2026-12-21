@@ -8,7 +8,7 @@ export function mediaUrl(media: MediaLike): string {
 }
 
 const imageWidths = [32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1280, 1920, 2048]
-const imageQualities = [60, 75, 80, 85, 90, 95]
+const imageQualities = [45, 60, 75, 80, 85, 90, 95]
 
 function isCMSPhoto(src: string): boolean {
   try {

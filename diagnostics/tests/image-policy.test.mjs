@@ -9,6 +9,8 @@ const request = (source = cms, width = '640', quality = '75') => `${origin}/_nex
 test('responsive CMS photos use the existing bounded optimizer contract', () => {
   assert.equal(expectedCMSImageOptimization(request(), origin), true)
   assert.equal(expectedCMSImageOptimization(request(cms, '1920', '85'), origin), true)
+  // Мобильный герой просит q45 ради лёгкого файла — это допустимое качество.
+  assert.equal(expectedCMSImageOptimization(request(cms, '384', '45'), origin), true)
 })
 
 test('old Tilda journal covers are resized by the same optimizer', () => {

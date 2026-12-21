@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
     // layouts we ship (largest full-bleed slot is 1920).
     deviceSizes: [640, 750, 828, 1080, 1200, 1280, 1920, 2048],
     // Only the qualities the components actually pass; keep in sync with media.ts.
-    qualities: [60, 75, 80, 85, 90, 95],
+    qualities: [45, 60, 75, 80, 85, 90, 95],
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       { protocol: 'https', hostname: 'new.avgst.ru', pathname: '/**' },

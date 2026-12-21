@@ -19,7 +19,7 @@ export function expectedCMSImageOptimization(requestUrl: string, origin: string)
     const query = request.searchParams
     if (Array.from(query.keys()).length !== 3 || !['url', 'w', 'q'].every(key => query.getAll(key).length === 1)) return false
     if (![32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1280, 1920, 2048].some(width => String(width) === query.get('w'))) return false
-    if (![60, 75, 80, 85, 90, 95].some(quality => String(quality) === query.get('q'))) return false
+    if (![45, 60, 75, 80, 85, 90, 95].some(quality => String(quality) === query.get('q'))) return false
     const source = new URL(query.get('url') || '')
     if (source.username || source.password || source.search || source.hash) return false
     const raster = /\.(?:jpe?g|png|webp|avif)$/i.test(source.pathname)
