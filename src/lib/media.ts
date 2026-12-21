@@ -1,11 +1,7 @@
 import webpAssets from '../data/webp-assets.json'
+import { mediaUrl } from './media-url'
 
-type MediaLike = { url?: string | null } | number | string | null | undefined
-
-export function mediaUrl(media: MediaLike): string {
-  if (media && typeof media === 'object' && 'url' in media && media.url) return media.url
-  return ''
-}
+export { mediaUrl }
 
 const imageWidths = [32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1280, 1920, 2048, 2560, 3840]
 const imageQualities = [45, 60, 75, 80, 85, 90, 100]
