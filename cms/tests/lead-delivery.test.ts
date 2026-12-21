@@ -1,6 +1,6 @@
 ﻿import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deliverLead, deliveryIsEnabled, deliveryOverriddenByEnv, activeRoistatProjectId, normalizeRoistatCounters } from '../src/config/lead-adapters'
+import { deliverLead, deliveryIsEnabled, deliveryState, deliveryOverriddenByEnv, activeRoistatProjectId, normalizeRoistatCounters } from '../src/config/lead-adapters'
 const lead = { name: 'Тест', phone: '+79990000000', siteId: 'corporate', consent: true as const, formId: 'contacts-question', projectId: 'PROJ08AB', meta: { region: 'msk' } }
 test('test adapter accepts a lead without any external request', async () => {
   const result = await deliverLead({ mode: 'test' }, lead, 'test-id', async () => { throw Error('unexpected network request') })
@@ -49,6 +49,14 @@ test('disabled integration and unsupported URLs cannot report successful deliver
   assert.equal(deliveryIsEnabled({ mode: 'roistat', deliveryEnabled: false }), false)
   assert.equal(deliveryIsEnabled({ mode: 'roistat' }), true)
 })
+test('delivery state says none whenever nothing leaves the CMS', () => {
+  assert.equal(deliveryState({ mode: 'test' }), 'none')
+  assert.equal(deliveryState({ mode: 'disabled' }), 'none')
+  assert.equal(deliveryState({ mode: 'webhook', deliveryEnabled: false }), 'none')
+  assert.equal(deliveryState({ mode: 'roistat', deliveryEnabled: true }), 'queued')
+  assert.equal(deliveryState({ mode: 'webhook' }), 'queued')
+})
+
 test('окружение перекрывает значение из базы: боевой адрес и режим важнее только при заданной переменной', async () => {
   const savedMode = process.env.LEAD_DELIVERY_MODE
   const savedUrl = process.env.LEAD_DELIVERY_URL

@@ -43,7 +43,7 @@ async function run(payload: Payload) {
   for (const [key, chrome] of chromeByKey) {
     if (refs.has(key)) continue
     const found = await payload.find({ collection: 'blocks', where: { key: { equals: key } }, limit: 1, depth: 0, overrideAccess: true })
-    const doc = found.docs[0] ?? await createMissing(payload, 'blocks', key, { title: chrome.title, key, source: 'src/components/site-chrome.tsx', exportName: 'SiteChrome', parts: [...chrome.parts], ...('shared' in chrome && chrome.shared ? { defaults: { shared: true } } : {}) })
+    const doc = found.docs[0] ?? await createMissing(payload, 'blocks', key, { title: chrome.title, key, source: chrome.source || 'src/components/site-chrome.tsx', exportName: chrome.exportName || 'SiteChrome', parts: [...chrome.parts], ...('shared' in chrome && chrome.shared ? { defaults: { shared: true } } : {}) })
     refs.set(key, { relationTo: 'blocks', value: doc.id })
     if (!found.docs[0]) createdBlocks += 1
   }
@@ -66,12 +66,13 @@ async function run(payload: Payload) {
     createdPages += 1
   }
   const samples = await ensureSampleProjects(payload)
+  const quizNote = await ensureQuizzes(payload)
   const storyNote = await ensureStories(payload)
   const storyMetaNote = await enrichStoryVideoMeta(payload)
   await attachContentPhotos(payload)
   const { ensureOpenDayContent } = await import('./ensure-open-day-content')
   await ensureOpenDayContent(payload)
-  console.log(`Структура сайта: страниц +${createdPages}, блоков +${createdBlocks}. ${samples} ${storyNote} ${storyMetaNote}`)
+  console.log(`Структура сайта: страниц +${createdPages}, блоков +${createdBlocks}. ${samples} ${quizNote} ${storyNote} ${storyMetaNote}`)
 }
 
 function isUniqueValue(error: unknown) {
@@ -113,6 +114,99 @@ function blockData(definition: SiteDefinition, refs: Map<string, { relationTo: '
     ...(parts.length && definition.key !== 'ProjectConfig' ? { parts } : {}),
     ...(chrome?.shared ? { defaults: { shared: true } } : {}),
   }
+}
+
+// Тексты «Модульных домов» перенесены из прототипа квиза без редактуры.
+const modularQuiz = {
+  slug: 'modulnye-doma',
+  title: 'Модульные дома',
+  intro: {
+    heading: 'Получите расчет стоимости строительства вашего дома',
+    text: 'Ответьте на 4 вопроса, мы подберём проекты и\u00A0рассчитаем стоимость строительства и\u00A0ежемесячного платежа.',
+  },
+  questions: [
+    {
+      key: 'term',
+      title: 'Когда планируете начать строительство?',
+      message: 'В зависимости от сроков помогу выбрать наиболее подходящую технологию.',
+      allowBack: true,
+      options: [
+        { label: 'В ближайшие 1–3 месяца', value: 'soon', tags: ['fast'], weight: 2 },
+        { label: 'В течение 6 месяцев', value: 'half-year', tags: ['planned'], weight: 1 },
+        { label: 'В течение года', value: 'year', tags: [], weight: 0 },
+        { label: 'Пока смотрю варианты', value: 'exploring', tags: [], weight: 0 },
+      ],
+    },
+    {
+      key: 'area',
+      title: 'Какая площадь ближе?',
+      message: 'Подберу проекты под желаемую площадь.',
+      allowBack: true,
+      options: [
+        { label: 'До 80 м²', value: 'compact', tags: ['compact'], weight: 1 },
+        { label: '80–120 м²', value: 'middle', tags: ['middle'], weight: 2 },
+        { label: 'Больше 120 м²', value: 'large', tags: ['large'], weight: 3 },
+        { label: 'Нужна помощь с выбором', value: 'help', tags: [], weight: 0 },
+      ],
+    },
+    {
+      key: 'plot',
+      title: 'Есть ли у вас участок?',
+      message: 'Соберём генплан проекта и выполним посадку дома на вашем участке до начала строительства (3D-модель).',
+      allowBack: true,
+      options: [
+        { label: 'Да', value: 'yes', tags: ['plot-ready'], weight: 1 },
+        { label: 'Нет', value: 'no', tags: ['plot-needed'], weight: 1 },
+      ],
+    },
+    {
+      key: 'payment',
+      title: 'Какую форму приобретения рассматриваете?',
+      message: 'Поможем выбрать программу, соберём документы и получить одобрение в банке.',
+      allowBack: true,
+      options: [
+        { label: 'Свои средства', value: 'cash', tags: ['cash'], weight: 2 },
+        { label: 'В ипотеку', value: 'mortgage', tags: ['mortgage'], weight: 2 },
+        { label: 'Кредит', value: 'credit', tags: ['credit'], weight: 1 },
+        { label: 'Пока не определился', value: 'undecided', tags: [], weight: 0 },
+      ],
+    },
+  ],
+  result: {
+    rules: [
+      { tags: ['mortgage'], minScore: 2, title: 'Посчитаем ипотеку под модульный дом', text: 'Подберём проекты и рассчитаем ежемесячный платёж по подходящей программе.', cta: { label: 'Смотреть проекты', href: '/catalog?series=modular' }, priority: 30 },
+      { tags: ['fast'], minScore: 2, title: 'Успеваем начать в этом сезоне', text: 'Проверим загрузку производства и предложим график, при котором дом успеет встать до холодов.', cta: { label: 'Обсудить сроки', href: '/contacts' }, priority: 20 },
+      { tags: ['large'], minScore: 3, title: 'Подберём просторный модульный дом', text: 'Покажем проекты больше 120 м² и варианты комплектации под большую семью.', cta: { label: 'Смотреть проекты', href: '/catalog?series=modular' }, priority: 10 },
+    ],
+    fallback: { title: 'Подберём дом под ваши ответы', text: 'Менеджер изучит ответы и предложит проекты с расчётом стоимости.', cta: { label: 'Смотреть проекты', href: '/catalog?series=modular' } },
+  },
+  contact: {
+    mode: 'onResult',
+    heading: 'Оставьте ваши контакты, мы отправим варианты проектов и расчет стоимости',
+    text: 'Спасибо, подберу варианты проектов и рассчитаю стоимость.',
+  },
+  analytics: { goal: 'quiz_modular_lead' },
+}
+
+async function ensureQuizzes(payload: Payload) {
+  const found = await payload.find({ collection: 'quizzes', where: { slug: { equals: modularQuiz.slug } }, limit: 1, depth: 0, overrideAccess: true })
+  const quiz = found.docs[0] ?? await payload.create({ collection: 'quizzes', draft: false, overrideAccess: true, data: { ...modularQuiz, _status: 'published' } as never })
+  const created = found.docs[0] ? 0 : 1
+  const blocks = await payload.find({ collection: 'blocks', where: { key: { equals: 'quiz' } }, limit: 1, depth: 0, overrideAccess: true })
+  const block = blocks.docs[0]
+  if (block) {
+    const parts = [...(block.parts || [])]
+    const index = parts.findIndex(part => part.key === 'quiz.quiz')
+    const current = index >= 0 ? parts[index] : undefined
+    const linked = typeof current?.quiz === 'number' ? current.quiz : current?.quiz && typeof current.quiz === 'object' ? (current.quiz as { id?: number }).id : undefined
+    if (linked !== quiz.id) {
+      const next = { ...(current || { key: 'quiz.quiz', title: 'Квиз' }), quiz: quiz.id }
+      if (index >= 0) parts[index] = next
+      else parts.push(next)
+      await payload.update({ collection: 'blocks', id: block.id, data: { parts }, overrideAccess: true })
+    }
+  }
+  return created ? 'Квизов +1.' : 'Квиз уже есть.'
 }
 
 async function ensureStories(payload: Payload) {

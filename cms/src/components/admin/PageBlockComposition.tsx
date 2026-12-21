@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '../ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
 import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle, AttachmentTrigger } from '../ui/attachment'
-import { IconComponents, IconForms, IconPencil, IconSearch, IconX } from '@tabler/icons-react'
+import { IconComponents, IconForms, IconListCheck, IconPencil, IconSearch, IconX } from '@tabler/icons-react'
 import { mediaDocumentId } from './media-id'
 import { ProjectImageUpload } from './ProjectImageUpload'
 import { projectBlockParts } from '../../config/project-block-parts'
@@ -246,6 +246,70 @@ function FormPreview({ name, formKey, heading, body, submit }: { name: string; f
   </div>
 }
 
+type QuizOption = { id: string; title: string; slug: string; questions: number }
+let quizOptionsRequest: Promise<QuizOption[]> | null = null
+function quizOptions() {
+  quizOptionsRequest ??= fetch('/api/quizzes?limit=200&depth=0&sort=title&where[_status][equals]=published', { credentials: 'include' }).then(response => response.ok ? response.json() : { docs: [] }).then(data => (Array.isArray(data.docs) ? data.docs : []).flatMap((doc: { id?: unknown; title?: unknown; slug?: unknown; questions?: unknown }) => {
+    const id = mediaId(doc.id)
+    const title = typeof doc.title === 'string' ? doc.title : ''
+    const slug = typeof doc.slug === 'string' ? doc.slug : ''
+    if (!id || !title) return []
+    return [{ id, title, slug, questions: Array.isArray(doc.questions) ? doc.questions.length : 0 }]
+  })).catch(() => [])
+  return quizOptionsRequest
+}
+
+function questionsLabel(count: number) {
+  const tail = count % 100
+  const last = count % 10
+  const word = tail >= 11 && tail <= 14 ? 'вопросов' : last === 1 ? 'вопрос' : last >= 2 && last <= 4 ? 'вопроса' : 'вопросов'
+  return `${count} ${word}`
+}
+
+// Квиз — отдельная запись коллекции, часть блока только ссылается на неё. Список показывает
+// опубликованные квизы и число вопросов, чтобы выбрать нужный без перехода в другую коллекцию.
+function QuizField({ path }: { path: string }) {
+  const quiz = useField<number | string | null>({ path })
+  const [quizzes, setQuizzes] = useState<QuizOption[]>([])
+  const [loaded, setLoaded] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  useEffect(() => { let cancelled = false; quizOptions().then(items => { if (!cancelled) { setQuizzes(items); setLoaded(true) } }); return () => { cancelled = true } }, [])
+  const quizId = mediaId(quiz.value)
+  const chosen = quizzes.find(item => item.id === quizId)
+  const query = search.trim().toLocaleLowerCase('ru')
+  const matches = quizzes.filter(item => `${item.title} ${item.slug}`.toLocaleLowerCase('ru').includes(query))
+  const pick = (item: QuizOption) => { quiz.setValue(item.id); setOpen(false); setSearch('') }
+  return <>
+    <Attachment state={chosen ? 'done' : 'idle'} className="w-full">
+      <AttachmentMedia variant="icon"><IconListCheck /></AttachmentMedia>
+      <AttachmentContent>
+        <AttachmentTitle>{chosen?.title || 'Выберите квиз'}</AttachmentTitle>
+        <AttachmentDescription>{chosen ? `${questionsLabel(chosen.questions)} · ${chosen.slug}` : 'Квиз из коллекции «Квизы»'}</AttachmentDescription>
+      </AttachmentContent>
+      {chosen ? <AttachmentActions><AttachmentAction type="button" aria-label="Убрать квиз" onClick={() => quiz.setValue(null)}><IconX /></AttachmentAction></AttachmentActions> : null}
+      <AttachmentTrigger aria-label={chosen ? `Заменить ${chosen.title}` : 'Выберите квиз'} onClick={() => setOpen(true)} />
+    </Attachment>
+    <Dialog open={open} onOpenChange={next => { setOpen(next); if (!next) setSearch('') }}>
+      <DialogContent className="shadcn-surface">
+        <DialogHeader>
+          <DialogTitle>Квиз блока</DialogTitle>
+          <DialogDescription>Выберите опубликованный квиз. Черновики на сайте не показываются, поэтому их нет в списке.</DialogDescription>
+        </DialogHeader>
+        <div className="relative">
+          <IconSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input aria-label="Поиск квиза" placeholder="Поиск квиза" className="pl-9" value={search} onChange={event => setSearch(event.target.value)} />
+        </div>
+        <div className="h-80 overflow-auto">{matches.map(item => <button key={item.id} type="button" className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-muted ${item.id === chosen?.id ? 'bg-muted' : ''}`} onClick={() => pick(item)}>
+          <span className="min-w-0"><span className="block truncate text-sm font-medium">{item.title}</span><span className="block truncate text-xs text-muted-foreground">{questionsLabel(item.questions)} · {item.slug}</span></span>
+        </button>)}
+          {matches.length === 0 ? <p className="px-2 py-6 text-center text-sm text-muted-foreground">{loaded && quizzes.length === 0 ? 'Опубликованных квизов пока нет — создайте запись в коллекции «Квизы».' : 'Ничего не найдено'}</p> : null}
+        </div>
+      </DialogContent>
+    </Dialog>
+  </>
+}
+
 type CatalogOption = { id: string; name: string; area: string; badge: string; image: string }
 let catalogOptionsRequest: Promise<CatalogOption[]> | null = null
 function catalogOptions() {
@@ -410,6 +474,7 @@ export function PartContentFields({ path }: TextareaFieldClientProps) {
     window.dispatchEvent(new CustomEvent('avgst:part-draft', { detail: { key, text: text.value || '', textMore: more.value || '', href: link.value || '' } }))
   }, [fields, key, text.value, more.value, link.value])
   if (key === 'hero.background') return <HeroBackgroundFields row={row} />
+  if (key === 'quiz.quiz') return <QuizField path={`${row}.quiz`} />
   if (/^popularProjects\.slot\.\d+$/.test(key) || key === 'popularProjects.cards') return key === 'popularProjects.cards' ? <PopularProjectCards /> : null
   if (/^seriesBento\.slot\.\d+$/.test(key) || key === 'seriesBento.cards') return key === 'seriesBento.cards' ? <SeriesSlots /> : null
   if (/^hero\.promo\.\d+$/.test(key)) return null

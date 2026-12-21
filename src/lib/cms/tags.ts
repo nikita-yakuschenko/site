@@ -1,5 +1,5 @@
 // Tags are shared by CMS reads and the revalidation route so both sides cannot drift.
-export const CMS_TAGS = ['projects', 'prices', 'blocks', 'pages', 'stories', 'events', 'settings'] as const
+export const CMS_TAGS = ['projects', 'prices', 'blocks', 'pages', 'stories', 'quizzes', 'events', 'settings'] as const
 
 export type CmsTag = (typeof CMS_TAGS)[number]
 

@@ -74,6 +74,16 @@ export function deliveryIsEnabled(settings: LeadDeliverySettings) {
   return effective.mode !== 'disabled' && effective.deliveryEnabled !== false
 }
 
+/**
+ * Уходит ли заявка наружу.
+ *
+ * Приём отключён глобально, включён тестовый режим или снят тумблер передачи —
+ * значит, заявка остаётся только в CMS. Иначе передача ставится в очередь.
+ */
+export function deliveryState(settings: LeadDeliverySettings) {
+  return settings.deliveryEnabled === false || settings.mode === 'disabled' || settings.mode === 'test' ? 'none' as const : 'queued' as const
+}
+
 export function roistatWebhookAddress(settings: LeadDeliverySettings) {
   return text(settings.roistatWebhookUrl) || text(process.env[roistatWebhookEnv])
 }
