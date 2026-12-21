@@ -35,6 +35,7 @@ on:
       - 'src/lib/leads.ts'
       - 'src/lib/locale.ts'
       - 'src/lib/managed-redirects.ts'
+      - 'src/lib/media-url.ts'
       - 'src/lib/media.ts'
       - 'src/lib/messengers.ts'
       - 'src/lib/metrica-form-goals.ts'

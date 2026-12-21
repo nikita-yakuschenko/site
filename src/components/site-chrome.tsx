@@ -29,7 +29,7 @@ import { usePathname } from "next/navigation";
 import { LeadDialog } from "./lead-dialog";
 import { copy } from "../lib/copy";
 import { copyrightYears, FOOTER_SOCIALS, footerSocialHref, phoneForRegion } from "../lib/site";
-import { mediaUrl } from "../lib/media";
+import { mediaUrl } from "../lib/media-url";
 import { telHref } from "../lib/phone";
 import { OfficeStatusIndicator } from "./office-status";
 import { RegionSwitch } from "./region-switch";
