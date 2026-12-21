@@ -101,11 +101,11 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   // CMS preview of an unpublished project: empty page filled by form drafts
   const draft = slug === DRAFT_SLUG
   if (draft && query.cmsPreview !== '1') notFound()
-  const result = draft ? draftProject : await resolveProjectHero(slug).catch(error => failProjectCard(slug, error))
-  if (!result) notFound()
-  const { project, hero, source } = result
-  if (!draft && hero.slug !== slug) redirect(`/catalog/${hero.slug}${query.cmsPreview === '1' ? '?cmsPreview=1' : ''}`)
-  const heroProject = { ...project, name: hero.name, slug: hero.slug }
+  // The card and the sections read the CMS independently: start the card read right
+  // away and wait for it together with the rest, so a slow card response does not
+  // add a round trip in front of the section requests. The slug from the route is the
+  // same one the card resolves; the redirect below covers the renamed-record case.
+  const heroRead = draft ? Promise.resolve(draftProject) : resolveProjectHero(slug).catch(error => failProjectCard(slug, error))
   const voter = draft ? undefined : (await cookies()).get(VOTER_COOKIE)?.value
   let configurationRequestId: string | undefined
   let configurationPageRoute: string | undefined
@@ -116,13 +116,19 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       configurationPageRoute = incoming.get('x-cms-page-route') || undefined
     }
   } catch { /* Correlation is optional, not a prerequisite for loading tiers. */ }
-  // These sections depend on the resolved hero, not on each other's responses.
-  const [reactions, sections, pageOrder, similarCatalog] = await Promise.all([
-    draft ? { likes: 0, shares: 0, liked: false } : readProjectReactions(hero.slug, voter),
-    draft ? [[], [], [], undefined, [], []] as [[], [], [], undefined, [], []] : Promise.all([resolveProjectExteriors(hero.slug), resolveProjectInteriors(hero.slug), resolveProjectBuilt(hero.slug), resolveProjectNextSteps(hero.slug), resolveProjectPlans(hero.slug), resolveProjectConfigurations(hero.slug, configurationRequestId, configurationPageRoute)]),
+  // The card, the sections and the neighboring reads use the slug from the route, so
+  // they start together; only the card's own result can turn into notFound/redirect.
+  const [result, reactions, sections, pageOrder, similarCatalog] = await Promise.all([
+    heroRead,
+    draft ? { likes: 0, shares: 0, liked: false } : readProjectReactions(slug, voter),
+    draft ? [[], [], [], undefined, [], []] as [[], [], [], undefined, [], []] : Promise.all([resolveProjectExteriors(slug), resolveProjectInteriors(slug), resolveProjectBuilt(slug), resolveProjectNextSteps(slug), resolveProjectPlans(slug), resolveProjectConfigurations(slug, configurationRequestId, configurationPageRoute)]),
     getProjectPageOrder(slug),
     draft ? { items: [] } : catalog.list({ siteCode: SITE.code }),
   ])
+  if (!result) notFound()
+  const { project, hero, source } = result
+  if (!draft && hero.slug !== slug) redirect(`/catalog/${hero.slug}${query.cmsPreview === '1' ? '?cmsPreview=1' : ''}`)
+  const heroProject = { ...project, name: hero.name, slug: hero.slug }
   const [exteriors, interiors, built, nextSteps, plans, configurations] = sections
   const blockStyle = (key: string) => ({ order: pageOrder.indexOf(key), width: '100%' })
 
