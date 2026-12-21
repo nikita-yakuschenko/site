@@ -12,7 +12,6 @@ import { fetchVideoMetaFromUrl } from '../config/video-meta'
 import { chromeByKey, heroParts, siteIndex, sitePages, type SiteDefinition } from './standard-site'
 
 const sampleFlag = 'sampleSeeded'
-const modularPageFlag = 'modularPageSeeded'
 const mimeByExtension: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif' }
 const uploaded = new Map<string, { id: number; url: string }>()
 let running: Promise<void> | undefined
@@ -70,13 +69,12 @@ async function run(payload: Payload) {
   }
   const samples = await ensureSampleProjects(payload)
   const quizNote = await ensureQuizzes(payload)
-  const modularPageNote = await ensureModularPage(payload, refs)
   const storyNote = await ensureStories(payload)
   const storyMetaNote = await enrichStoryVideoMeta(payload)
   await attachContentPhotos(payload)
   const { ensureOpenDayContent } = await import('./ensure-open-day-content')
   await ensureOpenDayContent(payload)
-  console.log(`Структура сайта: страниц +${createdPages}, блоков +${createdBlocks}. ${samples} ${quizNote} ${modularPageNote} ${storyNote} ${storyMetaNote}`)
+  console.log(`Структура сайта: страниц +${createdPages}, блоков +${createdBlocks}. ${samples} ${quizNote} ${storyNote} ${storyMetaNote}`)
 }
 
 function isUniqueValue(error: unknown) {
@@ -185,7 +183,11 @@ async function ensureQuizzes(payload: Payload) {
     const index = parts.findIndex(part => part.key === 'quiz.quiz')
     const current = index >= 0 ? parts[index] : undefined
     const linked = typeof current?.quiz === 'number' ? current.quiz : current?.quiz && typeof current.quiz === 'object' ? (current.quiz as { id?: number }).id : undefined
-    const defaults = { ...((block.defaults as Record<string, unknown>) || {}), contentBinding: 'react', contentScope: '/modulnye-doma' }
+    // Привязку к маршруту ставил прежний сид: отдельной страницы больше нет,
+    // поэтому снимаем её, если значения остались нетронутыми.
+    const defaults = { ...((block.defaults as Record<string, unknown>) || {}) }
+    if (defaults.contentBinding === 'react') delete defaults.contentBinding
+    if (defaults.contentScope === '/modulnye-doma') delete defaults.contentScope
     const defaultsChanged = JSON.stringify(defaults) !== JSON.stringify(block.defaults || {})
     if (linked !== quiz.id || defaultsChanged || partsChanged) {
       const next = { ...(current || { key: 'quiz.quiz', title: 'Квиз' }), quiz: quiz.id }
@@ -195,57 +197,6 @@ async function ensureQuizzes(payload: Payload) {
     }
   }
   return created ? 'Квизов +1.' : patch && Object.keys(patch).length ? 'Квиз дополнен.' : 'Квиз уже есть.'
-}
-
-// «Модульные дома» — обычная редактируемая страница, а не штатная запись из
-// индекса сайта. Маркер в ProjectConfig не даёт создать её снова после удаления
-// в админке. Состав и порядок блоков повторяют кодовый маршрут: квиз вторым,
-// визит на площадку перед ипотекой.
-async function ensureModularPage(payload: Payload, refs: Map<string, { relationTo: 'blocks' | 'forms'; value: number }>) {
-  const route = '/modulnye-doma'
-  const components = ['technicalHeader', 'mainHeader', 'hero', 'quiz', 'popularProjects', 'ExpositionVisit', 'mortgageShowcase', 'productionSection', 'contactsSection', 'leadForm', 'footer']
-  // Прежняя раскладка сида: правим только её, ручные перестановки в админке не трогаем.
-  const legacyOrder = ['technicalHeader', 'mainHeader', 'hero', 'popularProjects', 'quiz', 'mortgageShowcase', 'productionSection', 'contactsSection', 'leadForm', 'footer']
-  const keyById = new Map([...refs].map(([key, ref]) => [ref.value, key]))
-  const orderOf = (layout: unknown) => Array.isArray(layout) ? layout.flatMap(row => {
-    const component = (row as { component?: unknown })?.component
-    const id = typeof component === 'number' ? component : component && typeof component === 'object' && 'value' in component ? (component as { value: number }).value : undefined
-    const key = id ? keyById.get(id) : undefined
-    return key ? [key] : []
-  }) : []
-  const layout = components.flatMap(key => componentRow(refs, key))
-  const marker = await payload.find({ collection: 'blocks', where: { key: { equals: 'ProjectConfig' } }, limit: 1, depth: 0, overrideAccess: true })
-  const config = marker.docs[0]
-  const defaults = config?.defaults && typeof config.defaults === 'object' ? config.defaults as Record<string, unknown> : {}
-  const existing = await payload.find({ collection: 'pages', where: { route: { equals: route } }, limit: 1, depth: 0, overrideAccess: true })
-  const page = existing.docs[0]
-  let note = 'Страница «Модульные дома» уже есть.'
-  if (!page) {
-    // Удалённую страницу не восстанавливаем: так владелец может убрать её насовсем.
-    if (defaults[modularPageFlag] === true) return 'Страница «Модульные дома» уже создавалась.'
-    await payload.create({
-      collection: 'pages',
-      draft: false,
-      overrideAccess: true,
-      data: {
-        importKey: `src/app/modulnye-doma/page.tsx:${route}`,
-        title: 'Модульные дома',
-        metaTitle: 'Модульные дома',
-        route,
-        kind: 'page',
-        redirect: null,
-        source: 'src/app/modulnye-doma/page.tsx',
-        layout,
-        _status: 'published',
-      },
-    })
-    note = 'Страница «Модульные дома» +1.'
-  } else if (JSON.stringify(orderOf(page.layout)) === JSON.stringify(legacyOrder)) {
-    await payload.update({ collection: 'pages', id: page.id, data: { layout }, overrideAccess: true })
-    note = 'Раскладка «Модульных домов» обновлена.'
-  }
-  if (config && defaults[modularPageFlag] !== true) await payload.update({ collection: 'blocks', id: config.id, data: { defaults: { ...defaults, [modularPageFlag]: true } }, overrideAccess: true })
-  return note
 }
 
 async function ensureStories(payload: Payload) {

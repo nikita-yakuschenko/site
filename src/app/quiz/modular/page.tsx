@@ -12,7 +12,8 @@ import { CmsCatalogProvider } from '../../../lib/catalog/cms-provider'
 import { copy, footerAboutFor, nbspText } from '../../../lib/copy'
 import { HOME_LAYOUT } from '../../../lib/home-layout'
 import { applyPopularProjects } from '../../../lib/popular-content'
-import { readQuizForPage } from '../../../lib/quiz/page-data'
+import { MODULAR_QUIZ } from '../../../lib/quiz/modular-quiz'
+import { readQuizBlock } from '../../../lib/quiz/page-data'
 import { SITE } from '../../../lib/site'
 
 /**
@@ -83,7 +84,7 @@ const contactBlocks = HOME_LAYOUT.filter(
 export default async function ModularQuizPage() {
   const [{ blocks: [popularBlock], projects }, quiz] = await Promise.all([
     applyPopularProjects(popularBlocks, new CmsCatalogProvider(), SITE.code),
-    readQuizForPage(),
+    readQuizBlock(),
   ])
 
   return (
@@ -128,7 +129,8 @@ export default async function ModularQuizPage() {
           }
         />
         <div id="quiz">
-          <QuizBlock quiz={quiz} />
+          {/* CMS может не ответить: тогда вопросы и приём заявки берутся из кода. */}
+          <QuizBlock quiz={quiz.quiz ?? MODULAR_QUIZ} heading={quiz.heading} submitLabel={quiz.submitLabel} />
         </div>
         {popularBlock && (
           <PopularProjects id="projects" block={popularBlock} projects={projects} highlightCards />

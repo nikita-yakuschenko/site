@@ -85,8 +85,6 @@ for (const file of appFiles.filter(file => /[/\\]page\.tsx$/.test(file)).sort())
   const route = '/' + relative(file).replace(/^src\/app\//, '').replace(/\/?page\.tsx$/, '').split('/').filter(segment => segment && !segment.startsWith('(')).join('/')
   // Journal pages render from the local SQLite archive, not from CMS records, so the site index does not describe them.
   if (route === '/cms-preview' || route.startsWith('/cms-preview/') || route === '/journal' || route.startsWith('/journal/')) continue
-  // «Модульные дома» — обычная редактируемая страница CMS, а не штатная запись индекса.
-  if (route === '/modulnye-doma') continue
   const components = new Set()
   const imports = new Map()
   for (const statement of source.statements) {

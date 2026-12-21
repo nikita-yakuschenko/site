@@ -13,10 +13,8 @@ const projectTemplate = siteIndex.pages.find(page => page.kind === 'project')
 if (!projectTemplate) throw new Error('В индексе сайта нет шаблона проекта')
 
 // One registry row per route. Catalog houses stay out of this list: only the project template is a page.
-// «Модульные дома» — обычная редактируемая страница: её создаёт отдельный seed,
-// поэтому в штатный список она не входит и удаляется из админки.
 export const sitePages: SitePage[] = [
-  ...siteIndex.pages.filter(page => page.kind !== 'project' && page.route !== '/modulnye-doma'),
+  ...siteIndex.pages.filter(page => page.kind !== 'project'),
   { ...projectTemplate, route: '/catalog/[slug]', title: 'Страница проекта', kind: 'template' },
 ]
 
