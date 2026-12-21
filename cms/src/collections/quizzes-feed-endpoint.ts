@@ -61,6 +61,8 @@ export function publicQuiz(doc: QuizRow): PublicQuiz | null {
   const intro = doc.intro && typeof doc.intro === 'object' ? doc.intro as QuizRow : {}
   const resultGroup = doc.result && typeof doc.result === 'object' ? doc.result as QuizRow : {}
   const contact = doc.contact && typeof doc.contact === 'object' ? doc.contact as QuizRow : {}
+  const manager = doc.manager && typeof doc.manager === 'object' ? doc.manager as QuizRow : {}
+  const final = doc.final && typeof doc.final === 'object' ? doc.final as QuizRow : {}
   const analytics = doc.analytics && typeof doc.analytics === 'object' ? doc.analytics as QuizRow : {}
   const mode = text(contact.mode)
   const questions = Array.isArray(doc.questions) ? doc.questions.flatMap(item => item && typeof item === 'object' ? [question(item as QuizRow)].filter((item): item is QuizQuestion => Boolean(item)) : []) : []
@@ -72,6 +74,8 @@ export function publicQuiz(doc: QuizRow): PublicQuiz | null {
     questions,
     result: { rules, fallback: result(resultGroup.fallback) },
     contact: { mode: mode === 'never' || mode === 'always' ? mode : 'onResult' as QuizContactMode, heading: text(contact.heading), text: text(contact.text) },
+    manager: { name: text(manager.name), role: text(manager.role), text: text(manager.text) },
+    final: { title: text(final.title), text: text(final.text), cta: cta(final.cta) },
     analytics: { goal: text(analytics.goal) },
   }
 }

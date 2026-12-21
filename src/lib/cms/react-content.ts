@@ -1,6 +1,6 @@
 import { cloneElement, createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 
-export type ContentPart = { key: string; title?: string; text?: string; textMore?: string; href?: string; image?: string; originalImage?: string }
+export type ContentPart = { key: string; title?: string; text?: string; textMore?: string; href?: string; image?: string; originalImage?: string; quiz?: string }
 export type ContentField = ContentPart & { kind: 'text' | 'image' | 'link' | 'person' }
 export type ContentRecord = { key: string; scope?: string; gallery?: boolean; parts: ContentPart[] }
 export function findCMSContentRecord(records: readonly ContentRecord[], key: string, route: string) {

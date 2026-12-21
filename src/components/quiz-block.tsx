@@ -4,7 +4,9 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { copy, nbspText } from '../lib/copy'
-import { MODULAR_QUIZ, MODULAR_QUIZ_COPY } from '../lib/modular-quiz'
+import { QUIZ_COPY, QUIZ_DELIVERY_COPY, type QuizDeliveryKey } from '../lib/quiz/copy'
+import { quizModel, type QuizModel } from '../lib/quiz/model'
+import { submitQuizResponse, type QuizAttempt, type QuizReceipt } from '../lib/quiz/submit'
 import { noAutofillFieldProps, noAutofillFormProps } from '../lib/no-autofill'
 import {
   isValidName,
@@ -12,14 +14,10 @@ import {
   phoneE164,
   sanitizeName,
 } from '../lib/phone'
-import { readRegionCode } from '../lib/regions'
-import { SITE } from '../lib/site'
 import { FloatingField } from './floating-field'
 import { FormSuccessAnimation } from './form-success-animation'
 import { LeadSubmitFeedback } from './lead-submit-feedback'
 import { PhoneInput } from './phone-input'
-import { submitLead, type LeadAttempt } from './submit-site-lead'
-import { useLeadCaptcha } from './use-lead-captcha'
 import './modular-quiz.css'
 
 type Answers = Record<string, string>
@@ -30,91 +28,16 @@ type Direction = 'forward' | 'back'
 /** Клавиши, которые двигают фокус в радиогруппе, не выбирая ответ. */
 const NAV_KEYS = /^(Arrow(Up|Down|Left|Right)|Home|End)$/
 
-/** Вопрос в виде, пригодном для рендера: подпись варианта уже строкой. */
-type QuizQuestion = {
-  id: string
-  title: string
-  message: string
-  options: string[]
-}
-
-type QuizData = {
-  title: string
-  body: string
-  manager: { name: string; role: string; photo: string }
-  contacts: { title: string; message: string }
-  questions: QuizQuestion[]
-  submitLabel: string
-}
-
-function readText(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
-}
-
-/** Вариант приходит строкой или объектом `{ label, weight }` из CMS. */
-function readOption(option: unknown): string {
-  if (typeof option === 'string') return option.trim()
-  if (option && typeof option === 'object') {
-    return readText((option as Record<string, unknown>).label)
-  }
-  return ''
-}
-
 /**
  * Проверяет данные блока и переводит их в модель рендера.
  *
  * Невалидный или пустой квиз — `null`: блок не рисует пустую рамку и не
  * падает на обращении к отсутствующим вопросам. Вступление, менеджер и
- * контакты при отсутствии берутся из принятого квиза — без них блок из CMS
- * не должен пропадать целиком.
+ * экран контактов берутся из конфига: в CMS их пока нет.
  */
-function readQuiz(value: unknown): QuizData | null {
-  if (!value || typeof value !== 'object') return null
-  const source = value as Record<string, unknown>
-  const intro = (source.intro && typeof source.intro === 'object' ? source.intro : {}) as Record<string, unknown>
-  const manager = (source.manager && typeof source.manager === 'object' ? source.manager : {}) as Record<string, unknown>
-  const contacts = (source.contacts && typeof source.contacts === 'object' ? source.contacts : {}) as Record<string, unknown>
-  const rawQuestions = source.questions
-  if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) return null
-
-  const questions = rawQuestions.map((raw, index) => {
-    const item = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-    const options = Array.isArray(item.options) ? item.options.map(readOption).filter(Boolean) : []
-    return {
-      id: readText(item.id) || `q${index + 1}`,
-      title: readText(item.title),
-      message: readText(item.message),
-      options,
-    }
-  })
-  if (questions.some((item) => !item.title || item.options.length === 0)) return null
-
-  return {
-    title: readText(intro.title) || MODULAR_QUIZ.intro.title,
-    body: readText(intro.body) || MODULAR_QUIZ.intro.body,
-    manager: {
-      name: readText(manager.name) || MODULAR_QUIZ.manager.name,
-      role: readText(manager.role) || MODULAR_QUIZ.manager.role,
-      photo: readText(manager.photo) || MODULAR_QUIZ.manager.photo,
-    },
-    contacts: {
-      title: readText(contacts.title) || MODULAR_QUIZ.contacts.title,
-      message: readText(contacts.message) || MODULAR_QUIZ.contacts.message,
-    },
-    questions,
-    submitLabel: readText(source.submitLabel) || MODULAR_QUIZ.submitLabel,
-  }
-}
-
-/** Ответы одной строкой в сообщение заявки: менеджер видит их до звонка. */
-function answersMessage(data: QuizData, answers: Answers): string {
-  return data.questions
-    .map((item) => `${item.title}: ${answers[item.id] || '—'}`)
-    .join('\n')
-}
 
 export type QuizBlockProps = {
-  /** Данные квиза: вопросы, варианты, менеджер, контакты. */
+  /** Опубликованный квиз из CMS: вопросы, варианты и режим контактов. */
   quiz?: unknown
   /** Заголовок блока; без него берётся заголовок из данных. */
   heading?: string | null
@@ -130,7 +53,7 @@ export type QuizBlockProps = {
  * на странице пустую карточку.
  */
 export function QuizBlock({ quiz, heading, submitLabel }: QuizBlockProps) {
-  const data = readQuiz(quiz)
+  const data = quizModel(quiz)
   if (!data) return null
   return <QuizView data={data} heading={heading} submitLabel={submitLabel} />
 }
@@ -140,13 +63,10 @@ function QuizView({
   heading,
   submitLabel,
 }: {
-  data: QuizData
+  data: QuizModel
   heading?: string | null
   submitLabel?: string | null
 }) {
-  // Тексты подтверждения и сноски живут в конфиге: режим переключается
-  // флагом, компонент не знает конкретных формулировок.
-  const quizCopy = MODULAR_QUIZ_COPY.testMode ? MODULAR_QUIZ_COPY.test : MODULAR_QUIZ_COPY.live
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<Answers>({})
   const [name, setName] = useState('')
@@ -159,11 +79,18 @@ function QuizView({
   const [direction, setDirection] = useState<Direction>('forward')
   // Ошибка отправки: показываем её на экране контактов и разрешаем повтор.
   const [submitError, setSubmitError] = useState(false)
+  // Ответ приёмника: от него зависит текст финала.
+  const [receipt, setReceipt] = useState<QuizReceipt | null>(null)
 
-  // Заявка уходит тем же путём, что и остальные формы сайта: невидимая
-  // капча выдаёт одноразовый токен, попытка хранит requestId для повтора.
-  const captcha = useLeadCaptcha(phase !== 'done' && step === data.questions.length)
-  const attempt = useRef<LeadAttempt['current']>(null)
+  // Попытка хранит requestId для повтора: тот же ключ, пока не поменялись
+  // ответы, контакты или страница.
+  const attempt = useRef<QuizAttempt['current']>(null)
+  // Время на странице: читаем часы после монтирования, чтобы рендер оставался
+  // чистым. До первой секунды значение не нужно — отправка идёт позже.
+  const startedAt = useRef(0)
+  useEffect(() => {
+    startedAt.current = Date.now()
+  }, [])
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const options = useRef<HTMLFieldSetElement>(null)
@@ -185,9 +112,22 @@ function QuizView({
   const question = data.questions[step]
   const contacts = step === contactsStep
   const finished = phase === 'done'
-  const message = contacts ? data.contacts.message : question?.message ?? ''
-  const title = heading?.trim() || data.title
-  const buttonLabel = submitLabel?.trim() || data.submitLabel
+  const deliveryKey: QuizDeliveryKey = receipt ? (receipt.stored ? receipt.delivery : 'noContact') : 'queued'
+  const deliveryCopy = QUIZ_DELIVERY_COPY[deliveryKey]
+  // Финальный экран из CMS заменяет только «Заявка принята»; тестовый режим и
+  // ошибки передачи остаются с честным системным текстом.
+  const useCmsFinal = deliveryKey === 'queued' || deliveryKey === 'sent'
+  const finalCopy = useCmsFinal
+    ? { title: data.final.title || deliveryCopy.title, body: data.final.text || deliveryCopy.body }
+    : deliveryCopy
+  const finalCta = data.final.cta || { label: 'Перейти к проектам', href: '/catalog' }
+  const message = contacts ? data.manager.text || QUIZ_COPY.contacts.message : question?.message ?? ''
+  const title = heading?.trim() || data.intro.heading || QUIZ_COPY.title
+  const lead = data.intro.text || QUIZ_COPY.lead
+  const contactsHeading = data.contacts.heading || QUIZ_COPY.contacts.title
+  const managerName = data.manager.name || QUIZ_COPY.manager.name
+  const managerRole = data.manager.role || QUIZ_COPY.manager.role
+  const buttonLabel = submitLabel?.trim() || QUIZ_COPY.submitLabel
 
   // Новый экран получает фокус на заголовке: с клавиатуры и в скринридере
   // сразу слышно, какой шаг открылся. При возврате фокус остаётся на выборе,
@@ -232,10 +172,10 @@ function QuizView({
     inputs[next]?.focus()
   }
 
-  function choose(id: string, option: string) {
+  function choose(key: string, value: string) {
     if (chosenStep.current === step) return
     chosenStep.current = step
-    setAnswers((prev) => ({ ...prev, [id]: option }))
+    setAnswers((prev) => ({ ...prev, [key]: value }))
     setErrors({})
     setDirection('forward')
     setStep(step + 1)
@@ -259,38 +199,20 @@ function QuizView({
     setDirection('forward')
     setSubmitError(false)
     try {
-      const captchaToken = await captcha.verify()
-      // Форма могла закрыться, пока шла проверка безопасности.
-      if (!captcha.isActive()) return
-      await submitLead(
-        {
-          name: trimmed,
-          phone: phoneE164(phone),
-          message: answersMessage(data, answers),
-          consent,
-          siteId: SITE.id,
-          pageId: 'quiz-modular',
-          formId: 'quiz-modular',
-          captchaToken,
-          sourceUrl: window.location.href,
-          sourcePath: window.location.pathname,
-          meta: {
-            quiz: 'modular',
-            answers,
-            region: readRegionCode(),
-            pageTitle: document.title,
-          },
-        },
-        attempt,
-        fetch,
-        captcha.submissionSignal(),
-      )
-      if (!captcha.isActive()) return
+      const result = await submitQuizResponse({
+        quiz: data.slug,
+        answers: data.questions.flatMap((item) => {
+          const value = answers[item.key]
+          return value ? [{ key: item.key, value }] : []
+        }),
+        contact: { name: trimmed, phone: phoneE164(phone) },
+        page: window.location.pathname,
+        durationMs: startedAt.current ? Date.now() - startedAt.current : undefined,
+      }, attempt, fetch)
+      setReceipt(result)
       setPhase('success')
     } catch (error) {
-      if (!captcha.isActive()) return
-      // Без настроенного приёмника или капчи заявка не уходит: говорим об
-      // этом прямо, а не показываем ложное подтверждение.
+      // Повтор после 502/503 или обрыва уйдёт с тем же requestId.
       console.error(error)
       setSubmitError(true)
       setPhase('idle')
@@ -304,7 +226,7 @@ function QuizView({
     (item, index) => {
       const active = !contacts && !finished && index === step
       return {
-        key: item.id,
+        key: item.key,
         active,
         node: (
           <form className="mquiz__form" onSubmit={(event) => event.preventDefault()} noValidate>
@@ -329,16 +251,16 @@ function QuizView({
             >
               <legend className="visually-hidden">{nbspText(item.title)}</legend>
               {item.options.map((option) => (
-                <label className="mquiz__option" key={option}>
+                <label className="mquiz__option" key={option.value}>
                   <input
                     type="radio"
-                    name={item.id}
-                    value={option}
-                    checked={answers[item.id] === option}
-                    onChange={() => choose(item.id, option)}
+                    name={item.key}
+                    value={option.value}
+                    checked={answers[item.key] === option.value}
+                    onChange={() => choose(item.key, option.value)}
                     onClick={(event) => {
                       if (event.detail > 1) return
-                      choose(item.id, option)
+                      choose(item.key, option.value)
                     }}
                     onKeyDown={(event) => {
                       if (NAV_KEYS.test(event.key)) {
@@ -347,10 +269,10 @@ function QuizView({
                       }
                       if (event.key !== 'Enter' && event.key !== ' ') return
                       event.preventDefault()
-                      choose(item.id, option)
+                      choose(item.key, option.value)
                     }}
                   />
-                  <span>{nbspText(option)}</span>
+                  <span>{nbspText(option.label)}</span>
                 </label>
               ))}
             </fieldset>
@@ -373,7 +295,7 @@ function QuizView({
           {...noAutofillFormProps}
         >
           <h2 className="mquiz__title" ref={contacts && !finished ? headingRef : null} tabIndex={-1}>
-            {nbspText(data.contacts.title)}
+            {nbspText(contactsHeading)}
           </h2>
 
           <FloatingField label="Имя" labelId="mquiz-name-label">
@@ -452,8 +374,6 @@ function QuizView({
             </span>
           </label>
 
-          {captcha.widget}
-
           <div className="mquiz__actions">
             <button className="btn btn-yellow lead-card__submit" type="submit" disabled={phase === 'sending'}>
               {phase === 'sending' ? 'Проверяем' : buttonLabel}
@@ -461,9 +381,6 @@ function QuizView({
           </div>
           {submitError ? (
             <p className="mquiz__error" role="alert">{nbspText(copy.leadError)}</p>
-          ) : null}
-          {quizCopy.notice ? (
-            <p className="mquiz__note">{nbspText(quizCopy.notice)}</p>
           ) : null}
         </form>
 
@@ -474,8 +391,8 @@ function QuizView({
           <FormSuccessAnimation
             active
             className="lead-submit-feedback mquiz__feedback"
-            title={nbspText(quizCopy.successTitle)}
-            description={nbspText(quizCopy.successBody)}
+            title={nbspText(finalCopy.title)}
+            description={nbspText(finalCopy.body)}
             onComplete={() => {
               // При reduce анимация заканчивается мгновенно: держим текстовое
               // подтверждение читаемым, иначе пользователь сразу увидит сводку.
@@ -499,11 +416,11 @@ function QuizView({
     node: (
       <div className="mquiz__done">
         <h2 className="mquiz__title" ref={finished ? headingRef : null} tabIndex={-1}>
-          {nbspText(quizCopy.doneTitle)}
+          {nbspText(finalCopy.title)}
         </h2>
-        <p className="mquiz__done-text">{nbspText(quizCopy.successBody)}</p>
-        <Link className="btn btn-yellow" href="/catalog">
-          {nbspText('Перейти к проектам')}
+        <p className="mquiz__done-text">{nbspText(finalCopy.body)}</p>
+        <Link className="btn btn-yellow" href={finalCta.href}>
+          {nbspText(finalCta.label)}
         </Link>
       </div>
     ),
@@ -514,22 +431,22 @@ function QuizView({
       <div className="section__inner">
         <div className="mquiz__head">
           <h1>{nbspText(title)}</h1>
-          {data.body ? <p className="mquiz__lead">{nbspText(data.body)}</p> : null}
+          <p className="mquiz__lead">{nbspText(lead)}</p>
         </div>
 
         <div className="mquiz__layout">
           <aside className="mquiz__manager">
             <Image
               className="mquiz__photo"
-              src={data.manager.photo}
-              alt={`${data.manager.name}, ${data.manager.role.toLowerCase()}`}
+              src={QUIZ_COPY.manager.photo}
+              alt={`${managerName}, ${managerRole.toLowerCase()}`}
               width={512}
               height={512}
               sizes="(min-width: 1024px) 280px, 64px"
             />
             <div>
-              <p className="mquiz__manager-name">{nbspText(data.manager.name)}</p>
-              <p className="mquiz__manager-role">{nbspText(data.manager.role)}</p>
+              <p className="mquiz__manager-name">{nbspText(managerName)}</p>
+              <p className="mquiz__manager-role">{nbspText(managerRole)}</p>
             </div>
             <p className="mquiz__message">{nbspText(message)}</p>
           </aside>

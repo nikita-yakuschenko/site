@@ -69,6 +69,32 @@ test('blocks/content returns saved block copy for the requested route only', asy
   })
 })
 
+test('blocks/content returns quiz copy and the linked slug for the page', async () => {
+  const docs = [{
+    key: 'quiz',
+    defaults: { contentBinding: 'react', contentScope: '/modulnye-doma' },
+    parts: [
+      { key: 'quiz.heading', title: 'Заголовок', text: 'Подберём дом', textMore: null, href: null, image: null },
+      { key: 'quiz.intro', title: 'Описание', text: 'Ответьте на четыре вопроса.', textMore: null, href: null, image: null },
+      { key: 'quiz.submitLabel', title: 'Кнопка отправки', text: 'Оставить заявку', textMore: null, href: null, image: null },
+      { key: 'quiz.quiz', title: 'Квиз', quiz: { slug: 'modulnye-doma' } },
+    ],
+  }]
+  const req = cachedReq('http://cms.test/api/blocks/content?all=1&route=/modulnye-doma', async () => ({ docs }))
+  await withSiteEnv(async () => {
+    const body = await (await blockContentEndpoint.handler!(req as never)).json() as { blocks: { key: string; scope: string; parts: { key: string; title: string; text: string; quiz?: string }[] }[] }
+    const quiz = body.blocks.find(block => block.key === 'quiz')
+    assert.ok(quiz, 'блок квиза должен попасть в ответ маршрута')
+    assert.equal(quiz!.scope, '/modulnye-doma')
+    assert.deepEqual(quiz!.parts.map(part => [part.key, part.text, part.quiz]), [
+      ['quiz.heading', 'Подберём дом', undefined],
+      ['quiz.intro', 'Ответьте на четыре вопроса.', undefined],
+      ['quiz.submitLabel', 'Оставить заявку', undefined],
+      ['quiz.quiz', '', 'modulnye-doma'],
+    ])
+  })
+})
+
 function cachedReq(url: string, find: () => Promise<{ docs: unknown[] }>) {
   return {
     url,
@@ -153,6 +179,35 @@ test('the blocks tag drops the cached answer on the next request', async () => {
     console.warn = () => {}
     try { notifySiteRevalidate(['blocks']) } finally { console.warn = warn }
     assert.equal((await (await blockContentEndpoint.handler!(req as never)).json() as { parts: { text: string }[] }).parts[0].text, 'Новый текст')
+  })
+})
+
+test('правка подписи кнопки и ссылки квиза снимает ответ маршрута', async () => {
+  // Сохранение блока сбрасывает весь кэш `blocks`, поэтому страница читает новый
+  // слаг и новую подпись, а не ответ, собранный до правки.
+  let slug = 'modulnye-doma'
+  let submitLabel = 'Оставить заявку'
+  const req = cachedReq('http://cms.test/api/blocks/content?all=1&route=/modulnye-doma', async () => ({
+    docs: [{
+      key: 'quiz',
+      defaults: { contentBinding: 'react', contentScope: '/modulnye-doma' },
+      parts: [
+        { key: 'quiz.submitLabel', title: 'Кнопка отправки', text: submitLabel },
+        { key: 'quiz.quiz', title: 'Квиз', quiz: { slug } },
+      ],
+    }],
+  }))
+  const read = async () => {
+    const body = await (await blockContentEndpoint.handler!(req as never)).json() as { blocks: { parts: { key: string; text: string; quiz?: string }[] }[] }
+    const parts = body.blocks[0].parts
+    return [parts.find(part => part.key === 'quiz.quiz')?.quiz, parts.find(part => part.key === 'quiz.submitLabel')?.text]
+  }
+  await withSiteEnv(async () => {
+    assert.deepEqual(await read(), ['modulnye-doma', 'Оставить заявку'])
+    slug = 'modulnye-doma-v2'
+    submitLabel = 'Получить расчёт'
+    clearBlockContentCache()
+    assert.deepEqual(await read(), ['modulnye-doma-v2', 'Получить расчёт'])
   })
 })
 

@@ -43,4 +43,5 @@ export const requiredMigrations = [
   '20261218_150000_bitrix_lead_delivery',
   '20261218_160000_media_upload_warning',
   '20261218_150000_quizzes',
+  '20261221_120000_quiz_texts',
 ]

@@ -4,6 +4,8 @@ import path from 'node:path'
 import type { Payload } from 'payload'
 import { CATALOG_PROJECTS } from '../../../src/lib/catalog/projects'
 import type { CatalogProject } from '../../../src/lib/catalog/types'
+import { QUIZ_COPY, QUIZ_DELIVERY_COPY } from '../../../src/lib/quiz/copy'
+import { MODULAR_QUIZ, QUIZ_PLOT_MESSAGE } from '../../../src/lib/quiz/modular-quiz'
 import { priceKinds } from '../config/price-kinds'
 import { normalizeConfigurations } from '../config/project-configurations'
 import { fetchVideoMetaFromUrl } from '../config/video-meta'
@@ -116,97 +118,85 @@ function blockData(definition: SiteDefinition, refs: Map<string, { relationTo: '
   }
 }
 
-// Тексты «Модульных домов» перенесены из прототипа квиза без редактуры.
-const modularQuiz = {
-  slug: 'modulnye-doma',
-  title: 'Модульные дома',
-  intro: {
-    heading: 'Получите расчет стоимости строительства вашего дома',
-    text: 'Ответьте на 4 вопроса, мы подберём проекты и\u00A0рассчитаем стоимость строительства и\u00A0ежемесячного платежа.',
-  },
-  questions: [
-    {
-      key: 'term',
-      title: 'Когда планируете начать строительство?',
-      message: 'В зависимости от сроков помогу выбрать наиболее подходящую технологию.',
-      allowBack: true,
-      options: [
-        { label: 'В ближайшие 1–3 месяца', value: 'soon', tags: ['fast'], weight: 2 },
-        { label: 'В течение 6 месяцев', value: 'half-year', tags: ['planned'], weight: 1 },
-        { label: 'В течение года', value: 'year', tags: [], weight: 0 },
-        { label: 'Пока смотрю варианты', value: 'exploring', tags: [], weight: 0 },
-      ],
-    },
-    {
-      key: 'area',
-      title: 'Какая площадь ближе?',
-      message: 'Подберу проекты под желаемую площадь.',
-      allowBack: true,
-      options: [
-        { label: 'До 80 м²', value: 'compact', tags: ['compact'], weight: 1 },
-        { label: '80–120 м²', value: 'middle', tags: ['middle'], weight: 2 },
-        { label: 'Больше 120 м²', value: 'large', tags: ['large'], weight: 3 },
-        { label: 'Нужна помощь с выбором', value: 'help', tags: [], weight: 0 },
-      ],
-    },
-    {
-      key: 'plot',
-      title: 'Есть ли у вас участок?',
-      message: 'Соберём генплан проекта и выполним посадку дома на вашем участке до начала строительства (3D-модель).',
-      allowBack: true,
-      options: [
-        { label: 'Да', value: 'yes', tags: ['plot-ready'], weight: 1 },
-        { label: 'Нет', value: 'no', tags: ['plot-needed'], weight: 1 },
-      ],
-    },
-    {
-      key: 'payment',
-      title: 'Какую форму приобретения рассматриваете?',
-      message: 'Поможем выбрать программу, соберём документы и получить одобрение в банке.',
-      allowBack: true,
-      options: [
-        { label: 'Свои средства', value: 'cash', tags: ['cash'], weight: 2 },
-        { label: 'В ипотеку', value: 'mortgage', tags: ['mortgage'], weight: 2 },
-        { label: 'Кредит', value: 'credit', tags: ['credit'], weight: 1 },
-        { label: 'Пока не определился', value: 'undecided', tags: [], weight: 0 },
-      ],
-    },
-  ],
-  result: {
-    rules: [
-      { tags: ['mortgage'], minScore: 2, title: 'Посчитаем ипотеку под модульный дом', text: 'Подберём проекты и рассчитаем ежемесячный платёж по подходящей программе.', cta: { label: 'Смотреть проекты', href: '/catalog?series=modular' }, priority: 30 },
-      { tags: ['fast'], minScore: 2, title: 'Успеваем начать в этом сезоне', text: 'Проверим загрузку производства и предложим график, при котором дом успеет встать до холодов.', cta: { label: 'Обсудить сроки', href: '/contacts' }, priority: 20 },
-      { tags: ['large'], minScore: 3, title: 'Подберём просторный модульный дом', text: 'Покажем проекты больше 120 м² и варианты комплектации под большую семью.', cta: { label: 'Смотреть проекты', href: '/catalog?series=modular' }, priority: 10 },
-    ],
-    fallback: { title: 'Подберём дом под ваши ответы', text: 'Менеджер изучит ответы и предложит проекты с расчётом стоимости.', cta: { label: 'Смотреть проекты', href: '/catalog?series=modular' } },
-  },
-  contact: {
-    mode: 'onResult',
-    heading: 'Оставьте ваши контакты, мы отправим варианты проектов и расчет стоимости',
-    text: 'Спасибо, подберу варианты проектов и рассчитаю стоимость.',
-  },
-  analytics: { goal: 'quiz_modular_lead' },
-}
+const legacyIntroHeading = 'Получите расчет стоимости строительства вашего дома'
+const legacyContactHeading = 'Оставьте ваши контакты, мы отправим варианты проектов и расчет стоимости'
+const legacyPlotMessage = 'Соберём генплан проекта и выполним посадку дома на вашем участке до начала строительства (3D-модель).'
 
 async function ensureQuizzes(payload: Payload) {
-  const found = await payload.find({ collection: 'quizzes', where: { slug: { equals: modularQuiz.slug } }, limit: 1, depth: 0, overrideAccess: true })
-  const quiz = found.docs[0] ?? await payload.create({ collection: 'quizzes', draft: false, overrideAccess: true, data: { ...modularQuiz, _status: 'published' } as never })
-  const created = found.docs[0] ? 0 : 1
+  const found = await payload.find({ collection: 'quizzes', where: { slug: { equals: MODULAR_QUIZ.slug } }, limit: 1, depth: 0, overrideAccess: true })
+  const existing = found.docs[0]
+  const quiz = existing ?? await payload.create({ collection: 'quizzes', draft: false, overrideAccess: true, data: { ...MODULAR_QUIZ, _status: 'published' } as never })
+  const created = existing ? 0 : 1
+
+  // Старые тексты заменяются только по известным легаси-значениям: правки
+  // редактора не перетираются. Вопросы, баллы, теги и правила не трогаем.
+  const patch: Record<string, unknown> = {}
+  if (existing) {
+    const intro = (existing.intro || {}) as Record<string, unknown>
+    const heading = !intro.heading || intro.heading === legacyIntroHeading ? QUIZ_COPY.title : intro.heading
+    const text = intro.text || QUIZ_COPY.lead
+    if (heading !== intro.heading || text !== intro.text) patch.intro = { ...intro, heading, text }
+
+    const contact = (existing.contact || {}) as Record<string, unknown>
+    const contactHeading = !contact.heading || contact.heading === legacyContactHeading ? QUIZ_COPY.contacts.title : contact.heading
+    const contactText = contact.text || QUIZ_COPY.contacts.message
+    if (contactHeading !== contact.heading || contactText !== contact.text) patch.contact = { ...contact, heading: contactHeading, text: contactText }
+
+    const manager = (existing.manager || {}) as Record<string, unknown>
+    const managerNext = { ...manager, name: manager.name || QUIZ_COPY.manager.name, role: manager.role || QUIZ_COPY.manager.role, text: manager.text || QUIZ_COPY.contacts.message }
+    if (JSON.stringify(managerNext) !== JSON.stringify(manager)) patch.manager = managerNext
+
+    const final = (existing.final || {}) as Record<string, unknown>
+    const finalCta = final.cta && typeof final.cta === 'object' && (final.cta as Record<string, unknown>).label ? final.cta : { label: 'Перейти к проектам', href: '/catalog' }
+    const finalNext = { ...final, title: final.title || QUIZ_DELIVERY_COPY.queued.title, text: final.text || QUIZ_DELIVERY_COPY.queued.body, cta: finalCta }
+    if (JSON.stringify(finalNext) !== JSON.stringify(final)) patch.final = finalNext
+
+    const questions = (existing.questions || []).map(question => question.key === 'plot' && (!question.message || question.message === legacyPlotMessage) ? { ...question, message: QUIZ_PLOT_MESSAGE } : question)
+    if (JSON.stringify(questions) !== JSON.stringify(existing.questions || [])) patch.questions = questions
+    if (Object.keys(patch).length) await payload.update({ collection: 'quizzes', id: existing.id, data: patch, draft: false, overrideAccess: true })
+  }
+
   const blocks = await payload.find({ collection: 'blocks', where: { key: { equals: 'quiz' } }, limit: 1, depth: 0, overrideAccess: true })
   const block = blocks.docs[0]
   if (block) {
     const parts = [...(block.parts || [])]
+    let partsChanged = false
+    // Заголовок и подпись кнопки — контентные части страницы: рендер читает их
+    // рядом со ссылкой `quiz.quiz`. Пустые заполняем, легаси-заголовок меняем
+    // только по известному значению, правки редактора не трогаем.
+    const ensureText = (key: string, title: string, text: string) => {
+      const index = parts.findIndex(part => part.key === key)
+      if (index < 0) {
+        parts.push({ key, title, text })
+        partsChanged = true
+        return
+      }
+      const current = parts[index]
+      if (!current.text || (key === 'quiz.heading' && current.text === legacyIntroHeading)) {
+        parts[index] = { ...current, text }
+        partsChanged = true
+      }
+    }
+    ensureText('quiz.heading', 'Заголовок', QUIZ_COPY.title)
+    ensureText('quiz.submitLabel', 'Кнопка отправки', QUIZ_COPY.submitLabel)
+
     const index = parts.findIndex(part => part.key === 'quiz.quiz')
     const current = index >= 0 ? parts[index] : undefined
     const linked = typeof current?.quiz === 'number' ? current.quiz : current?.quiz && typeof current.quiz === 'object' ? (current.quiz as { id?: number }).id : undefined
-    if (linked !== quiz.id) {
+    // Привязку к маршруту ставил прежний сид: отдельной страницы больше нет,
+    // поэтому снимаем её, если значения остались нетронутыми.
+    const defaults = { ...((block.defaults as Record<string, unknown>) || {}) }
+    if (defaults.contentBinding === 'react') delete defaults.contentBinding
+    if (defaults.contentScope === '/modulnye-doma') delete defaults.contentScope
+    const defaultsChanged = JSON.stringify(defaults) !== JSON.stringify(block.defaults || {})
+    if (linked !== quiz.id || defaultsChanged || partsChanged) {
       const next = { ...(current || { key: 'quiz.quiz', title: 'Квиз' }), quiz: quiz.id }
       if (index >= 0) parts[index] = next
       else parts.push(next)
-      await payload.update({ collection: 'blocks', id: block.id, data: { parts }, overrideAccess: true })
+      await payload.update({ collection: 'blocks', id: block.id, data: { parts, defaults }, overrideAccess: true })
     }
   }
-  return created ? 'Квизов +1.' : 'Квиз уже есть.'
+  return created ? 'Квизов +1.' : patch && Object.keys(patch).length ? 'Квиз дополнен.' : 'Квиз уже есть.'
 }
 
 async function ensureStories(payload: Payload) {

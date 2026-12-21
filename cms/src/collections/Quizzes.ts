@@ -100,6 +100,24 @@ export const Quizzes: CollectionConfig = {
       ],
     },
     {
+      name: 'manager', label: 'Менеджер', type: 'group',
+      admin: { description: 'Показывается рядом с квизом: имя, роль и сообщение на экране контактов.' },
+      fields: [
+        { name: 'name', label: 'Имя', type: 'text' },
+        { name: 'role', label: 'Роль', type: 'text' },
+        { name: 'text', label: 'Сообщение', type: 'textarea' },
+      ],
+    },
+    {
+      name: 'final', label: 'Финальный экран', type: 'group',
+      admin: { description: 'Экран после принятой заявки. Заголовок, текст и кнопка.' },
+      fields: [
+        { name: 'title', label: 'Заголовок', type: 'text' },
+        { name: 'text', label: 'Текст', type: 'textarea' },
+        { name: 'cta', label: 'Кнопка', type: 'group', fields: ctaFields },
+      ],
+    },
+    {
       name: 'analytics', label: 'Аналитика', type: 'group',
       fields: [{ name: 'goal', label: 'Цель Метрики', type: 'text', admin: { description: 'Идентификатор цели, которая отправляется после сохранённой заявки.' } }],
     },

@@ -8,7 +8,7 @@ type SiteBlock = {
   key?: string | null
   scope: string
   gallery: boolean
-  parts: { key: string; title: string; text: string; textMore: string; href: string; image: string; originalImage: string }[]
+  parts: { key: string; title: string; text: string; textMore: string; href: string; image: string; originalImage: string; quiz?: string }[]
 }
 
 function mediaURL(image: MediaValue) {
@@ -108,15 +108,23 @@ export const blockContentEndpoint: Endpoint = {
   },
 }
 
-function siteBlock(block: { key?: string | null; defaults?: unknown; parts?: { key: string; title?: string | null; text?: string | null; textMore?: string | null; href?: string | null; image?: MediaValue }[] | null }): SiteBlock {
+function siteBlock(block: { key?: string | null; defaults?: unknown; parts?: { key: string; title?: string | null; text?: string | null; textMore?: string | null; href?: string | null; image?: MediaValue; quiz?: unknown }[] | null }): SiteBlock {
   const defaults = block.defaults as BlockDefaults
+  const isQuiz = block.key === 'quiz'
   return {
     key: block.key,
     scope: defaults?.contentScope || '',
     gallery: defaults?.contentGallery === true,
-    parts: (block.parts || []).filter(part => part.key.includes('.content.')).map(part => {
+    // Тексты квиза живут не в частях страницы, а в записи «Квизы»: блоку нужны
+    // заголовок, описание и слаг, поэтому его части отдаются целиком.
+    parts: (block.parts || []).filter(part => part.key.includes('.content.') || isQuiz).map(part => {
       const person = part.key.endsWith('.person')
-      return { key: part.key, title: part.title || '', text: part.text ?? '', textMore: part.textMore ?? '', href: part.href ?? '', image: mediaURL(part.image) || (person ? '' : part.textMore) || '', originalImage: person ? '' : (part.textMore || '') }
+      const quiz = quizSlug(part.quiz)
+      return {
+        key: part.key, title: part.title || '', text: part.text ?? '', textMore: part.textMore ?? '', href: part.href ?? '',
+        image: mediaURL(part.image) || (person ? '' : part.textMore) || '', originalImage: person ? '' : (part.textMore || ''),
+        ...(quiz ? { quiz } : {}),
+      }
     }),
   }
 }
