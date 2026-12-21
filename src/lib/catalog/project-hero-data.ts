@@ -10,10 +10,14 @@ export type ProjectHeroData = {
   bedrooms: number
   bathrooms: number
   imageUrl: string
+  imageWidth?: number | null
   mobileImageUrl: string | null
+  mobileImageWidth?: number | null
 }
 
 export const isHeroImage = (value: unknown): value is string => typeof value === 'string' && (/^\/(?!\/)/.test(value) || /^https?:\/\//.test(value))
+
+const isImageWidth = (value: unknown): boolean => value == null || (typeof value === 'number' && Number.isInteger(value) && value > 0)
 
 export function isProjectHeroData(value: unknown): value is ProjectHeroData {
   if (!value || typeof value !== 'object') return false
@@ -26,4 +30,5 @@ export function isProjectHeroData(value: unknown): value is ProjectHeroData {
     && typeof data.areaValue === 'number' && Number.isFinite(data.areaValue) && data.areaValue >= 0
     && ['floorsValue', 'bedrooms', 'bathrooms'].every(key => typeof data[key] === 'number' && Number.isInteger(data[key]) && Number(data[key]) >= 0)
     && (data.imageUrl === '' || isHeroImage(data.imageUrl)) && (data.mobileImageUrl == null || data.mobileImageUrl === '' || isHeroImage(data.mobileImageUrl))
+    && isImageWidth(data.imageWidth) && isImageWidth(data.mobileImageWidth)
 }
