@@ -11,6 +11,22 @@ jobs:
   cms-media:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      postgres:
+        # Зеркало ECR Public: Docker Hub отдаёт 429 на анонимные загрузки.
+        # Тег и дайджест совпадают с postgres:18.6.
+        image: public.ecr.aws/docker/library/postgres:18.6
+        env:
+          POSTGRES_USER: cms
+          POSTGRES_PASSWORD: cms
+          POSTGRES_DB: cms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cms -d cms"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,6 +44,26 @@ jobs:
         working-directory: cms
       - run: npm test
         working-directory: cms
+      - name: Применить миграции к пустой базе данных
+        working-directory: cms
+        env:
+          DATABASE_URL: postgresql://cms:cms@localhost:5432/cms
+          PAYLOAD_SECRET: ci-disposable-build-secret-at-least-32-characters
+          CMS_PUBLIC_URL: https://cms.example.test
+          CMS_SEED: '0'
+          PAYLOAD_DB_PUSH: 'false'
+          NODE_ENV: production
+        run: node node_modules/tsx/dist/cli.mjs scripts/migrate-runner.ts
+      - name: Проверить соответствие схемы базы данных Payload
+        working-directory: cms
+        env:
+          DATABASE_URL: postgresql://cms:cms@localhost:5432/cms
+          PAYLOAD_SECRET: ci-disposable-build-secret-at-least-32-characters
+          CMS_PUBLIC_URL: http://127.0.0.1:3001
+          CMS_SEED: '0'
+          PAYLOAD_DB_PUSH: 'false'
+          NODE_ENV: development
+        run: node node_modules/tsx/dist/cli.mjs scripts/check-schema-drift.ts
       - run: npm run build
         working-directory: cms
         env:

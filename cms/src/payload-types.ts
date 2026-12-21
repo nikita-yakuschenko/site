@@ -663,10 +663,6 @@ export interface Form {
         action?: ('link' | 'form') | null;
         link?: string | null;
         form?: (number | null) | Form;
-        /**
-         * Квиз, который показывает блок.
-         */
-        quiz?: (number | null) | Quiz;
         image?: (number | null) | Media;
         imageMobile?: (number | null) | Media;
         id?: string | null;
@@ -674,6 +670,47 @@ export interface Form {
     | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * Если пусто, подставится имя файла.
+   */
+  alt?: string | null;
+  /**
+   * Если пусто, подставится имя файла.
+   */
+  title?: string | null;
+  description?: string | null;
+  /**
+   * Появляется, когда CMS восстановила неполный файл.
+   */
+  uploadWarning?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -764,47 +801,6 @@ export interface Quiz {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  /**
-   * Если пусто, подставится имя файла.
-   */
-  alt?: string | null;
-  /**
-   * Если пусто, подставится имя файла.
-   */
-  title?: string | null;
-  description?: string | null;
-  /**
-   * Появляется, когда CMS восстановила неполный файл.
-   */
-  uploadWarning?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    thumbnail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2063,7 +2059,6 @@ export interface FormsSelect<T extends boolean = true> {
         action?: T;
         link?: T;
         form?: T;
-        quiz?: T;
         image?: T;
         imageMobile?: T;
         id?: T;
