@@ -46,7 +46,7 @@ function registry(slug: 'blocks' | 'forms', singular: string, plural: string): C
         { name: 'action', type: 'select', defaultValue: 'form', options: [{ label: 'Переход по ссылке', value: 'link' }, { label: 'Открытие формы', value: 'form' }], admin: { components: { Field: './components/admin/PageBlockComposition#HiddenPartField' } } },
         { name: 'link', type: 'text', admin: { components: { Field: './components/admin/PageBlockComposition#HiddenPartField' } } },
         { name: 'form', type: 'relationship', relationTo: 'forms', admin: { components: { Field: './components/admin/PageBlockComposition#HiddenPartField' } } },
-        { name: 'quiz', label: 'Квиз', type: 'relationship', relationTo: 'quizzes', admin: { components: { Field: './components/admin/PageBlockComposition#HiddenPartField' }, description: 'Квиз, который показывает блок.' } },
+        ...(slug === 'blocks' ? [{ name: 'quiz', label: 'Квиз', type: 'relationship' as const, relationTo: 'quizzes' as const, admin: { components: { Field: './components/admin/PageBlockComposition#HiddenPartField' }, description: 'Квиз, который показывает блок.' } }] : []),
         { name: 'image', label: 'Десктоп', type: 'upload', relationTo: 'media', admin: { components: { Field: './components/admin/PageBlockComposition#HiddenPartField' } } },
         { name: 'imageMobile', label: 'Телефон', type: 'upload', relationTo: 'media', admin: { components: { Field: './components/admin/PageBlockComposition#HiddenPartField' } } },
       ] },
