@@ -7,8 +7,8 @@ export function mediaUrl(media: MediaLike): string {
   return ''
 }
 
-const imageWidths = [32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1280, 1920, 2048, 2560, 3840]
-const imageQualities = [45, 60, 75, 80, 85, 90, 100]
+const imageWidths = [32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1280, 1920, 2048]
+const imageQualities = [60, 75, 80, 85, 90, 95]
 
 function isCMSPhoto(src: string): boolean {
   try {
@@ -17,8 +17,18 @@ function isCMSPhoto(src: string): boolean {
   } catch { return false }
 }
 
+// Sources the optimizer can read: local files and the upload hosts listed in
+// images.remotePatterns for resizeable photos (CMS and Tilda covers). Everything
+// else keeps its own URL; journal covers from /api/journal stay raw too.
+const optimizableRemote = /^https?:\/\/(?:cms\.avgst\.ru\/api\/media\/file\/|static\.tildacdn\.com\/)/
+
+export function canOptimizeImage(src: string): boolean {
+  if (src.startsWith('/')) return !src.startsWith('//') && !src.startsWith('/api/')
+  return optimizableRemote.test(src)
+}
+
 function nearestWidth(width: number): number {
-  return imageWidths.find(value => value >= width) ?? 3840
+  return imageWidths.find(value => value >= width) ?? 2048
 }
 
 function nearestQuality(quality: number): number {

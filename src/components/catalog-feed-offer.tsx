@@ -5,10 +5,10 @@ import Image from 'next/image'
 import { IconArrowUpRight, IconBox, IconDimensions, IconLayout2, IconMapPin, IconMountain, IconSun } from '@tabler/icons-react'
 import { LeadDialog } from './lead-dialog'
 import { architectConsultation, exhibitionVisit } from './project-lead-offers'
-import exhibitionArt from '../../public/img/выставочн.png'
-import architectArt from '../../public/img/архитектор.png'
-import sitePlanningArt from '../../public/img/посадка.png'
-import mortgageArt from '../../public/img/онлайн.png'
+import exhibitionArt from '../../public/generated/imports/img/выставочн.png.webp'
+import architectArt from '../../public/generated/imports/img/архитектор.png.webp'
+import sitePlanningArt from '../../public/generated/imports/img/посадка.png.webp'
+import mortgageArt from '../../public/generated/imports/img/онлайн.png.webp'
 
 const offers = [
   {
