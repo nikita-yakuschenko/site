@@ -178,8 +178,9 @@ function quizAnswersText(value: unknown) {
     if (typeof item === 'string') return [item.trim()]
     if (!item || typeof item !== 'object') return []
     const row = item as Record<string, unknown>
-    const label = text(row.question) || text(row.label) || text(row.title)
-    const answer = text(row.answer) || text(row.value) || text(row.text)
+    // У серверной заявки title — вопрос, label — подпись выбранного варианта.
+    const label = text(row.question) || text(row.title) || text(row.label)
+    const answer = text(row.answer) || text(row.label) || text(row.value) || text(row.text)
     return [[label, answer].filter(Boolean).join(': ')]
   }).filter(Boolean).join('\n')
   if (value && typeof value === 'object') return Object.entries(value as Record<string, unknown>).filter(([, answer]) => text(answer)).map(([label, answer]) => `${label}: ${text(answer)}`).join('\n')
@@ -208,7 +209,8 @@ async function deliverBitrixLead(settings: LeadDeliverySettings, base: URL, lead
     contactFailure = true
   }
   const assigned = bitrixAssignedFromEnv() ?? text(settings.bitrixAssignedById)
-  const quizAnswers = quizAnswersText(meta.quizAnswers ?? meta.quiz_answers)
+  // Сайт присылает ответы как meta.answers: так их шлют оба клиента квиза. Старые имена оставлены для совместимости.
+  const quizAnswers = quizAnswersText(meta.answers ?? meta.quizAnswers ?? meta.quiz_answers)
   const quizResult = text(meta.quizResult) || text(meta.quiz_result)
   const comments = [requestDetails(lead), marketingDetails(lead)].filter(Boolean).join('\n\n')
   const commentText = contactFailure ? [comments, 'Контакт не создан в Битрикс24'].filter(Boolean).join('\n\n') : comments

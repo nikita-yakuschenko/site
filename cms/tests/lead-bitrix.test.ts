@@ -73,6 +73,28 @@ test('bitrix создаёт контакт, затем сделку в наст�
   assert.equal('SOURCE_DESCRIPTION' in fields, false)
 }))
 
+test('ответы квиза из meta.answers попадают в UF_CRM_QUIZ_ANSWERS, старое имя не перекрывает их', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined }, async () => {
+  const { calls, request } = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+  await deliverLead(settings, { ...lead, meta: { region: 'msk', answers: { q1: 'Большой дом', q2: 'В этом году' }, quizAnswers: [{ question: 'Старый вопрос', answer: 'Старый ответ' }] } }, 'req-16', request)
+  assert.equal(calls[1].body.fields.UF_CRM_QUIZ_ANSWERS, 'q1: Большой дом\nq2: В этом году')
+}))
+
+test('ответы квиза из серверной заявки: вопрос и подпись варианта', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined }, async () => {
+  const answers = [{ key: 'term', title: 'Когда планируете?', value: 'year', label: 'В этом году' }]
+  const { calls, request } = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+  await deliverLead(settings, { ...lead, meta: { region: 'msk', answers } }, 'req-17', request)
+  assert.equal(calls[1].body.fields.UF_CRM_QUIZ_ANSWERS, 'Когда планируете?: В этом году')
+}))
+
+test('без ответов квиза поле не отправляется и заявка не падает', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined }, async () => {
+  for (const answers of [undefined, {}, [], '']) {
+    const { calls, request } = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+    const result = await deliverLead(settings, { ...lead, meta: { region: 'msk', answers } }, 'req-18', request)
+    assert.equal(result.status, 'sent')
+    assert.equal('UF_CRM_QUIZ_ANSWERS' in calls[1].body.fields, false)
+  }
+}))
+
 test('пустые поля не отправляются, заявка без квиза — норма', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined, LEAD_DELIVERY_CATEGORY: undefined, LEAD_DELIVERY_STAGE: undefined }, async () => {
   const plain = { ...lead, name: '', sourceUrl: undefined, meta: { region: 'msk' } }
   const { calls, request } = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
