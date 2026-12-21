@@ -105,14 +105,14 @@ try {
   // Старые адреса блога ведут в журнал на том же хосте; неизвестный слаг — 404,
   // иначе робот уходит по 307 на мёртвые страницы old.avgst.ru.
   for (const host of ['avgst.ru', 'msk.avgst.ru']) {
-    for (const prefix of ['/tpost', '/articles/tpost']) {
+    for (const prefix of ['/tpost', '/articles/tpost', '/articles']) {
       const legacy = await request(`${prefix}/0123456789-${article}`, host)
       const location = legacy.location && new URL(legacy.location, `https://${host}`)
       if (legacy.status !== 301 || location?.host !== host || location?.pathname !== `/journal/${article}`) {
         throw new Error(`${host} ${prefix}: старый адрес отдал ${legacy.status} ${legacy.location}`)
       }
     }
-    for (const prefix of ['/tpost', '/articles/tpost']) {
+    for (const prefix of ['/tpost', '/articles/tpost', '/articles']) {
       const missing = await request(`${prefix}/0000000000-nesushchestvuyushchiy-slag`, host)
       if (missing.status !== 404 || missing.location) throw new Error(`${host} ${prefix}: неизвестный старый адрес отдал ${missing.status} ${missing.location}`)
     }
