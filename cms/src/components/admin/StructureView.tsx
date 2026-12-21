@@ -8,7 +8,7 @@ import { StoriesIndex } from './StoriesIndex'
 import { PriceImport } from './PriceImport'
 import { PricesTable, type PriceTableRow } from './PricesTable'
 import { IntegrationsPanel } from './IntegrationsPanel'
-import { deliveryIsEnabled, fallbackRoistatConnectedAt, fallbackRoistatProjectId, normalizeRoistatCounters, roistatWebhookAddress } from '../../config/lead-adapters'
+import { deliveryIsEnabled, deliveryOverriddenByEnv, fallbackRoistatConnectedAt, fallbackRoistatProjectId, normalizeRoistatCounters, roistatWebhookAddress } from '../../config/lead-adapters'
 import { fallbackMetricaCounterId, normalizeMapsApiKey, normalizeMetricaCounterId } from '../../config/yandex'
 import { messengerPanelValues, type MessengerSettings } from '../../../../src/lib/messengers'
 import { isPriceKind, summaryConfiguration, type PriceKind } from '../../config/price-kinds'
@@ -57,12 +57,13 @@ async function leadDelivery(req: AdminViewServerProps['initPageResult']['req']) 
   try {
     const delivery = await req.payload.findGlobal({ slug: 'lead-delivery', req, overrideAccess: false })
     const stored = normalizeRoistatCounters(delivery.roistatCounters)
-    const mode = delivery.mode === 'test' || delivery.mode === 'webhook' || delivery.mode === 'roistat' ? delivery.mode : 'roistat'
+    const mode = delivery.mode === 'test' || delivery.mode === 'webhook' || delivery.mode === 'roistat' || delivery.mode === 'bitrix' ? delivery.mode : 'roistat'
     return {
       mode,
       enabled: deliveryIsEnabled(delivery),
       webhookUrl: roistatWebhookAddress(delivery),
       counters: stored.length ? stored : [{ projectId: fallbackRoistatProjectId, connectedAt: fallbackRoistatConnectedAt, enabled: true }],
+      envOverride: deliveryOverriddenByEnv(delivery),
     }
   } catch {
     return null

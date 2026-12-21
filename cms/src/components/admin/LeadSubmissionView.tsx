@@ -41,6 +41,8 @@ export function LeadSubmissionDetails() {
     ['Страница', text(payload.sourceUrl)],
     ['Визит Roistat', text(meta.roistatVisit)],
     ['Идентификатор', text(data?.requestId)],
+    ['ID сделки в интеграции', text(data?.externalId)],
+    ['ID контакта в интеграции', text(data?.externalContactId)],
     ['Создано', formatDate(data?.createdAt)],
     ...(meta.rateLimitUnchecked ? [['Проверка на спам', 'Не выполнена — лимитер был недоступен']] : []),
   ].filter(([, value]) => value)

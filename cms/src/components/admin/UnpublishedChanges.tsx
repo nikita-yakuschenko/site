@@ -7,28 +7,15 @@ import { toast } from 'sonner'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog'
-
-const ignored = new Set(['id', 'createdAt', 'updatedAt', '_status'])
-
-// Drops empty values and expands relations to IDs so form and saved data compare equally
-function normalize(value: unknown): unknown {
-  if (Array.isArray(value)) { const items = value.map(normalize).filter(item => item !== undefined); return items.length ? items : undefined }
-  if (value && typeof value === 'object') {
-    if ('id' in value && 'filename' in value) return (value as { id: unknown }).id
-    const entries = Object.entries(value).filter(([key]) => !ignored.has(key)).map(([key, item]) => [key, normalize(item)] as const).filter(([, item]) => item !== undefined)
-    return entries.length ? Object.fromEntries(entries.sort(([a], [b]) => a.localeCompare(b))) : undefined
-  }
-  // Form state keeps empty arrays as a zero row count
-  return value === null || value === '' || value === 0 ? undefined : value
-}
+import { changedKeys, ignoredKeys, valuesEqual } from './formDiff'
 
 // Paths of the deepest values that differ, like plans.0.floors.0.photo
 function diffPaths(a: unknown, b: unknown, path: string[] = []): string[][] {
-  if (JSON.stringify(a) === JSON.stringify(b)) return []
+  if (valuesEqual(a, b)) return []
   const isObject = (value: unknown) => value !== null && typeof value === 'object'
   if (!isObject(a) || !isObject(b) || Array.isArray(a) !== Array.isArray(b)) return [path]
   const left = a as Record<string, unknown>, right = b as Record<string, unknown>
-  return [...new Set([...Object.keys(left), ...Object.keys(right)])].flatMap(key => diffPaths(left[key], right[key], [...path, key]))
+  return [...new Set([...Object.keys(left), ...Object.keys(right)])].filter(key => !ignoredKeys.has(key)).flatMap(key => diffPaths(left[key], right[key], [...path, key]))
 }
 
 // Closest rendered field for the path, trimming segments until one exists
@@ -84,14 +71,14 @@ export function UnpublishedChanges() {
     if (!published) return
     const timer = setTimeout(() => {
       const current = getData() as Record<string, unknown>
-      const changed = [...new Set([...Object.keys(current), ...Object.keys(published)])].filter(key => !ignored.has(key) && JSON.stringify(normalize(current[key])) !== JSON.stringify(normalize(published[key])))
+      const changed = changedKeys(current, published)
       // Снятые метки ещё видны и гаснут стилем, новые ставятся сразу.
       const marked = new Set<Element>()
       const units = new Set<Element | string>()
       for (const key of changed) {
         const section = document.querySelector(`[data-section-fields~="${key}"]`)?.closest('.collapsible__toggle-wrap')
         if (section) marked.add(section)
-        for (const path of diffPaths(normalize(current[key]), normalize(published[key]), [key])) {
+        for (const path of diffPaths(current[key], published[key], [key])) {
           const field = fieldOf(path)
           const headers = field ? headersOf(field) : []
           headers.forEach(header => marked.add(header))

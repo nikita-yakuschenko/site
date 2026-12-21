@@ -1,0 +1,473 @@
+/* Квиз «Модульные дома» — тестовый маршрут.
+   Оформление собрано из токенов сайта: фон --page, карточка --surface,
+   акцент --brand-yellow, радиусы --radius / --surface-radius. Второй
+   визуальный язык здесь не заводим. */
+
+/* Ширина шапки квиза: на десктопе заголовок рвётся на две строки
+   «Получите расчет стоимости» / «вашего дома», лид держит ту же меру.
+   Узкие экраны переносятся сами, строки выравнивает balance. */
+.mquiz__head {
+  max-width: 620px;
+}
+
+/* Верх квиза — тот же серый, что и первый блок: тело страницы и служебная
+   полоса шапки красятся в фон секции, белой ленты над заголовком нет.
+   Другие маршруты не затрагиваются. */
+body:has(.mquiz) {
+  background: var(--page);
+}
+
+body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
+  --tech-bar-bg: var(--page);
+  box-shadow: none;
+}
+
+.mquiz__head h1 {
+  /* Сохраняем намеренный перенос из текста заголовка. */
+  white-space: pre-line;
+  text-wrap: balance;
+}
+
+.mquiz__lead {
+  margin: 12px 0 0;
+  color: var(--ink-1);
+  font-size: 16px;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+
+.mquiz__layout {
+  display: grid;
+  gap: var(--gap-stack);
+  align-items: start;
+  margin-top: var(--gap-stack);
+}
+
+/* Менеджер: на телефоне узкая строка, на десктопе — колонка рядом с квизом.
+   Снимок и подпись не раздувают первый экран: до вопросов не нужно
+   прокручивать портрет. */
+.mquiz__manager {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 10px;
+  min-width: 0;
+}
+
+.mquiz__photo {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius);
+  object-fit: cover;
+  object-position: center 18%;
+  background: var(--surface-sunken);
+}
+
+.mquiz__manager-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.mquiz__manager-role {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.mquiz__message {
+  grid-column: 1 / -1;
+  /* Подпись менеджера — фиксированная зона по самому длинному тексту:
+     3 строки на телефоне и десктопе. Смена шага не двигает карточку. */
+  min-height: 4.5em;
+  margin: 0;
+  color: var(--ink-1);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* На планшете колонка шире, самый длинный текст занимает 2 строки. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .mquiz__message {
+    min-height: 3em;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mquiz__layout {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: var(--gap-split);
+  }
+
+  .mquiz__manager {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+
+  .mquiz__photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: var(--surface-radius);
+  }
+
+  .mquiz__message {
+    grid-column: auto;
+  }
+}
+
+.mquiz__card {
+  min-width: 0;
+  /* Верхний отступ равен зазору между строкой прогресса и полосой: кнопка
+     «Назад» не «подвешена» над полосой. 11 + 1 px рамки = 12 px от края.
+     Нижний отступ 13 px: под формой и сводкой до края карточки остаётся
+     не больше 32 px, включая самый короткий экран. */
+  padding: 11px 16px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--surface-radius);
+  background: var(--surface);
+}
+
+@media (min-width: 480px) {
+  .mquiz__card {
+    padding: 11px 24px 13px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mquiz__card {
+    padding: 11px 32px 13px;
+  }
+}
+
+.mquiz__progress {
+  display: grid;
+  gap: 12px;
+}
+
+/* Строка прогресса: «Назад» слева, счётчик шага справа. Высота строки
+   равна высоте кнопки на всех шагах, поэтому её появление не двигает
+   содержимое. */
+.mquiz__progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--btn-h-md);
+}
+
+.mquiz__step {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.mquiz__bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.mquiz__bar > span {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--tint-2);
+}
+
+/* Заливка сегмента идёт слева направо: псевдоэлемент растягивается
+   transform'ом, а не подменой цвета. */
+.mquiz__bar > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--brand-yellow);
+  transform: scaleX(0);
+  transform-origin: left center;
+  /* Мягкий ease-out: при фирменной expo-кривой заливка успевала почти
+     закончиться за первые 80 мс и переход читался как мгновенная смена. */
+  transition: transform 280ms ease-out;
+}
+
+.mquiz__bar > span.is-on::after {
+  transform: scaleX(1);
+}
+
+/* Место под «Назад» держим всегда: кнопка появляется со второго шага и
+   не должна менять высоту прогресс-зоны. */
+.mquiz__back-slot {
+  display: flex;
+  align-items: flex-start;
+  min-height: var(--btn-h-md);
+}
+
+.mquiz__back {
+  animation: mquiz-back-in 180ms var(--ease-out);
+}
+
+@keyframes mquiz-back-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Заголовок шага — h2, но не в стиле H1: обычный кегль карточных
+   заголовков сайта (18 на телефоне, 20 на десктопе), строчные буквы.
+   Единственный H1 страницы — заголовок в шапке квиза. */
+.mquiz .mquiz__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+@media (min-width: 1024px) {
+  .mquiz .mquiz__title {
+    font-size: 20px;
+  }
+}
+
+/* На телефоне заголовки шагов занимают то одну, то две строки, и низ
+   панели гуляет на строку. Держим зону заголовка по самой длинной
+   формулировке — две строки. Только у вопросов: у контактов и финала
+   заголовок свой и панель не раздувает. */
+@media (max-width: 639px) {
+  .mquiz__form:has(> .mquiz__options) > .mquiz__title {
+    min-height: 2.6em;
+  }
+}
+
+.mquiz .mquiz__title:focus,
+.mquiz .mquiz__title:focus-visible {
+  outline: none;
+}
+
+.mquiz__form {
+  display: grid;
+  gap: 12px;
+}
+
+/* Панель ответов: все экраны лежат в одной ячейке сетки, поэтому высоту
+   задаёт самый высокий из них — карточка не меняет размер ни при переходе,
+   ни при показе ошибок. Неактивные экраны скрыты визуально (но занимают
+   раскладку) и не попадают в таб-порядок благодаря inert. */
+.mquiz__screens {
+  display: grid;
+  margin-top: 12px;
+}
+
+.mquiz__screens > .mquiz__screen {
+  grid-area: 1 / 1;
+  position: relative;
+  min-width: 0;
+}
+
+.mquiz__screen:not(.is-active) {
+  visibility: hidden;
+}
+
+/* Пока идёт отправка или анимация успеха, форма под подложкой скрыта, но
+   её место сохранено: высота панели не меняется. */
+.mquiz__screen:has(> .lead-submit-feedback) > .mquiz__form {
+  visibility: hidden;
+}
+
+/* Смена шага: fade и сдвиг 8 px по направлению движения. Заголовок шага
+   живёт внутри экрана и едет вместе с ним. Только opacity/transform —
+   высота панели не участвует. */
+.mquiz__screens[data-dir="forward"] > .is-active {
+  animation: mquiz-screen-forward 190ms var(--ease-out);
+}
+
+.mquiz__screens[data-dir="back"] > .is-active {
+  animation: mquiz-screen-back 190ms var(--ease-out);
+}
+
+@keyframes mquiz-screen-forward {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mquiz-screen-back {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mquiz__options {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  /* Высота не зависит от числа вариантов на шаге: 4 — максимум в квизе
+     (шаг оплаты). 48 — высота однострочного варианта, 8 — зазор сетки.
+     При новых вопросах пересчитать. */
+  min-height: calc(4 * 48px + 3 * 8px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mquiz__option {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+  transition:
+    border-color 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out);
+}
+
+.mquiz__option:hover {
+  border-color: var(--ink-3);
+}
+
+.mquiz__option:has(input:checked) {
+  border-color: var(--brand-yellow-strong);
+  background: color-mix(in srgb, var(--brand-yellow) 14%, #fff);
+}
+
+.mquiz__option input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--ink-3);
+  border-radius: 50%;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.mquiz__option input::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--avgst-ink);
+  transform: scale(0);
+  transition: transform 0.15s var(--ease-out);
+}
+
+.mquiz__option input:checked {
+  border-color: var(--avgst-ink);
+}
+
+.mquiz__option input:checked::after {
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mquiz__option,
+  .mquiz__option input::after,
+  .mquiz__bar > span::after {
+    transition: none;
+  }
+
+  .mquiz__screen.is-active,
+  .mquiz__back {
+    animation: none;
+  }
+}
+
+/* Внизу контактов только заявка: по ширине колонки полей, без нижней
+   «Назад» — она переехала в прогресс-зону. */
+.mquiz__actions {
+  display: flex;
+  margin-top: 0;
+}
+
+.mquiz__actions .lead-card__submit {
+  flex: 1 1 auto;
+  margin-left: 0;
+}
+
+/* Шаг контактов собран из готового паттерна лид-форм: поля floating-field,
+   согласие lead-form__consent, кнопка lead-card__submit. Карточка остаётся
+   широкой, колонка полей — читаемой мерой 440 px, заголовок на всю ширину. */
+.mquiz__form--contacts {
+  gap: 12px;
+}
+
+/* Обёртка лид-формы даёт полям нужные размеры; поверхность и поля карточки
+   уже нарисованы карточкой квиза, поэтому рамку и фон снимаем. */
+.mquiz__form--contacts.lead-form {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.mquiz__form--contacts > :not(.mquiz__title) {
+  max-width: 440px;
+}
+
+.mquiz__note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Ошибка доставки стоит там же, где подпись тестового режима: под кнопкой,
+   той же мерой 440 px. Повторная отправка остаётся доступной. */
+.mquiz__error {
+  max-width: 440px;
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mquiz__done {
+  display: grid;
+  gap: 12px;
+}
+
+.mquiz__done-text {
+  margin: 0;
+  color: var(--ink-1);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (max-width: 479px) {
+  .mquiz__done {
+    gap: 10px;
+  }
+}

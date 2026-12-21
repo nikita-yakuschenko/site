@@ -9,7 +9,56 @@ permissions:
   contents: read
 
 jobs:
+  # The audit does not take a gate slot while releases are still finishing: it waits here, outside
+  # the gate, and only the short audit job joins the queue. With queue: max an incoming audit no
+  # longer replaces a pending release; the wait is bounded by progress, not by a fixed budget.
+  wait-for-releases:
+    name: Wait until releases finish
+    runs-on: ubuntu-24.04
+    # Insurance for the runner: the watchdog below fails after 20 minutes without gate progress.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Wait for running and queued release runs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          last=''
+          unchanged=0
+          while :; do
+            active=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" --jq '[.workflow_runs[]
+              | select(.path == ".github/workflows/site-image.yml" or .path == ".github/workflows/cms-image.yml")
+              | select(.status == "in_progress" or .status == "queued" or .status == "waiting")]
+              | sort_by(.id) | map("\(.id):\(.status)") | join(",")')
+            now=$(date -u +%FT%TZ)
+            if [ -z "$active" ]; then
+              echo "$now выпуски закончились"
+              break
+            fi
+            if [ "$active" = "$last" ]; then
+              unchanged=$((unchanged + 1))
+            else
+              unchanged=0
+              last=$active
+            fi
+            echo "$now состояние гейта: $active, без изменений ${unchanged} по 30s"
+            if [ "$unchanged" -ge 40 ]; then
+              echo "::error::аудит не состоялся: состояние гейта не менялось 20 минут ($active)"
+              exit 1
+            fi
+            sleep 30
+          done
   browser-audit:
+    needs: wait-for-releases
+    # The audit holds the same production gate for its whole run: a release triggered while the
+    # audit runs waits instead of restarting the site under test. queue: max is required here too:
+    # an incoming run with the default queue would again replace the pending release.
+    concurrency:
+      group: production-release-gate
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:

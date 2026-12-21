@@ -6,8 +6,58 @@ on:
     branches: [main]
     paths:
       - 'cms/**'
-      - 'src/lib/**'
+      - 'src/components/configuration-comparison/model/frame-data.ts'
+      - 'src/components/configuration-comparison/model/types.ts'
+      - 'src/components/use-mobile-form-reveal.ts'
+      - 'src/consent/cleanup.ts'
+      - 'src/consent/types.ts'
       - 'src/data/webp-assets.json'
+      - 'src/lib/catalog/collection.ts'
+      - 'src/lib/catalog/configuration-content.ts'
+      - 'src/lib/catalog/configuration-rules.ts'
+      - 'src/lib/catalog/display-price.ts'
+      - 'src/lib/catalog/filters.ts'
+      - 'src/lib/catalog/fixture-provider.ts'
+      - 'src/lib/catalog/frame-tiers.ts'
+      - 'src/lib/catalog/order.ts'
+      - 'src/lib/catalog/project-configurations-data.ts'
+      - 'src/lib/catalog/project-hero-data.ts'
+      - 'src/lib/catalog/project-plans-data.ts'
+      - 'src/lib/catalog/projects.ts'
+      - 'src/lib/catalog/session.ts'
+      - 'src/lib/catalog/tiers.ts'
+      - 'src/lib/catalog/types.ts'
+      - 'src/lib/cms/react-content.ts'
+      - 'src/lib/independent-review-content.ts'
+      - 'src/lib/independent-review-posters.ts'
+      - 'src/lib/lead-attribution.ts'
+      - 'src/lib/leads.ts'
+      - 'src/lib/locale.ts'
+      - 'src/lib/managed-redirects.ts'
+      - 'src/lib/media.ts'
+      - 'src/lib/messengers.ts'
+      - 'src/lib/metrica-form-goals.ts'
+      - 'src/lib/metrica-goals.json'
+      - 'src/lib/monitoring.ts'
+      - 'src/lib/mortgage/calc.ts'
+      - 'src/lib/mortgage/index.ts'
+      - 'src/lib/mortgage/programs.ts'
+      - 'src/lib/mortgage/projects.ts'
+      - 'src/lib/mortgage/routes.ts'
+      - 'src/lib/open-day-metadata.ts'
+      - 'src/lib/open-day/content.ts'
+      - 'src/lib/record-id.ts'
+      - 'src/lib/redirect-rules.ts'
+      - 'src/lib/region-traffic.ts'
+      - 'src/lib/regional-suffix.ts'
+      - 'src/lib/request-limits.ts'
+      - 'src/lib/request-security.ts'
+      - 'src/lib/roistat-phone.ts'
+      - 'src/lib/roistat-visit.ts'
+      - 'src/lib/story-project-details.ts'
+      - 'src/lib/submit-lead.ts'
+      - 'src/lib/vk-pixel.ts'
+      - 'scripts/check-cms-image-paths.mjs'
       - '.github/workflows/cms-image.yml'
   workflow_dispatch:
 
@@ -15,10 +65,14 @@ permissions:
   contents: read
   packages: write
 
-# A later push waits. Canceling would leave a migration and a deploy half-finished.
+# cancel-in-progress: false protects the running deploy from being cancelled, so a migration is
+# not cut in half. queue: max keeps up to 100 pending runs instead of the single waiting slot
+# that a new arrival replaces, so queues hold releases instead of dropping them.
+# One production gate is shared with the site release and the scheduled browser audit.
 concurrency:
-  group: cms-release-main
+  group: production-release-gate
   cancel-in-progress: false
+  queue: max
 
 jobs:
   verify:
@@ -50,6 +104,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: cms/package-lock.json
+      - name: Проверить пути пересборки CMS
+        run: node scripts/check-cms-image-paths.mjs
       - name: Установить зависимости CMS
         working-directory: cms
         run: npm ci --no-audit --no-fund
@@ -176,7 +232,47 @@ jobs:
     environment: cms-production
     permissions:
       contents: none
+      actions: read
     steps:
+      # Спутник к queue: max: после переупорядочивания очереди старый запуск может доехать позже
+      # нового и откатить CMS. Раннер не видит Docker socket, поэтому sha живого выпуска берём
+      # из head_sha последнего успешного запуска — образом этот же коммит и помечен.
+      - name: Не выпускать устаревший коммит
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request
+          from datetime import datetime
+
+          def fetch(url):
+              def once():
+                  request = urllib.request.Request(url, headers={
+                      'Accept': 'application/vnd.github+json',
+                      'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN'],
+                      'User-Agent': 'release-guard',
+                  })
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      return json.load(response)
+              try:
+                  return once()
+              except Exception:
+                  return once()
+
+          def at(value):
+              return datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+          base = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY']
+          try:
+              own = at(fetch(base + '/actions/runs/' + os.environ['GITHUB_RUN_ID'])['created_at'])
+              newest = (fetch(base + '/actions/workflows/cms-image.yml/runs?status=success&per_page=1').get('workflow_runs') or [{}])[0]
+          except Exception:
+              print('::error::не удалось проверить, выкачен ли более поздний выпуск')
+              sys.exit(1)
+          if newest.get('created_at') and at(newest['created_at']) > own and newest.get('head_sha') != os.environ['GITHUB_SHA']:
+              print('::error::устарел: прод не тронут; живой выпуск ' + (newest.get('head_sha') or 'sha неизвестен') + '; ' + newest.get('html_url', ''))
+              sys.exit(1)
+          PY
       - name: Выпустить обновление через защищённый серверный скрипт
         env:
           IMAGE: ghcr.io/nikita-yakuschenko/avgst-cms@${{ needs.publish.outputs.digest }}

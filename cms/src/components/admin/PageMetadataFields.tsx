@@ -5,6 +5,7 @@ import { Input } from '../ui/input'
 import type { SelectFieldClientProps, TextFieldClientProps } from 'payload'
 import { Badge } from '../ui/badge'
 import { ChoiceSelect } from './ChoiceSelect'
+import { DirtyStateGuard } from './DirtyStateGuard'
 import { DraftLeavePrompt } from './DraftLeavePrompt'
 import { ProjectCopyButton } from './ProjectCopyButton'
 import { UnpublishedChanges } from './UnpublishedChanges'
@@ -128,6 +129,7 @@ export function ProjectRecordMetadata() {
     {code && <span className="project-record-code" title="Код проекта">{code}</span>}
     {id && <ProjectCopyButton />}
     {!id && <DraftLeavePrompt />}
+    <DirtyStateGuard />
     <UnpublishedChanges />
   </RecordMetadata>
 }

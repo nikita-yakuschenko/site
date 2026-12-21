@@ -14,6 +14,7 @@ export const REGISTERED_BLOCKS = [
   'leadForm',
   'projectsCatalog',
   'faq',
+  'quiz',
 ] as const
 
 export type RegisteredBlock = (typeof REGISTERED_BLOCKS)[number]

@@ -7,6 +7,7 @@ import {
   IconUsers,
 } from "@tabler/icons-react";
 import Image from "next/image";
+import Link from "next/link";
 import { isRegisteredBlock } from "../blocks/registry";
 import { copy, nbspText } from "../lib/copy";
 import { mediaUrl, optimizedSrc } from "../lib/media";
@@ -27,6 +28,7 @@ import { IndependentReview } from "./independent-review";
 import { LeadDialogButton } from "./lead-dialog";
 import { LeadForm } from "./lead-form";
 import { PopularProjects } from "./popular-projects";
+import { QuizBlockLazy } from "./quiz-block-lazy";
 import { ReferralProgram } from "./referral-program";
 import { VideoTestimonials } from "./video-testimonials";
 import { SeriesBento } from "./series-bento";
@@ -144,6 +146,9 @@ function TextSection({ block }: { block: LayoutBlock }) {
 
 function MortgageShowcase({ block }: { block: LayoutBlock }) {
   const offer = copy.familyMortgage;
+  /* Лендинг может показать свой заголовок и лид, не меняя общий блок главной. */
+  const heading = block.heading ? String(block.heading) : null;
+  const lead = block.body ? String(block.body) : null;
   const partners = [
     { name: "СберБанк", src: "/logos/banks/sber.svg" },
     { name: "ВТБ", src: "/logos/banks/vtb.svg" },
@@ -167,22 +172,24 @@ function MortgageShowcase({ block }: { block: LayoutBlock }) {
               <p className="eyebrow">Семейная ипотека</p>
             ) : null}
             <h2 id="mortgage-showcase-title" data-cms-content-connected>
-              {nbspText(offer.headingLine)}
-              <span className="mortgage-family__heading-tail">
-                {nbspText(offer.headingBefore)}
-                <em>{offer.headingRate}</em>
-                {nbspText(offer.headingRateSuffix)}
-              </span>
+              {heading ? nbspText(heading) : <>
+                {nbspText(offer.headingLine)}
+                <span className="mortgage-family__heading-tail">
+                  {nbspText(offer.headingBefore)}
+                  <em>{offer.headingRate}</em>
+                  {nbspText(offer.headingRateSuffix)}
+                </span>
+              </>}
             </h2>
-            <p data-cms-content-connected>{nbspText(offer.lead)}</p>
+            <p data-cms-content-connected>{nbspText(lead || offer.lead)}</p>
             <div className="mortgage-family__actions">
               <a className="btn btn-yellow" href="/family-mortgage" data-cms-content-connected>
                 {copy.mortgageCalcCta}
                 <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
               </a>
-              <a className="mortgage-family__more" href="/catalog" data-cms-content-connected>
+              <Link className="mortgage-family__more" href="/catalog" data-cms-content-connected>
                 {copy.mortgageChooseProject}
-              </a>
+              </Link>
             </div>
           </div>
         </div>
@@ -580,6 +587,19 @@ export function BlockRenderer({
         if (block.blockType === "projectsCatalog") {
           return (
             <PopularProjects key={index} block={block} projects={projects} />
+          );
+        }
+        if (block.blockType === "quiz") {
+          // Нет данных или квиз невалиден — QuizBlockLazy вернёт null.
+          return (
+            <QuizBlockLazy
+              key={index}
+              quiz={block.quiz}
+              heading={block.heading ? String(block.heading) : undefined}
+              submitLabel={
+                block.submitLabel ? String(block.submitLabel) : undefined
+              }
+            />
           );
         }
         if (block.blockType === "faq") return <Faq key={index} block={block} />;

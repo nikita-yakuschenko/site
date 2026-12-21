@@ -19,7 +19,7 @@ export const LeadDelivery: GlobalConfig = {
   // Глобал не удаляется, поэтому только afterChange.
   hooks: { afterChange: [() => { notifySiteRevalidate(['settings']) }] },
   fields: [
-    { name: 'mode', label: 'Способ отправки', type: 'select', required: true, defaultValue: 'disabled', options: [{ value: 'disabled', label: 'Отключено' }, { value: 'test', label: 'Тестовый обработчик' }, { value: 'webhook', label: 'API / вебхук' }, { value: 'roistat', label: 'Roistat (универсальный вебхук)' }], admin: { description: 'Сделку в Битрикс24 создаёт Roistat. Адрес вебхука и счётчики задаются в интеграциях.' } },
+    { name: 'mode', label: 'Способ отправки', type: 'select', required: true, defaultValue: 'disabled', options: [{ value: 'disabled', label: 'Отключено' }, { value: 'test', label: 'Тестовый обработчик' }, { value: 'webhook', label: 'API / вебхук' }, { value: 'roistat', label: 'Roistat (универсальный вебхук)' }, { value: 'bitrix', label: 'Битрикс24 (сделка напрямую)' }], admin: { description: 'Куда передавать принятые заявки. Адрес, воронка и этап задаются ниже.' } },
     { name: 'deliveryEnabled', label: 'Передача включена', type: 'checkbox', defaultValue: true, admin: { hidden: true } },
     { name: 'roistatWebhookUrl', label: 'Адрес вебхука Roistat', type: 'text', admin: { hidden: true }, validate: (value: unknown) => roistatWebhookUrlError(value) || true },
     { name: 'roistatCounters', label: 'Счётчики Roistat', type: 'json', admin: { hidden: true } },
@@ -34,11 +34,14 @@ export const LeadDelivery: GlobalConfig = {
     { name: 'telegramUrl', label: 'Ссылка Telegram', type: 'text', admin: { hidden: true }, validate: (value: unknown) => !value || Boolean(normalizeMessengerUrl(value)) || 'Укажите ссылку HTTPS без логина и пароля' },
     { name: 'whatsappEnabled', label: 'WhatsApp включён', type: 'checkbox', defaultValue: true, admin: { hidden: true } },
     { name: 'whatsappPhone', label: 'Номер WhatsApp', type: 'text', admin: { hidden: true }, validate: (value: unknown) => !value || Boolean(normalizeMessengerPhone(value)) || 'Укажите номер: от 10 до 15 цифр' },
-    { name: 'url', label: 'Адрес API / вебхука', type: 'text', admin: { condition: data => data.mode === 'webhook' }, validate: (value: unknown, { siblingData }: { siblingData?: { mode?: string } }) => {
-      if (siblingData?.mode !== 'webhook') return true
+    { name: 'url', label: 'Адрес API / вебхука', type: 'text', admin: { condition: data => data.mode === 'webhook' || data.mode === 'bitrix' }, validate: (value: unknown, { siblingData }: { siblingData?: { mode?: string } }) => {
+      if (siblingData?.mode !== 'webhook' && siblingData?.mode !== 'bitrix') return true
       try { const url = new URL(String(value)); return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password ? true : 'Укажите адрес HTTP или HTTPS без логина и пароля' } catch { return 'Укажите адрес HTTP или HTTPS' }
     } },
     { name: 'authorizationEnv', label: 'Переменная окружения с заголовком Authorization', type: 'text', admin: { condition: data => data.mode === 'webhook', description: 'Необязательно. Например, CRM_AUTHORIZATION. Значение с токеном задаётся в окружении CMS.' }, validate: (value: unknown) => !value || typeof value === 'string' && /^[A-Z][A-Z0-9_]*$/.test(value) ? true : 'Укажите имя переменной окружения' },
+    { name: 'bitrixCategoryId', label: 'Воронка Битрикс24', type: 'text', admin: { condition: data => data.mode === 'bitrix', description: 'Номер воронки (CATEGORY_ID). Без него передача в Битрикс24 не выполняется.' }, validate: (value: unknown) => !value || /^\d+$/.test(String(value).trim()) || 'Укажите номер воронки цифрами' },
+    { name: 'bitrixStageId', label: 'Первый этап воронки', type: 'text', admin: { condition: data => data.mode === 'bitrix', description: 'Необязательно. По умолчанию C<воронка>:NEW.' }, validate: (value: unknown) => !value || /^C\d+:[A-Za-z0-9_]+$/.test(String(value).trim()) || 'Укажите этап в формате C87:NEW' },
+    { name: 'bitrixAssignedById', label: 'Ответственный, ID', type: 'text', admin: { condition: data => data.mode === 'bitrix', description: 'Необязательно. Числовой ID сотрудника Битрикс24.' }, validate: (value: unknown) => !value || /^\d+$/.test(String(value).trim()) || 'Укажите числовой ID сотрудника' },
   ],
   endpoints: [
     {
@@ -95,6 +98,8 @@ export const LeadSubmissions: CollectionConfig = {
     { name: 'typeSource', type: 'select', defaultValue: 'auto', options: ['auto', 'manual'], admin: { hidden: true } },
     { name: 'typeReason', type: 'text', admin: { hidden: true } },
     { name: 'title', type: 'text', label: 'Название сделки', admin: { hidden: true } },
+    { name: 'externalId', type: 'text', label: 'ID сделки в интеграции', admin: { hidden: true } },
+    { name: 'externalContactId', type: 'text', label: 'ID контакта в интеграции', admin: { hidden: true } },
     { name: 'requestId', type: 'text', label: 'Идентификатор отправки', required: true, unique: true, admin: { hidden: true } },
     { name: 'formId', type: 'text', label: 'Форма', required: true, admin: { hidden: true } },
     { name: 'status', type: 'select', label: 'Состояние', required: true, options: [{ value: 'pending', label: 'Передача' }, { value: 'test', label: 'Принято тестовым обработчиком' }, { value: 'sent', label: 'Передано интеграции' }, { value: 'failed', label: 'Ошибка передачи' }], admin: { hidden: true } },

@@ -17,6 +17,7 @@ import { LeadDelivery, LeadSubmissions } from './collections/LeadSubmissions'
 import { AutomationImports, AutomationJobs, AutomationSettings, EventRegistrations, Events, ReferralParticipants } from './collections/Automation'
 import { JournalReactions } from './collections/JournalReactions'
 import { createMedia } from './collections/Media'
+import { startBlockContentCacheInvalidation } from './collections/block-content-cache'
 import { withNumericIdGuard } from './collections/numeric-id'
 import { b24BindEndpoint, b24EventEndpoint, b24EventGetEndpoint, b24OauthEndpoint } from './b24/endpoints'
 import { readEnvironment } from './config/environment'
@@ -129,6 +130,9 @@ export default buildConfig({
     const backgroundTasks = !knownRole || role === 'primary'
     if (!backgroundTasks) payload.logger.warn('CMS_ROLE=web: фоновые задачи выключены этой ролью')
     const prepareContent = process.env.NEXT_PHASE !== 'phase-production-build' && process.env.npm_lifecycle_event !== 'build' && !process.env.DATABASE_URL?.includes('://build:build@')
+    // Кэш blocks/content у каждой реплики свой: подписка на NOTIFY сбрасывает соседние
+    // копии после правки. Во время сборки базы нет, поэтому подписка только в runtime.
+    if (prepareContent) startBlockContentCacheInvalidation(payload.db.pool)
     if (backgroundTasks && prepareContent) {
       try {
         const { ensureOpenDayContent } = await import('./seed/ensure-open-day-content')
