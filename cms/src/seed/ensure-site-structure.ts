@@ -5,6 +5,7 @@ import type { Payload } from 'payload'
 import { CATALOG_PROJECTS } from '../../../src/lib/catalog/projects'
 import type { CatalogProject } from '../../../src/lib/catalog/types'
 import { QUIZ_COPY, QUIZ_DELIVERY_COPY } from '../../../src/lib/quiz/copy'
+import { MODULAR_QUIZ, QUIZ_PLOT_MESSAGE } from '../../../src/lib/quiz/modular-quiz'
 import { priceKinds } from '../config/price-kinds'
 import { normalizeConfigurations } from '../config/project-configurations'
 import { fetchVideoMetaFromUrl } from '../config/video-meta'
@@ -119,98 +120,14 @@ function blockData(definition: SiteDefinition, refs: Map<string, { relationTo: '
   }
 }
 
-// Текст маркетолога для шага «участок»: переносим принятую формулировку в сид.
-const QUIZ_PLOT_MESSAGE = 'Соберём 3d модель генплана проекта и выполним посадку дома на вашем участке до начала строительства'
 const legacyIntroHeading = 'Получите расчет стоимости строительства вашего дома'
 const legacyContactHeading = 'Оставьте ваши контакты, мы отправим варианты проектов и расчет стоимости'
 const legacyPlotMessage = 'Соберём генплан проекта и выполним посадку дома на вашем участке до начала строительства (3D-модель).'
 
-// Тексты «Модульных домов» перенесены из прототипа квиза без редактуры.
-const modularQuiz = {
-  slug: 'modulnye-doma',
-  title: 'Модульные дома',
-  intro: {
-    heading: QUIZ_COPY.title,
-    text: QUIZ_COPY.lead,
-  },
-  questions: [
-    {
-      key: 'term',
-      title: 'Когда планируете начать строительство?',
-      message: 'В зависимости от сроков помогу выбрать наиболее подходящую технологию.',
-      allowBack: true,
-      options: [
-        { label: 'В ближайшие 1–3 месяца', value: 'soon', tags: ['fast'], weight: 2 },
-        { label: 'В течение 6 месяцев', value: 'half-year', tags: ['planned'], weight: 1 },
-        { label: 'В течение года', value: 'year', tags: [], weight: 0 },
-        { label: 'Пока смотрю варианты', value: 'exploring', tags: [], weight: 0 },
-      ],
-    },
-    {
-      key: 'area',
-      title: 'Какая площадь ближе?',
-      message: 'Подберу проекты под желаемую площадь.',
-      allowBack: true,
-      options: [
-        { label: 'До 80 м²', value: 'compact', tags: ['compact'], weight: 1 },
-        { label: '80–120 м²', value: 'middle', tags: ['middle'], weight: 2 },
-        { label: 'Больше 120 м²', value: 'large', tags: ['large'], weight: 3 },
-        { label: 'Нужна помощь с выбором', value: 'help', tags: [], weight: 0 },
-      ],
-    },
-    {
-      key: 'plot',
-      title: 'Есть ли у вас участок?',
-      message: QUIZ_PLOT_MESSAGE,
-      allowBack: true,
-      options: [
-        { label: 'Да', value: 'yes', tags: ['plot-ready'], weight: 1 },
-        { label: 'Нет', value: 'no', tags: ['plot-needed'], weight: 1 },
-      ],
-    },
-    {
-      key: 'payment',
-      title: 'Какую форму приобретения рассматриваете?',
-      message: 'Поможем выбрать программу, соберём документы и получить одобрение в банке.',
-      allowBack: true,
-      options: [
-        { label: 'Свои средства', value: 'cash', tags: ['cash'], weight: 2 },
-        { label: 'В ипотеку', value: 'mortgage', tags: ['mortgage'], weight: 2 },
-        { label: 'Кредит', value: 'credit', tags: ['credit'], weight: 1 },
-        { label: 'Пока не определился', value: 'undecided', tags: [], weight: 0 },
-      ],
-    },
-  ],
-  result: {
-    rules: [
-      { tags: ['mortgage'], minScore: 2, title: 'Посчитаем ипотеку под модульный дом', text: 'Подберём проекты и рассчитаем ежемесячный платёж по подходящей программе.', cta: { label: 'Смотреть проекты', href: '/catalog?series=modular' }, priority: 30 },
-      { tags: ['fast'], minScore: 2, title: 'Успеваем начать в этом сезоне', text: 'Проверим загрузку производства и предложим график, при котором дом успеет встать до холодов.', cta: { label: 'Обсудить сроки', href: '/contacts' }, priority: 20 },
-      { tags: ['large'], minScore: 3, title: 'Подберём просторный модульный дом', text: 'Покажем проекты больше 120 м² и варианты комплектации под большую семью.', cta: { label: 'Смотреть проекты', href: '/catalog?series=modular' }, priority: 10 },
-    ],
-    fallback: { title: 'Подберём дом под ваши ответы', text: 'Менеджер изучит ответы и предложит проекты с расчётом стоимости.', cta: { label: 'Смотреть проекты', href: '/catalog?series=modular' } },
-  },
-  contact: {
-    mode: 'onResult',
-    heading: QUIZ_COPY.contacts.title,
-    text: QUIZ_COPY.contacts.message,
-  },
-  manager: {
-    name: QUIZ_COPY.manager.name,
-    role: QUIZ_COPY.manager.role,
-    text: QUIZ_COPY.contacts.message,
-  },
-  final: {
-    title: QUIZ_DELIVERY_COPY.queued.title,
-    text: QUIZ_DELIVERY_COPY.queued.body,
-    cta: { label: 'Перейти к проектам', href: '/catalog' },
-  },
-  analytics: { goal: 'quiz_modular_lead' },
-}
-
 async function ensureQuizzes(payload: Payload) {
-  const found = await payload.find({ collection: 'quizzes', where: { slug: { equals: modularQuiz.slug } }, limit: 1, depth: 0, overrideAccess: true })
+  const found = await payload.find({ collection: 'quizzes', where: { slug: { equals: MODULAR_QUIZ.slug } }, limit: 1, depth: 0, overrideAccess: true })
   const existing = found.docs[0]
-  const quiz = existing ?? await payload.create({ collection: 'quizzes', draft: false, overrideAccess: true, data: { ...modularQuiz, _status: 'published' } as never })
+  const quiz = existing ?? await payload.create({ collection: 'quizzes', draft: false, overrideAccess: true, data: { ...MODULAR_QUIZ, _status: 'published' } as never })
   const created = existing ? 0 : 1
 
   // Старые тексты заменяются только по известным легаси-значениям: правки
@@ -282,18 +199,30 @@ async function ensureQuizzes(payload: Payload) {
 
 // «Модульные дома» — обычная редактируемая страница, а не штатная запись из
 // индекса сайта. Маркер в ProjectConfig не даёт создать её снова после удаления
-// в админке. Состав и порядок блоков повторяют кодовый маршрут.
+// в админке. Состав и порядок блоков повторяют кодовый маршрут: квиз вторым,
+// визит на площадку перед ипотекой.
 async function ensureModularPage(payload: Payload, refs: Map<string, { relationTo: 'blocks' | 'forms'; value: number }>) {
   const route = '/modulnye-doma'
+  const components = ['technicalHeader', 'mainHeader', 'hero', 'quiz', 'popularProjects', 'ExpositionVisit', 'mortgageShowcase', 'productionSection', 'contactsSection', 'leadForm', 'footer']
+  // Прежняя раскладка сида: правим только её, ручные перестановки в админке не трогаем.
+  const legacyOrder = ['technicalHeader', 'mainHeader', 'hero', 'popularProjects', 'quiz', 'mortgageShowcase', 'productionSection', 'contactsSection', 'leadForm', 'footer']
+  const keyById = new Map([...refs].map(([key, ref]) => [ref.value, key]))
+  const orderOf = (layout: unknown) => Array.isArray(layout) ? layout.flatMap(row => {
+    const component = (row as { component?: unknown })?.component
+    const id = typeof component === 'number' ? component : component && typeof component === 'object' && 'value' in component ? (component as { value: number }).value : undefined
+    const key = id ? keyById.get(id) : undefined
+    return key ? [key] : []
+  }) : []
+  const layout = components.flatMap(key => componentRow(refs, key))
   const marker = await payload.find({ collection: 'blocks', where: { key: { equals: 'ProjectConfig' } }, limit: 1, depth: 0, overrideAccess: true })
   const config = marker.docs[0]
   const defaults = config?.defaults && typeof config.defaults === 'object' ? config.defaults as Record<string, unknown> : {}
-  if (defaults[modularPageFlag] === true) return 'Страница «Модульные дома» уже создавалась.'
   const existing = await payload.find({ collection: 'pages', where: { route: { equals: route } }, limit: 1, depth: 0, overrideAccess: true })
-  let created = 0
-  if (!existing.docs[0]) {
-    const components = ['technicalHeader', 'mainHeader', 'hero', 'popularProjects', 'quiz', 'mortgageShowcase', 'productionSection', 'contactsSection', 'leadForm', 'footer']
-    const layout = components.flatMap(key => componentRow(refs, key))
+  const page = existing.docs[0]
+  let note = 'Страница «Модульные дома» уже есть.'
+  if (!page) {
+    // Удалённую страницу не восстанавливаем: так владелец может убрать её насовсем.
+    if (defaults[modularPageFlag] === true) return 'Страница «Модульные дома» уже создавалась.'
     await payload.create({
       collection: 'pages',
       draft: false,
@@ -310,10 +239,13 @@ async function ensureModularPage(payload: Payload, refs: Map<string, { relationT
         _status: 'published',
       },
     })
-    created = 1
+    note = 'Страница «Модульные дома» +1.'
+  } else if (JSON.stringify(orderOf(page.layout)) === JSON.stringify(legacyOrder)) {
+    await payload.update({ collection: 'pages', id: page.id, data: { layout }, overrideAccess: true })
+    note = 'Раскладка «Модульных домов» обновлена.'
   }
-  if (config) await payload.update({ collection: 'blocks', id: config.id, data: { defaults: { ...defaults, [modularPageFlag]: true } }, overrideAccess: true })
-  return created ? 'Страница «Модульные дома» +1.' : 'Страница «Модульные дома» уже есть.'
+  if (config && defaults[modularPageFlag] !== true) await payload.update({ collection: 'blocks', id: config.id, data: { defaults: { ...defaults, [modularPageFlag]: true } }, overrideAccess: true })
+  return note
 }
 
 async function ensureStories(payload: Payload) {

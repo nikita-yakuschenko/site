@@ -50,6 +50,7 @@ on:
       - 'src/lib/open-day/content.ts'
       - 'src/lib/quiz/copy.ts'
       - 'src/lib/quiz/feed.ts'
+      - 'src/lib/quiz/modular-quiz.ts'
       - 'src/lib/quiz/response.ts'
       - 'src/lib/quiz/score.ts'
       - 'src/lib/record-id.ts'

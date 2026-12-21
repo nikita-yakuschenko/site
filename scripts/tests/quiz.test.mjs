@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quizModel } from '../../src/lib/quiz/model.ts'
+import { MODULAR_QUIZ } from '../../src/lib/quiz/modular-quiz.ts'
 import { submitQuizResponse } from '../../src/lib/quiz/submit.ts'
 
 const validQuiz = {
@@ -56,6 +57,15 @@ test('quiz model carries the manager and final screen copy', () => {
   assert.deepEqual(model.final, { title: 'Заявка принята', text: 'Свяжемся с вами.', cta: { label: 'К проектам', href: '/catalog' } })
   assert.deepEqual(quizModel(validQuiz).manager, { name: '', role: '', text: '' })
   assert.equal(quizModel(validQuiz).final.cta, null)
+})
+
+test('fallback modular quiz from code is renderable when the CMS is unavailable', () => {
+  const model = quizModel(MODULAR_QUIZ)
+  assert.equal(model.slug, 'modulnye-doma')
+  assert.equal(model.contactMode, 'onResult')
+  assert.equal(model.questions.length, 4)
+  // Без валидного вопроса блок не нарисует карточку: проверяем весь набор.
+  assert.ok(model.questions.every(question => question.title && question.options.length))
 })
 
 function recorder(response = { ok: true, stored: true, delivery: 'queued' }) {
