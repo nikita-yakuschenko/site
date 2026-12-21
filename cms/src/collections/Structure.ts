@@ -27,7 +27,10 @@ function registry(slug: 'blocks' | 'forms', singular: string, plural: string): C
         if (isStandardRecord(slug, doc)) throw new Error(slug === 'forms' ? 'Штатная форма входит в структуру сайта и не удаляется.' : 'Штатный блок входит в структуру сайта и не удаляется.')
       }],
     },
-    admin: { useAsTitle: 'title', defaultColumns: ['title', 'key', 'updatedAt'], components: { edit: { beforeDocumentControls: ['./components/admin/PageMetadataFields#BlockRecordMetadata'] } } },
+    admin: { useAsTitle: 'title', defaultColumns: ['title', 'key', 'updatedAt'], components: {
+      edit: { beforeDocumentControls: ['./components/admin/PageMetadataFields#BlockRecordMetadata'] },
+      ...(slug === 'forms' ? { views: { list: { Component: './components/admin/FormsListView#FormsListView' } } } : {}),
+    } },
     fields: [
       { name: 'title', label: 'Название', type: 'text', required: true },
       ...(slug === 'blocks' ? [configurationTemplateFields] : []),
