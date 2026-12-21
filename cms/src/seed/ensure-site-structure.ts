@@ -4,12 +4,14 @@ import path from 'node:path'
 import type { Payload } from 'payload'
 import { CATALOG_PROJECTS } from '../../../src/lib/catalog/projects'
 import type { CatalogProject } from '../../../src/lib/catalog/types'
+import { QUIZ_COPY, QUIZ_DELIVERY_COPY } from '../../../src/lib/quiz/copy'
 import { priceKinds } from '../config/price-kinds'
 import { normalizeConfigurations } from '../config/project-configurations'
 import { fetchVideoMetaFromUrl } from '../config/video-meta'
 import { chromeByKey, heroParts, siteIndex, sitePages, type SiteDefinition } from './standard-site'
 
 const sampleFlag = 'sampleSeeded'
+const modularPageFlag = 'modularPageSeeded'
 const mimeByExtension: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif' }
 const uploaded = new Map<string, { id: number; url: string }>()
 let running: Promise<void> | undefined
@@ -67,12 +69,13 @@ async function run(payload: Payload) {
   }
   const samples = await ensureSampleProjects(payload)
   const quizNote = await ensureQuizzes(payload)
+  const modularPageNote = await ensureModularPage(payload, refs)
   const storyNote = await ensureStories(payload)
   const storyMetaNote = await enrichStoryVideoMeta(payload)
   await attachContentPhotos(payload)
   const { ensureOpenDayContent } = await import('./ensure-open-day-content')
   await ensureOpenDayContent(payload)
-  console.log(`Структура сайта: страниц +${createdPages}, блоков +${createdBlocks}. ${samples} ${quizNote} ${storyNote} ${storyMetaNote}`)
+  console.log(`Структура сайта: страниц +${createdPages}, блоков +${createdBlocks}. ${samples} ${quizNote} ${modularPageNote} ${storyNote} ${storyMetaNote}`)
 }
 
 function isUniqueValue(error: unknown) {
@@ -116,13 +119,19 @@ function blockData(definition: SiteDefinition, refs: Map<string, { relationTo: '
   }
 }
 
+// Текст маркетолога для шага «участок»: переносим принятую формулировку в сид.
+const QUIZ_PLOT_MESSAGE = 'Соберём 3d модель генплана проекта и выполним посадку дома на вашем участке до начала строительства'
+const legacyIntroHeading = 'Получите расчет стоимости строительства вашего дома'
+const legacyContactHeading = 'Оставьте ваши контакты, мы отправим варианты проектов и расчет стоимости'
+const legacyPlotMessage = 'Соберём генплан проекта и выполним посадку дома на вашем участке до начала строительства (3D-модель).'
+
 // Тексты «Модульных домов» перенесены из прототипа квиза без редактуры.
 const modularQuiz = {
   slug: 'modulnye-doma',
   title: 'Модульные дома',
   intro: {
-    heading: 'Получите расчет стоимости строительства вашего дома',
-    text: 'Ответьте на 4 вопроса, мы подберём проекты и\u00A0рассчитаем стоимость строительства и\u00A0ежемесячного платежа.',
+    heading: QUIZ_COPY.title,
+    text: QUIZ_COPY.lead,
   },
   questions: [
     {
@@ -152,7 +161,7 @@ const modularQuiz = {
     {
       key: 'plot',
       title: 'Есть ли у вас участок?',
-      message: 'Соберём генплан проекта и выполним посадку дома на вашем участке до начала строительства (3D-модель).',
+      message: QUIZ_PLOT_MESSAGE,
       allowBack: true,
       options: [
         { label: 'Да', value: 'yes', tags: ['plot-ready'], weight: 1 },
@@ -182,16 +191,56 @@ const modularQuiz = {
   },
   contact: {
     mode: 'onResult',
-    heading: 'Оставьте ваши контакты, мы отправим варианты проектов и расчет стоимости',
-    text: 'Спасибо, подберу варианты проектов и рассчитаю стоимость.',
+    heading: QUIZ_COPY.contacts.title,
+    text: QUIZ_COPY.contacts.message,
+  },
+  manager: {
+    name: QUIZ_COPY.manager.name,
+    role: QUIZ_COPY.manager.role,
+    text: QUIZ_COPY.contacts.message,
+  },
+  final: {
+    title: QUIZ_DELIVERY_COPY.queued.title,
+    text: QUIZ_DELIVERY_COPY.queued.body,
+    cta: { label: 'Перейти к проектам', href: '/catalog' },
   },
   analytics: { goal: 'quiz_modular_lead' },
 }
 
 async function ensureQuizzes(payload: Payload) {
   const found = await payload.find({ collection: 'quizzes', where: { slug: { equals: modularQuiz.slug } }, limit: 1, depth: 0, overrideAccess: true })
-  const quiz = found.docs[0] ?? await payload.create({ collection: 'quizzes', draft: false, overrideAccess: true, data: { ...modularQuiz, _status: 'published' } as never })
-  const created = found.docs[0] ? 0 : 1
+  const existing = found.docs[0]
+  const quiz = existing ?? await payload.create({ collection: 'quizzes', draft: false, overrideAccess: true, data: { ...modularQuiz, _status: 'published' } as never })
+  const created = existing ? 0 : 1
+
+  // Старые тексты заменяются только по известным легаси-значениям: правки
+  // редактора не перетираются. Вопросы, баллы, теги и правила не трогаем.
+  const patch: Record<string, unknown> = {}
+  if (existing) {
+    const intro = (existing.intro || {}) as Record<string, unknown>
+    const heading = !intro.heading || intro.heading === legacyIntroHeading ? QUIZ_COPY.title : intro.heading
+    const text = intro.text || QUIZ_COPY.lead
+    if (heading !== intro.heading || text !== intro.text) patch.intro = { ...intro, heading, text }
+
+    const contact = (existing.contact || {}) as Record<string, unknown>
+    const contactHeading = !contact.heading || contact.heading === legacyContactHeading ? QUIZ_COPY.contacts.title : contact.heading
+    const contactText = contact.text || QUIZ_COPY.contacts.message
+    if (contactHeading !== contact.heading || contactText !== contact.text) patch.contact = { ...contact, heading: contactHeading, text: contactText }
+
+    const manager = (existing.manager || {}) as Record<string, unknown>
+    const managerNext = { ...manager, name: manager.name || QUIZ_COPY.manager.name, role: manager.role || QUIZ_COPY.manager.role, text: manager.text || QUIZ_COPY.contacts.message }
+    if (JSON.stringify(managerNext) !== JSON.stringify(manager)) patch.manager = managerNext
+
+    const final = (existing.final || {}) as Record<string, unknown>
+    const finalCta = final.cta && typeof final.cta === 'object' && (final.cta as Record<string, unknown>).label ? final.cta : { label: 'Перейти к проектам', href: '/catalog' }
+    const finalNext = { ...final, title: final.title || QUIZ_DELIVERY_COPY.queued.title, text: final.text || QUIZ_DELIVERY_COPY.queued.body, cta: finalCta }
+    if (JSON.stringify(finalNext) !== JSON.stringify(final)) patch.final = finalNext
+
+    const questions = (existing.questions || []).map(question => question.key === 'plot' && (!question.message || question.message === legacyPlotMessage) ? { ...question, message: QUIZ_PLOT_MESSAGE } : question)
+    if (JSON.stringify(questions) !== JSON.stringify(existing.questions || [])) patch.questions = questions
+    if (Object.keys(patch).length) await payload.update({ collection: 'quizzes', id: existing.id, data: patch, draft: false, overrideAccess: true })
+  }
+
   const blocks = await payload.find({ collection: 'blocks', where: { key: { equals: 'quiz' } }, limit: 1, depth: 0, overrideAccess: true })
   const block = blocks.docs[0]
   if (block) {
@@ -199,14 +248,52 @@ async function ensureQuizzes(payload: Payload) {
     const index = parts.findIndex(part => part.key === 'quiz.quiz')
     const current = index >= 0 ? parts[index] : undefined
     const linked = typeof current?.quiz === 'number' ? current.quiz : current?.quiz && typeof current.quiz === 'object' ? (current.quiz as { id?: number }).id : undefined
-    if (linked !== quiz.id) {
+    const defaults = { ...((block.defaults as Record<string, unknown>) || {}), contentBinding: 'react', contentScope: '/modulnye-doma' }
+    const defaultsChanged = JSON.stringify(defaults) !== JSON.stringify(block.defaults || {})
+    if (linked !== quiz.id || defaultsChanged) {
       const next = { ...(current || { key: 'quiz.quiz', title: 'Квиз' }), quiz: quiz.id }
       if (index >= 0) parts[index] = next
       else parts.push(next)
-      await payload.update({ collection: 'blocks', id: block.id, data: { parts }, overrideAccess: true })
+      await payload.update({ collection: 'blocks', id: block.id, data: { parts, defaults }, overrideAccess: true })
     }
   }
-  return created ? 'Квизов +1.' : 'Квиз уже есть.'
+  return created ? 'Квизов +1.' : patch && Object.keys(patch).length ? 'Квиз дополнен.' : 'Квиз уже есть.'
+}
+
+// «Модульные дома» — обычная редактируемая страница, а не штатная запись из
+// индекса сайта. Маркер в ProjectConfig не даёт создать её снова после удаления
+// в админке. Состав и порядок блоков повторяют кодовый маршрут.
+async function ensureModularPage(payload: Payload, refs: Map<string, { relationTo: 'blocks' | 'forms'; value: number }>) {
+  const route = '/modulnye-doma'
+  const marker = await payload.find({ collection: 'blocks', where: { key: { equals: 'ProjectConfig' } }, limit: 1, depth: 0, overrideAccess: true })
+  const config = marker.docs[0]
+  const defaults = config?.defaults && typeof config.defaults === 'object' ? config.defaults as Record<string, unknown> : {}
+  if (defaults[modularPageFlag] === true) return 'Страница «Модульные дома» уже создавалась.'
+  const existing = await payload.find({ collection: 'pages', where: { route: { equals: route } }, limit: 1, depth: 0, overrideAccess: true })
+  let created = 0
+  if (!existing.docs[0]) {
+    const components = ['technicalHeader', 'mainHeader', 'hero', 'popularProjects', 'quiz', 'mortgageShowcase', 'productionSection', 'contactsSection', 'leadForm', 'footer']
+    const layout = components.flatMap(key => componentRow(refs, key))
+    await payload.create({
+      collection: 'pages',
+      draft: false,
+      overrideAccess: true,
+      data: {
+        importKey: `src/app/modulnye-doma/page.tsx:${route}`,
+        title: 'Модульные дома',
+        metaTitle: 'Модульные дома',
+        route,
+        kind: 'page',
+        redirect: null,
+        source: 'src/app/modulnye-doma/page.tsx',
+        layout,
+        _status: 'published',
+      },
+    })
+    created = 1
+  }
+  if (config) await payload.update({ collection: 'blocks', id: config.id, data: { defaults: { ...defaults, [modularPageFlag]: true } }, overrideAccess: true })
+  return created ? 'Страница «Модульные дома» +1.' : 'Страница «Модульные дома» уже есть.'
 }
 
 async function ensureStories(payload: Payload) {

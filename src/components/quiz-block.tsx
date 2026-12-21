@@ -113,9 +113,20 @@ function QuizView({
   const contacts = step === contactsStep
   const finished = phase === 'done'
   const deliveryKey: QuizDeliveryKey = receipt ? (receipt.stored ? receipt.delivery : 'noContact') : 'queued'
-  const finalCopy = QUIZ_DELIVERY_COPY[deliveryKey]
-  const message = contacts ? QUIZ_COPY.contacts.message : question?.message ?? ''
-  const title = heading?.trim() || QUIZ_COPY.title
+  const deliveryCopy = QUIZ_DELIVERY_COPY[deliveryKey]
+  // Финальный экран из CMS заменяет только «Заявка принята»; тестовый режим и
+  // ошибки передачи остаются с честным системным текстом.
+  const useCmsFinal = deliveryKey === 'queued' || deliveryKey === 'sent'
+  const finalCopy = useCmsFinal
+    ? { title: data.final.title || deliveryCopy.title, body: data.final.text || deliveryCopy.body }
+    : deliveryCopy
+  const finalCta = data.final.cta || { label: 'Перейти к проектам', href: '/catalog' }
+  const message = contacts ? data.manager.text || QUIZ_COPY.contacts.message : question?.message ?? ''
+  const title = heading?.trim() || data.intro.heading || QUIZ_COPY.title
+  const lead = data.intro.text || QUIZ_COPY.lead
+  const contactsHeading = data.contacts.heading || QUIZ_COPY.contacts.title
+  const managerName = data.manager.name || QUIZ_COPY.manager.name
+  const managerRole = data.manager.role || QUIZ_COPY.manager.role
   const buttonLabel = submitLabel?.trim() || QUIZ_COPY.submitLabel
 
   // Новый экран получает фокус на заголовке: с клавиатуры и в скринридере
@@ -284,7 +295,7 @@ function QuizView({
           {...noAutofillFormProps}
         >
           <h2 className="mquiz__title" ref={contacts && !finished ? headingRef : null} tabIndex={-1}>
-            {nbspText(QUIZ_COPY.contacts.title)}
+            {nbspText(contactsHeading)}
           </h2>
 
           <FloatingField label="Имя" labelId="mquiz-name-label">
@@ -408,8 +419,8 @@ function QuizView({
           {nbspText(finalCopy.title)}
         </h2>
         <p className="mquiz__done-text">{nbspText(finalCopy.body)}</p>
-        <Link className="btn btn-yellow" href="/catalog">
-          {nbspText('Перейти к проектам')}
+        <Link className="btn btn-yellow" href={finalCta.href}>
+          {nbspText(finalCta.label)}
         </Link>
       </div>
     ),
@@ -420,7 +431,7 @@ function QuizView({
       <div className="section__inner">
         <div className="mquiz__head">
           <h1>{nbspText(title)}</h1>
-          <p className="mquiz__lead">{nbspText(QUIZ_COPY.lead)}</p>
+          <p className="mquiz__lead">{nbspText(lead)}</p>
         </div>
 
         <div className="mquiz__layout">
@@ -428,14 +439,14 @@ function QuizView({
             <Image
               className="mquiz__photo"
               src={QUIZ_COPY.manager.photo}
-              alt={`${QUIZ_COPY.manager.name}, ${QUIZ_COPY.manager.role.toLowerCase()}`}
+              alt={`${managerName}, ${managerRole.toLowerCase()}`}
               width={512}
               height={512}
               sizes="(min-width: 1024px) 280px, 64px"
             />
             <div>
-              <p className="mquiz__manager-name">{nbspText(QUIZ_COPY.manager.name)}</p>
-              <p className="mquiz__manager-role">{nbspText(QUIZ_COPY.manager.role)}</p>
+              <p className="mquiz__manager-name">{nbspText(managerName)}</p>
+              <p className="mquiz__manager-role">{nbspText(managerRole)}</p>
             </div>
             <p className="mquiz__message">{nbspText(message)}</p>
           </aside>

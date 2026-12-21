@@ -9,6 +9,10 @@ import type { PublicQuiz, QuizContactMode, QuizOption } from './types'
  */
 export type QuizModel = {
   slug: string
+  intro: { heading: string; text: string }
+  manager: { name: string; role: string; text: string }
+  contacts: { heading: string; text: string }
+  final: { title: string; text: string; cta: { label: string; href: string } | null }
   questions: {
     key: string
     title: string
@@ -46,8 +50,17 @@ export function quizModel(value: unknown): QuizModel | null {
     : []
   if (!questions.length || questions.some(question => !question.title || !question.options.length)) return null
   const mode = quiz.contact?.mode
+  const manager = quiz.manager
+  const final = quiz.final
+  const cta = final?.cta && text(final.cta.label) && text(final.cta.href)
+    ? { label: text(final.cta.label), href: text(final.cta.href) }
+    : null
   return {
     slug,
+    intro: { heading: text(quiz.intro?.heading), text: text(quiz.intro?.text) },
+    manager: { name: text(manager?.name), role: text(manager?.role), text: text(manager?.text) },
+    contacts: { heading: text(quiz.contact?.heading), text: text(quiz.contact?.text) },
+    final: { title: text(final?.title), text: text(final?.text), cta },
     questions,
     contactMode: mode === 'never' || mode === 'always' ? mode : 'onResult',
   }

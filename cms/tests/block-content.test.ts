@@ -69,6 +69,30 @@ test('blocks/content returns saved block copy for the requested route only', asy
   })
 })
 
+test('blocks/content returns quiz copy and the linked slug for the page', async () => {
+  const docs = [{
+    key: 'quiz',
+    defaults: { contentBinding: 'react', contentScope: '/modulnye-doma' },
+    parts: [
+      { key: 'quiz.heading', title: 'Заголовок', text: 'Подберём дом', textMore: null, href: null, image: null },
+      { key: 'quiz.intro', title: 'Описание', text: 'Ответьте на четыре вопроса.', textMore: null, href: null, image: null },
+      { key: 'quiz.quiz', title: 'Квиз', quiz: { slug: 'modulnye-doma' } },
+    ],
+  }]
+  const req = cachedReq('http://cms.test/api/blocks/content?all=1&route=/modulnye-doma', async () => ({ docs }))
+  await withSiteEnv(async () => {
+    const body = await (await blockContentEndpoint.handler!(req as never)).json() as { blocks: { key: string; scope: string; parts: { key: string; title: string; text: string; quiz?: string }[] }[] }
+    const quiz = body.blocks.find(block => block.key === 'quiz')
+    assert.ok(quiz, 'блок квиза должен попасть в ответ маршрута')
+    assert.equal(quiz!.scope, '/modulnye-doma')
+    assert.deepEqual(quiz!.parts.map(part => [part.key, part.text, part.quiz]), [
+      ['quiz.heading', 'Подберём дом', undefined],
+      ['quiz.intro', 'Ответьте на четыре вопроса.', undefined],
+      ['quiz.quiz', '', 'modulnye-doma'],
+    ])
+  })
+})
+
 function cachedReq(url: string, find: () => Promise<{ docs: unknown[] }>) {
   return {
     url,

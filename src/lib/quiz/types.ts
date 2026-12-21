@@ -43,6 +43,18 @@ export type QuizContact = {
   text: string
 }
 
+export type QuizManager = {
+  name: string
+  role: string
+  text: string
+}
+
+export type QuizFinal = {
+  title: string
+  text: string
+  cta: QuizCallToAction | null
+}
+
 export type PublicQuiz = {
   slug: string
   title: string
@@ -50,6 +62,8 @@ export type PublicQuiz = {
   questions: QuizQuestion[]
   result: { rules: QuizResultRule[]; fallback: QuizResult }
   contact: QuizContact
+  manager: QuizManager
+  final: QuizFinal
   analytics: { goal: string }
 }
 

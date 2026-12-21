@@ -31,6 +31,8 @@ const quizDoc = {
     fallback: { title: 'Подберём', text: 'Менеджер предложит проекты.', cta: { label: '', href: '' } },
   },
   contact: { mode: 'nonsense', heading: 'Контакты', text: 'Пришлём варианты.' },
+  manager: { name: 'Дмитрий', role: 'Менеджер', text: 'Подберу проекты.' },
+  final: { title: 'Заявка принята', text: 'Свяжемся с вами.', cta: { label: 'К проектам', href: '/catalog' } },
   analytics: { goal: 'quiz_modular_lead' },
 }
 
@@ -60,6 +62,8 @@ test('the public quiz feed normalizes options, tags and the contact mode', async
   assert.equal(quiz.questions[0].allowBack, true)
   assert.equal(quiz.result.rules[0].priority, 30)
   assert.equal(quiz.result.fallback.cta, null)
+  assert.deepEqual(quiz.manager, { name: 'Дмитрий', role: 'Менеджер', text: 'Подберу проекты.' })
+  assert.deepEqual(quiz.final, { title: 'Заявка принята', text: 'Свяжемся с вами.', cta: { label: 'К проектам', href: '/catalog' } })
 })
 
 test('the feed reads only a published quiz with this slug', async t => {
@@ -108,6 +112,8 @@ const publishedQuiz: PublicQuiz = {
   title: 'Модульные дома',
   intro: { heading: '', text: '' },
   contact: { mode: 'onResult', heading: '', text: '' },
+  manager: { name: '', role: '', text: '' },
+  final: { title: '', text: '', cta: null },
   analytics: { goal: '' },
   ...quiz,
 }

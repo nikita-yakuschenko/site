@@ -792,6 +792,25 @@ export interface Quiz {
     heading?: string | null;
     text?: string | null;
   };
+  /**
+   * Показывается рядом с квизом: имя, роль и сообщение на экране контактов.
+   */
+  manager?: {
+    name?: string | null;
+    role?: string | null;
+    text?: string | null;
+  };
+  /**
+   * Экран после принятой заявки. Заголовок, текст и кнопка.
+   */
+  final?: {
+    title?: string | null;
+    text?: string | null;
+    cta?: {
+      label?: string | null;
+      href?: string | null;
+    };
+  };
   analytics?: {
     /**
      * Идентификатор цели, которая отправляется после сохранённой заявки.
@@ -2426,6 +2445,25 @@ export interface QuizzesSelect<T extends boolean = true> {
         mode?: T;
         heading?: T;
         text?: T;
+      };
+  manager?:
+    | T
+    | {
+        name?: T;
+        role?: T;
+        text?: T;
+      };
+  final?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        cta?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
       };
   analytics?:
     | T

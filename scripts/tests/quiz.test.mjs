@@ -46,6 +46,18 @@ test('quiz model keeps option labels and values apart and defaults contact mode'
   assert.equal(quizModel({ ...validQuiz, contact: undefined }).contactMode, 'onResult')
 })
 
+test('quiz model carries the manager and final screen copy', () => {
+  const model = quizModel({
+    ...validQuiz,
+    manager: { name: 'Дмитрий', role: 'Менеджер', text: 'Подберу проекты.' },
+    final: { title: 'Заявка принята', text: 'Свяжемся с вами.', cta: { label: 'К проектам', href: '/catalog' } },
+  })
+  assert.deepEqual(model.manager, { name: 'Дмитрий', role: 'Менеджер', text: 'Подберу проекты.' })
+  assert.deepEqual(model.final, { title: 'Заявка принята', text: 'Свяжемся с вами.', cta: { label: 'К проектам', href: '/catalog' } })
+  assert.deepEqual(quizModel(validQuiz).manager, { name: '', role: '', text: '' })
+  assert.equal(quizModel(validQuiz).final.cta, null)
+})
+
 function recorder(response = { ok: true, stored: true, delivery: 'queued' }) {
   const calls = []
   const request = async (url, init) => {
