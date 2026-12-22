@@ -328,6 +328,9 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
      (шаг оплаты). 48 — высота однострочного варианта, 8 — зазор сетки.
      При новых вопросах пересчитать. */
   min-height: calc(4 * 48px + 3 * 8px);
+  /* Firefox и Safari растягивают строки под min-height: на шаге с двумя
+     вариантами каждый вырастал вдвое. Строки держим по 48 px у верха. */
+  align-content: start;
   margin: 0;
   padding: 0;
   border: 0;
