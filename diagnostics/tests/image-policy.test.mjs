@@ -4,7 +4,7 @@ import { expectedCMSImageOptimization, runtimeSeverity } from '../model.ts'
 
 const origin = 'http://127.0.0.1:3000'
 const cms = 'https://cms.avgst.ru/api/media/file/photo.webp'
-const request = (source = cms, width = '640', quality = '75') => `${origin}/_next/image?${new URLSearchParams({ url: source, w: width, q: quality })}`
+const request = (source = cms, width = '828', quality = '75') => `${origin}/_next/image?${new URLSearchParams({ url: source, w: width, q: quality })}`
 
 test('responsive CMS photos use the existing bounded optimizer contract', () => {
   assert.equal(expectedCMSImageOptimization(request(), origin), true)
@@ -15,7 +15,7 @@ test('responsive CMS photos use the existing bounded optimizer contract', () => 
 
 test('old Tilda journal covers are resized by the same optimizer', () => {
   const tilda = 'https://static.tildacdn.com/tild3633-3835-4331-b534-653936656537/photo.jpg'
-  assert.equal(expectedCMSImageOptimization(request(tilda, '640', '75'), origin), true)
+  assert.equal(expectedCMSImageOptimization(request(tilda, '828', '75'), origin), true)
 })
 
 test('local assets and all other sources remain blocking optimizer findings', () => {
@@ -26,7 +26,7 @@ test('local assets and all other sources remain blocking optimizer findings', ()
 })
 
 test('unbounded sizes, qualities and altered query contracts are rejected', () => {
-  for (const url of [request(cms, '99999'), request(cms, '640', '1'), request(cms, '2560', '75'), request(cms, '640', '100'), request() + '&w=1920', request() + '&extra=1', request().replace('q=75', ''), request().replace(origin, 'https://other.test'), 'invalid']) {
+  for (const url of [request(cms, '99999'), request(cms, '640'), request(cms, '828', '1'), request(cms, '2560', '75'), request(cms, '828', '100'), request() + '&w=1920', request() + '&extra=1', request().replace('q=75', ''), request().replace(origin, 'https://other.test'), 'invalid']) {
     assert.equal(expectedCMSImageOptimization(url, origin), false, url)
   }
 })

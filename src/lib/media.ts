@@ -3,7 +3,9 @@ import { mediaUrl } from './media-url'
 
 export { mediaUrl }
 
-const imageWidths = [32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1280, 1920, 2048]
+// Один набор ширин: те же кадры CMS собирает лениво (cms/src/config/media-fit.ts)
+// и те же разрешает оптимизатор (deviceSizes в next.config.ts).
+export const IMAGE_WIDTHS = [384, 828, 1200, 1920]
 const imageQualities = [45, 60, 75, 80, 85, 90, 95]
 
 function isCMSPhoto(src: string): boolean {
@@ -24,7 +26,7 @@ export function canOptimizeImage(src: string): boolean {
 }
 
 function nearestWidth(width: number): number {
-  return imageWidths.find(value => value >= width) ?? 2048
+  return IMAGE_WIDTHS.find(value => value >= width) ?? Math.max(...IMAGE_WIDTHS)
 }
 
 function nearestQuality(quality: number): number {

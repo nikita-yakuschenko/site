@@ -489,7 +489,7 @@ export function HeroCarousel({
       ]
     : slots.map((promo) => ({ promo, key: promo.heading, clone: false }));
 
-  const desktopSet = optimizedSrcSet(shown.image, [1080, 1920])
+  const desktopSet = optimizedSrcSet(shown.image, [1200, 1920])
   const mobileSet = shown.imageMobile ? optimizedSrcSet(shown.imageMobile, [384, 828], 45) : ''
 
   // React resource hints are hoisted into the document head during SSR.
@@ -614,7 +614,7 @@ export function HeroCarousel({
                             playsInline
                           />
                         ) : (
-                          <img src={optimizedSrc(promo.image ?? '', 640)} srcSet={optimizedSrcSet(promo.image ?? '', [384, 640, 828])} sizes="(max-width: 899px) 70vw, 320px" alt="" loading="lazy" decoding="async" fetchPriority="low" />
+                          <img src={optimizedSrc(promo.image ?? '', 828)} srcSet={optimizedSrcSet(promo.image ?? '', [384, 828])} sizes="(max-width: 899px) 70vw, 320px" alt="" loading="lazy" decoding="async" fetchPriority="low" />
                         )}
                       </span>
                     ) : null}
