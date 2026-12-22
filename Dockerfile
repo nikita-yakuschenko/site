@@ -35,6 +35,12 @@ COPY --from=builder /app/passports ./passports
 COPY --from=builder /app/node_modules/geist/dist/fonts/geist-sans ./node_modules/geist/dist/fonts/geist-sans
 COPY --from=builder /app/public/logo.svg /app/public/logo_lg.svg ./public/
 
+# Оптимизатор next/image пишет в <distDir>/cache/images. Каталог должен быть в образе:
+# том Dokploy копирует владельца отсюда, иначе Node получит permission denied.
+RUN mkdir -p /app/.next/cache/images \
+ && chown -R nextjs:nodejs /app/.next/cache \
+ && chmod 755 /app/.next/cache /app/.next/cache/images
+
 USER nextjs
 EXPOSE 3000
 

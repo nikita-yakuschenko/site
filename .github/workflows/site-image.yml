@@ -73,7 +73,7 @@ jobs:
     timeout-minutes: 30
     environment: site-production
     permissions:
-      contents: none
+      contents: read
       packages: none
       actions: read
     steps:
@@ -116,8 +116,28 @@ jobs:
               print('::error::устарел: прод не тронут; живой выпуск ' + (newest.get('head_sha') or 'sha неизвестен') + '; ' + newest.get('html_url', ''))
               sys.exit(1)
           PY
+      # Готовим прогрев до деплоя: сбой checkout после выпуска покрасил бы уже
+      # успешный выпуск в красный. Здесь он останавливает job до изменений в проде.
+      - name: Получить скрипт прогрева
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          fetch-depth: 1
+      - name: Подготовить Node.js для прогрева
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Выпустить проверенный образ через Dokploy
         env:
           IMAGE: ghcr.io/nikita-yakuschenko/avgst-site@${{ needs.publish.outputs.digest }}
           REVISION: ${{ github.sha }}
         run: sudo -- /usr/local/sbin/avgst-site-release "$IMAGE" "$REVISION"
+      # Кэш вариантов next/image живёт в контейнере и после выпуска пуст. Прогрев идёт
+      # по одной-две картинки: пачка холодных промахов упирается в 7-секундный таймаут и отдаёт 504.
+      # Не-200 скрипт только логирует: частичные ошибки не должны валить выпуск.
+      - name: Прогреть варианты изображений
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          WARM_BASE_URL: https://avgst.ru
+        run: node scripts/warm-images.mjs
