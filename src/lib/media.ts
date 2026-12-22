@@ -45,13 +45,15 @@ export function resizedSrc(src: string, width: number, quality = 75): string {
   return `/_next/image?url=${encodeURIComponent(storedSource(src))}&w=${size}&q=${q}`
 }
 
-export function resizedSrcSet(src: string, widths: number[], quality = 75): string {
+export function resizedSrcSet(src: string, widths: number[], quality = 75, sourceWidth?: number | null): string {
   const seen = new Set<number>()
   return widths.flatMap(width => {
     const size = nearestWidth(width)
-    if (seen.has(size)) return []
-    seen.add(size)
-    return [`${resizedSrc(src, size, quality)} ${size}w`]
+    // Optimizer не увеличивает файл: дескриптор больше исходника заставил бы браузер растягивать его.
+    const actual = sourceWidth && sourceWidth > 0 ? Math.min(size, sourceWidth) : size
+    if (seen.has(actual)) return []
+    seen.add(actual)
+    return [`${resizedSrc(src, size, quality)} ${actual}w`]
   }).join(', ')
 }
 
@@ -68,8 +70,8 @@ export function optimizedSrc(src: string, width?: number, quality = 75): string 
   catch { return src }
 }
 
-export function optimizedSrcSet(src: string, widths: number[], quality?: number): string {
-  if (isCMSPhoto(src)) return resizedSrcSet(src, widths, quality)
+export function optimizedSrcSet(src: string, widths: number[], quality?: number, sourceWidth?: number | null): string {
+  if (isCMSPhoto(src)) return resizedSrcSet(src, widths, quality, sourceWidth)
   return optimizedSrc(src)
 }
 

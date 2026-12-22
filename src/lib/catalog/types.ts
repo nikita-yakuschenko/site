@@ -119,6 +119,8 @@ export type CatalogProject = {
   /** Дата обновления записи в CMS: только для lastmod в карте сайта. */
   updatedAt?: string
   mobileImageUrl?: string | null
+  /** Ширина мобильного файла в CMS: ограничивает srcset фактическим размером. */
+  mobileImageWidth?: number | null
   slug: string
   name: string
   area: string
@@ -132,6 +134,8 @@ export type CatalogProject = {
   regionalPrices?: Partial<Record<'nn' | 'msk', number>>
   regionalSpecialPrices?: Partial<Record<'nn' | 'msk', number>>
   imageUrl: string
+  /** Ширина десктопного файла в CMS: ограничивает srcset фактическим размером. */
+  imageWidth?: number | null
   technologyBadge: string
   series: CatalogSeries
   technology: CatalogTechnology

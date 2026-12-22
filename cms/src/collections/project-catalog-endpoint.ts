@@ -19,6 +19,8 @@ export const projectCatalogEndpoint: Endpoint = {
       const url = typeof photo === 'object' && photo && 'url' in photo && typeof photo.url === 'string' ? photo.url : fallback
       return url ? new URL(url, process.env.CMS_PUBLIC_URL).href : ''
     }
+    const mediaWidth = (photo: unknown): number | null =>
+      typeof photo === 'object' && photo && 'width' in photo && typeof photo.width === 'number' ? photo.width : null
     // Кадр может быть ещё не загружен. Такой проект остаётся в каталоге:
     // иначе его адрес открывается страницей 404.
     const items: CatalogProject[] = projects.docs.map(record => {
@@ -41,7 +43,7 @@ export const projectCatalogEndpoint: Endpoint = {
         hasBuiltPhotos: record.builtContentSource === 'database' && Boolean(record.built?.some(row =>
           row.type !== 'video' && (row.photo ? typeof row.photo === 'object' && Boolean(row.photo.url) : Boolean(row.image?.trim())),
         )),
-        imageUrl: mediaURL(record.desktopImage, record.imageUrl), mobileImageUrl: mediaURL(record.mobileImage, record.mobileImageUrl) || null,
+        imageUrl: mediaURL(record.desktopImage, record.imageUrl), imageWidth: mediaWidth(record.desktopImage), mobileImageUrl: mediaURL(record.mobileImage, record.mobileImageUrl) || null, mobileImageWidth: mediaWidth(record.mobileImage),
         priceAmount: price && price > 0 ? price : null, priceLabel: fromPrice && fromPrice > 0 ? `от ${fromPrice.toLocaleString('ru-RU')} руб.` : 'Цена уточняется', regionalPrices, regionalSpecialPrices,
         description: record.searchDescription?.trim() || record.name,
         exteriors: (record.exteriors || []).map(row => mediaURL(row.photo, row.image)).filter(Boolean), interiors: (record.interiors || []).map(row => mediaURL(row.photo, row.image)).filter(Boolean), floorPlans: [],

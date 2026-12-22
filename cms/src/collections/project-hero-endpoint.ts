@@ -25,6 +25,7 @@ export const projectHeroEndpoint: Endpoint = {
     if (!record) return Response.json({ error: 'Главный экран не подключён' }, { status: 404 })
     const mediaURL = (image: typeof record.desktopImage) => image && typeof image === 'object' && image.url
       ? new URL(image.url, process.env.CMS_PUBLIC_URL).href : null
-    return Response.json({ projectId: record.code, slug: record.slug, name: record.name, technologyBadge: record.technologyBadge, areaValue: record.areaValue, floorsValue: record.floorsValue, bedrooms: record.bedrooms, bathrooms: record.bathrooms, imageUrl: mediaURL(record.desktopImage) || record.imageUrl, mobileImageUrl: mediaURL(record.mobileImage) || record.mobileImageUrl || null }, { headers: { 'Cache-Control': 'no-store' } })
+    const mediaWidth = (image: typeof record.desktopImage) => image && typeof image === 'object' && typeof image.width === 'number' ? image.width : null
+    return Response.json({ projectId: record.code, slug: record.slug, name: record.name, technologyBadge: record.technologyBadge, areaValue: record.areaValue, floorsValue: record.floorsValue, bedrooms: record.bedrooms, bathrooms: record.bathrooms, imageUrl: mediaURL(record.desktopImage) || record.imageUrl, imageWidth: mediaWidth(record.desktopImage), mobileImageUrl: mediaURL(record.mobileImage) || record.mobileImageUrl || null, mobileImageWidth: mediaWidth(record.mobileImage) }, { headers: { 'Cache-Control': 'no-store' } })
   },
 }
