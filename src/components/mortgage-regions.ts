@@ -112,6 +112,10 @@ export function mortgageRegionLabel(name: string): string {
   return REGION_LABELS[name] ?? name;
 }
 
+export function isItMortgageRegionEligible(name: string): boolean {
+  return name !== 'Москва' && name !== 'Санкт-Петербург';
+}
+
 export function mortgageRegionGroup(name: string): 'msk' | 'nn' {
   return CAPITAL_REGIONS.has(name) ? 'msk' : 'nn';
 }
