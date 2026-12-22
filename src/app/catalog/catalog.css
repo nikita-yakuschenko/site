@@ -463,8 +463,9 @@
   grid-column: 1 / -1;
   border-radius: var(--surface-radius);
   /* Все врезки ленты одной высоты: общая величина на ряд.
-     132 px — телефоны и узкая широкая сетка, 130 px — от 1080, 152 px — узкая
-     широкая сетка 1024–1079, где описание новой врезки переносится на вторую строку. */
+     140 px — телефоны (у новой врезки кнопка «Зафиксировать»), 132 px — узкая
+     широкая сетка 640–1023, 130 px — от 1080, 152 px — 1024–1079, где описание
+     новой врезки переносится на вторую строку. */
   --offer-height: 132px;
   --offer-art-width: 185px;
   --offer-art-height: 96px;
@@ -536,6 +537,8 @@
   line-height: 1.2;
 }
 .catalog__feed-offer-cta { background: var(--brand-yellow); border-radius: 6px; font-weight: 600; }
+/* Короткая подпись нужна только на телефоне; по умолчанию показываем полную. */
+.catalog__feed-offer-cta-label-short { display: none; }
 .catalog__feed-offer-cta,
 .catalog__feed-offer-topics { margin-top: 6px; }
 .catalog__feed-offer-trigger svg { width: 15px; height: 15px; flex: none; }
@@ -581,11 +584,15 @@
 
 @media (width < 640px) {
   .catalog__feed-offer[data-layout="wide"] { display: none; }
-  .catalog__feed-offer { --offer-art-height: clamp(64px, 18vw, 90px); }
+  .catalog__feed-offer { --offer-height: 140px; --offer-art-height: clamp(64px, 18vw, 90px); }
   .catalog__feed-offer-trigger { padding: 14px 12px 12px; }
   .catalog__feed-offer-cta { min-height: 34px; padding-inline: 16px; }
-  /* «Зафиксировать цены» живёт только на широкой сетке: на телефоне кнопки нет. */
-  .catalog__feed-offer[data-offer="price-drop"] .catalog__feed-offer-cta { display: none; }
+  /* На телефоне у новой врезки короткая подпись «Зафиксировать» — в одну строку. */
+  .catalog__feed-offer[data-offer="price-drop"] .catalog__feed-offer-cta {
+    white-space: nowrap;
+  }
+  .catalog__feed-offer[data-offer="price-drop"] .catalog__feed-offer-cta-label { display: none; }
+  .catalog__feed-offer[data-offer="price-drop"] .catalog__feed-offer-cta-label-short { display: inline; }
   .catalog__feed-offer-art { top: 24px; width: 42%; }
   .catalog__feed-offer-copy strong { font-size: clamp(11.5px, calc(2.15vw + 4.6px), 13px); }
   .catalog__feed-offer-copy > :not(strong) { max-width: calc(58% + 4px); }

@@ -20,6 +20,7 @@ const offers = [
     description: 'Выберите дом и успейте зафиксировать выгодные условия',
     label: 'Зафиксировать выгоду на проект',
     cta: 'Зафиксировать цены',
+    ctaShort: 'Зафиксировать',
     form: priceLock,
   },
   {
@@ -85,7 +86,11 @@ export function CatalogFeedOffer({ index, layout }: { index: number; layout: 'mo
               {offer.topics.map(({ label, Icon }) => <span key={label}><Icon aria-hidden="true" />{label}</span>)}
             </span>
           ) : (
-            <span className="catalog__feed-offer-cta">{offer.cta ?? 'Записаться'} <IconArrowUpRight aria-hidden="true" /></span>
+            <span className="catalog__feed-offer-cta">
+              <span className="catalog__feed-offer-cta-label">{offer.cta ?? 'Записаться'}</span>
+              {offer.ctaShort && <span className="catalog__feed-offer-cta-label-short">{offer.ctaShort}</span>}
+              <IconArrowUpRight aria-hidden="true" />
+            </span>
           )}
         </span>
         {offer.art && <span className="catalog__feed-offer-art" aria-hidden="true">
