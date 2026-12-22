@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 import { LEGACY_MOSCOW_SITE_HOST, MOSCOW_SITE_HOST } from './src/lib/region-traffic'
+import { IMAGE_WIDTHS } from './src/lib/media'
 import webpAssets from './src/data/webp-assets.json'
 import { existsSync, readFileSync } from 'node:fs'
 
@@ -32,9 +33,11 @@ const nextConfig: NextConfig = {
   },
   // CMS uploads retain their originals; cache resized versions for each screen.
   images: {
-    // Above 2048 px the extra variants cost bytes without visible gain on the
-    // layouts we ship (largest full-bleed slot is 1920).
-    deviceSizes: [640, 750, 828, 1080, 1200, 1280, 1920, 2048],
+    // Only the widths the CMS can hand out as frames: a variant outside this
+    // list would be a second copy of the same photo. Small local icons are
+    // pre-encoded and the optimizer never enlarges them, so no smaller steps.
+    deviceSizes: [...IMAGE_WIDTHS],
+    imageSizes: [],
     // Only the qualities the components actually pass; keep in sync with media.ts.
     qualities: [45, 60, 75, 80, 85, 90, 95],
     formats: ['image/avif', 'image/webp'],

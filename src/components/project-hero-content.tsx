@@ -37,7 +37,7 @@ export function ProjectHeroContent({ data, connected, location, payment }: { dat
   const imageUrl = hero.imageUrl && brokenImage !== hero.imageUrl ? hero.imageUrl : ''
   const mobileImageUrl = hero.mobileImageUrl && brokenImage !== hero.mobileImageUrl ? hero.mobileImageUrl : ''
   const mobileSet = mobileImageUrl ? optimizedSrcSet(mobileImageUrl, [384, 828], 45) : ''
-  const desktopSet = imageUrl ? optimizedSrcSet(imageUrl, [828, 1080, 1920]) : ''
+  const desktopSet = imageUrl ? optimizedSrcSet(imageUrl, [828, 1200, 1920]) : ''
   if (mobileImageUrl) preload(optimizedSrc(mobileImageUrl, 828, 45), { as: 'image', imageSrcSet: mobileSet || undefined, imageSizes: '100vw', media: '(max-width: 480px)', fetchPriority: 'high' })
   if (imageUrl) preload(optimizedSrc(imageUrl, 1920), { as: 'image', imageSrcSet: desktopSet || undefined, imageSizes: '100vw', media: mobileImageUrl ? '(min-width: 481px)' : undefined, fetchPriority: 'high' })
   return <>

@@ -49,8 +49,8 @@ export function ProjectCard({ project, showPrice = true, locationLabel, priority
             <span className="card__empty">{copy.noPhoto}</span>
           ) : (
             <img
-              src={optimizedSrc(project.imageUrl, 640)}
-              srcSet={optimizedSrcSet(project.imageUrl, [384, 640, 828])}
+              src={optimizedSrc(project.imageUrl, 828)}
+              srcSet={optimizedSrcSet(project.imageUrl, [384, 828])}
               sizes="(max-width: 699px) calc(100vw - 32px), (max-width: 1099px) 50vw, 360px"
               alt=""
               loading={priority ? 'eager' : 'lazy'}
