@@ -5946,6 +5946,17 @@ a {
   background: white;
 }
 
+/* Контейнер невидимой SmartCaptcha уводим из потока: до вызова render() SDK
+   сам ставит ему height: 118px и min-width: 300px, и форма на мгновение
+   подрастает. Сам челлендж Яндекс рисует в своём fixed-оверлее внутри body,
+   поэтому контейнер за кадром проверку не скрывает. */
+.smart-captcha {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  pointer-events: none;
+}
+
 @media (min-width: 640px) {
   .lead-card,
   .lead-form {
