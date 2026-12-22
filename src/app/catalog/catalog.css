@@ -462,6 +462,8 @@
 .catalog__feed-offer {
   grid-column: 1 / -1;
   border-radius: var(--surface-radius);
+  /* Все врезки ленты одной высоты: общая величина на сетку, не под конкретный оффер. */
+  --offer-height: 130px;
   --offer-art-width: 185px;
   --offer-art-height: 96px;
   --offer-art-visible-height: .92;
@@ -485,17 +487,13 @@
   .catalog__feed-offer[data-offer="price-drop"] { --offer-art-visible-height: .92; }
 }
 
-/* Без CTA плашка на 768–1100 выходит ~70 px — арт 71 px в неё не влезает.
-   Держим 84 px: всё ещё ниже соседних офферов. */
-@media (width >= 640px) {
-  .catalog__feed-offer[data-offer="price-drop"] .catalog__feed-offer-trigger { min-height: 84px; }
-}
-
+/* Высоту держит --offer-height: самая высокая врезка в ряду — 128.4 px. */
 .catalog__feed-offer-trigger {
   position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   width: 100%;
+  min-height: var(--offer-height);
   padding: 14px 24px;
   padding-inline-end: calc(min(var(--offer-art-width), 30%) + 12px);
   overflow: hidden;
@@ -569,7 +567,7 @@
 
 @media (width < 640px) {
   .catalog__feed-offer[data-layout="wide"] { display: none; }
-  .catalog__feed-offer { --offer-art-height: clamp(64px, 18vw, 90px); }
+  .catalog__feed-offer { --offer-height: 132px; --offer-art-height: clamp(64px, 18vw, 90px); }
   .catalog__feed-offer-trigger { padding: 14px 12px 12px; }
   .catalog__feed-offer-cta { min-height: 34px; padding-inline: 16px; }
   .catalog__feed-offer-art { top: 24px; width: 42%; }
