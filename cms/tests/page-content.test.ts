@@ -110,6 +110,36 @@ test('static server copy keeps stable field markers for the same preview updates
 })
 
 
+test('named fields bind links, images and component props for editors', () => {
+  const Rule = (props: { text: string }) => createElement('span', null, props.text)
+  const original = createElement('section', null,
+    createElement('a', { href: '/before', 'data-cms-content-field': 'heroLink', 'data-cms-content-label': 'Кнопка' }, 'Перейти'),
+    createElement('img', { src: '/before.jpg', alt: '', 'data-cms-content-field': 'heroPhoto', 'data-cms-content-label': 'Фото' }),
+    createElement(Rule, { text: 'Правило', 'data-cms-content-field': 'rule.text', 'data-cms-content-label': 'Текст правила' } as { text: string }),
+  )
+  const initial = bindReactContent('Example', original)
+  assert.deepEqual(initial.fields.map(field => [field.key, field.kind]), [
+    ['Example.content.heroLink', 'text'],
+    ['Example.content.heroLink.href', 'link'],
+    ['Example.content.heroPhoto.image', 'image'],
+    ['Example.content.rule.text', 'text'],
+  ])
+  const next = bindReactContent('Example', original, [
+    { key: 'Example.content.heroLink', text: 'Смотреть' },
+    { key: 'Example.content.heroLink.href', href: '/after' },
+    { key: 'Example.content.heroPhoto.image', image: '/after.webp' },
+    { key: 'Example.content.rule.text', text: 'Новое правило' },
+  ])
+  const children = props(next.content).children as ReactNode[]
+  assert.equal(props(children[0]).href, '/after')
+  assert.equal(props(children[0]).children, 'Смотреть')
+  assert.equal(props(children[1]).src, '/after.webp')
+  assert.equal(props(children[2]).text, 'Новое правило')
+  const marked = bindReactContent('Example', original, [], true)
+  const markedLink = props((props(marked.content).children as ReactNode[])[0])
+  assert.equal(typeof markedLink['data-cms-link'], 'string')
+})
+
 test('adding a named event format preserves existing positional bindings and supports clearing', () => {
   const heading = createElement('h1', null, 'Старый заголовок')
   const original = bindReactContent('Event', createElement('section', null, [heading]))

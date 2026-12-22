@@ -4,6 +4,7 @@ import { IconArrowUpRight, IconX } from '@tabler/icons-react'
 import Image from 'next/image'
 import { useState } from 'react'
 import { copy, nbspText } from '../lib/copy'
+import { CMSContentBlock } from './cms-content'
 import { LeadForm } from './lead-form'
 
 /**
@@ -15,6 +16,7 @@ import { LeadForm } from './lead-form'
  * углу кадра на время показа становится крестиком — он же и закрывает.
  */
 export function FinanceLeadCard({
+  contentName,
   siteId,
   title,
   text,
@@ -25,6 +27,10 @@ export function FinanceLeadCard({
   body,
   programId,
 }: {
+  /** Префикс CMS-полей, если плашка стоит в редактируемом блоке программы. */
+  contentName?: string
+  /** Плашка сама привязывает содержимое к CMS, внешний блок её не трогает. */
+  'data-cms-content-connected'?: boolean
   siteId: number | string
   title: string
   text: string
@@ -40,8 +46,7 @@ export function FinanceLeadCard({
 }) {
   const [open, setOpen] = useState(false)
 
-  return (
-    <div
+  return (<CMSContentBlock cmsBlockKey={contentName ? `FinanceLeadCard-${contentName}` : 'FinanceLeadCard'}>{(<div
       className={
         open ? 'mortgage-finance__card is-open' : 'mortgage-finance__card'
       }
@@ -55,17 +60,29 @@ export function FinanceLeadCard({
             alt=""
             fill
             sizes="(min-width: 900px) 30vw, 100vw"
+            data-cms-content-field={contentName ? `${contentName}Image` : undefined}
+            data-cms-content-label={contentName ? 'Изображение карточки' : undefined}
           />
         </span>
         <span className="mortgage-finance__body">
-          <strong>{title}</strong>
-          <span className="mortgage-finance__text">{nbspText(text)}</span>
+          <strong>
+            {contentName ? (
+              <span data-cms-content-field={`${contentName}Title`} data-cms-content-label="Название карточки">{title}</span>
+            ) : title}
+          </strong>
+          <span className="mortgage-finance__text">
+            {contentName ? (
+              <span data-cms-content-field={`${contentName}Text`} data-cms-content-label="Описание карточки">{nbspText(text)}</span>
+            ) : nbspText(text)}
+          </span>
           <button
             type="button"
             className="btn btn-yellow mortgage-finance__cta"
             onClick={() => setOpen(true)}
           >
-            {cta}
+            {contentName ? (
+              <span data-cms-content-field={`${contentName}Cta`} data-cms-content-label="Кнопка карточки">{cta}</span>
+            ) : cta}
             <IconArrowUpRight size={16} stroke={2} aria-hidden="true" />
           </button>
         </span>
@@ -105,5 +122,5 @@ export function FinanceLeadCard({
         )}
       </button>
     </div>
-  )
+  )}</CMSContentBlock>)
 }

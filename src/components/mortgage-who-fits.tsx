@@ -90,8 +90,16 @@ export function MortgageWhoFits({ content }: { content: WithWho }) {
   return (<CMSContentBlock cmsBlockKey="MortgageWhoFits">{(
     <section className="section" aria-labelledby="mortgage-who-title">
       <div className="section__inner">
-        <h2 id="mortgage-who-title">{content.whoHeading}</h2>
-        <p className="mortgage-page__lead">{nbspText(content.whoLead)}</p>
+        <h2 id="mortgage-who-title">
+          <span data-cms-content-field="whoHeading" data-cms-content-label="Заголовок">
+            {content.whoHeading}
+          </span>
+        </h2>
+        <p className="mortgage-page__lead">
+          <span data-cms-content-field="whoLead" data-cms-content-label="Описание">
+            {nbspText(content.whoLead)}
+          </span>
+        </p>
 
         {/* Четыре условия не встают в ряд: плашке нужна половина ширины под
             кадр, и на четверти экрана от текста остаётся сотня пикселей.
@@ -111,9 +119,19 @@ export function MortgageWhoFits({ content }: { content: WithWho }) {
             const target = item.opensRule;
             const body = (
               <>
-                <span>{nbspText(item.label)}</span>
-                <strong>{nbspText(item.title)}</strong>
-                <small>{nbspText(item.note)}</small>
+                <span data-cms-content-field={`whoCard${index + 1}Label`} data-cms-content-label={`Плашка ${index + 1}: надпись`}>
+                  {nbspText(item.label)}
+                </span>
+                <strong>
+                  <span data-cms-content-field={`whoCard${index + 1}Title`} data-cms-content-label={`Плашка ${index + 1}: название`}>
+                    {nbspText(item.title)}
+                  </span>
+                </strong>
+                <small>
+                  <span data-cms-content-field={`whoCard${index + 1}Note`} data-cms-content-label={`Плашка ${index + 1}: пояснение`}>
+                    {nbspText(item.note)}
+                  </span>
+                </small>
                 {target ? (
                   /* Знак вопроса в углу — единственное, чем нажимаемая
                      плашка отличается от соседних. Без него нажатие никак
@@ -132,6 +150,8 @@ export function MortgageWhoFits({ content }: { content: WithWho }) {
                   width={item.imageW}
                   height={item.imageH}
                   sizes={item.sizes}
+                  data-cms-content-field={`whoCard${index + 1}Image`}
+                  data-cms-content-label={`Плашка ${index + 1}: изображение`}
                 />
               </>
             );
@@ -143,7 +163,9 @@ export function MortgageWhoFits({ content }: { content: WithWho }) {
                     срезался вместе с ним. */}
                 {index > 0 && content.whoJoiner ? (
                   <li className="mortgage-who__or" aria-hidden="true">
-                    {content.whoJoiner}
+                    <span data-cms-content-field="whoJoiner" data-cms-content-label="Разделитель «или»">
+                      {content.whoJoiner}
+                    </span>
                   </li>
                 ) : null}
                 <li className="mortgage-who__cell">
@@ -168,7 +190,11 @@ export function MortgageWhoFits({ content }: { content: WithWho }) {
         ) : null}
 
         <div className="mortgage-who__rules">
-          <h3 className="mortgage-rules__title">{content.rulesHeading}</h3>
+          <h3 className="mortgage-rules__title">
+            <span data-cms-content-field="whoRulesHeading" data-cms-content-label="Заголовок правил">
+              {content.rulesHeading}
+            </span>
+          </h3>
           {/* Несколько правил открытыми одновременно: это не вопросы, где
               читают одно, а условия, которые сверяют между собой. */}
           <Accordion
@@ -187,9 +213,15 @@ export function MortgageWhoFits({ content }: { content: WithWho }) {
                     items.current.set(id, node);
                   }}
                 >
-                  <AccordionTrigger>{rule.title}</AccordionTrigger>
+                  <AccordionTrigger>
+                    <span data-cms-content-field={`whoRule${index + 1}Title`} data-cms-content-label={`Правило ${index + 1}: название`}>
+                      {rule.title}
+                    </span>
+                  </AccordionTrigger>
                   <AccordionContent>
                     <RuleText
+                      data-cms-content-field={`whoRule${index + 1}Text`}
+                      data-cms-content-label={`Правило ${index + 1}: текст`}
                       text={rule.text}
                       highlight={rule.highlight}
                       lit={litRule === id}
@@ -224,6 +256,8 @@ function RuleText({
   text: string;
   highlight?: string;
   lit: boolean;
+  'data-cms-content-field'?: string;
+  'data-cms-content-label'?: string;
 }) {
   const at = highlight ? text.indexOf(highlight) : -1;
   if (!highlight || at < 0) return <>{nbspText(text)}</>;

@@ -140,6 +140,12 @@ export default buildConfig({
       } catch (error) {
         payload.logger.error({ err: error }, 'Не удалось подготовить поля страницы Дня открытых дверей')
       }
+      try {
+        const { ensureFamilyMortgageContent } = await import('./seed/ensure-family-mortgage-content')
+        await ensureFamilyMortgageContent(payload)
+      } catch (error) {
+        payload.logger.error({ err: error }, 'Не удалось подготовить поля страницы семейной ипотеки')
+      }
       const { startAutomationWorker } = await import('./automation/worker')
       startAutomationWorker(payload)
       if (process.env.CMS_RESTORE_MESSENGER_SESSIONS === '1') {
