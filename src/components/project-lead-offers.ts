@@ -11,3 +11,10 @@ export const architectConsultation = {
   submitLabel: 'Записаться',
   formId: 'architect-consultation',
 }
+
+export const priceLock = {
+  heading: 'Зафиксировать выгоду',
+  body: 'Оставьте ваши контакты, мы рассчитаем стоимость и закрепим за вами специальные условия.',
+  submitLabel: 'Зафиксировать',
+  formId: 'price-lock',
+}

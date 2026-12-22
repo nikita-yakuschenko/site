@@ -4,13 +4,24 @@ import { useState } from 'react'
 import Image from 'next/image'
 import { IconArrowUpRight, IconBox, IconDimensions, IconLayout2, IconMapPin, IconMountain, IconSun } from '@tabler/icons-react'
 import { LeadDialog } from './lead-dialog'
-import { architectConsultation, exhibitionVisit } from './project-lead-offers'
+import { architectConsultation, exhibitionVisit, priceLock } from './project-lead-offers'
+import priceDropArt from '../../public/generated/imports/img/geist-minus15.png.webp'
 import exhibitionArt from '../../public/generated/imports/img/выставочн.png.webp'
 import architectArt from '../../public/generated/imports/img/архитектор.png.webp'
 import sitePlanningArt from '../../public/generated/imports/img/посадка.png.webp'
 import mortgageArt from '../../public/generated/imports/img/онлайн.png.webp'
 
 const offers = [
+  {
+    kind: 'price-drop',
+    background: '#e8edf3',
+    art: priceDropArt,
+    title: 'Снизили цены до 15%',
+    description: 'Стоимость проектов уже обновлена. Выберите дом и успейте зафиксировать выгодные условия',
+    label: 'Зафиксировать выгоду на проект',
+    cta: 'Зафиксировать выгоду',
+    form: priceLock,
+  },
   {
     kind: 'exhibition',
     background: '#e3e8e2',
