@@ -11,6 +11,7 @@ export function PageHero({
   description,
   image,
   imageAlt = "",
+  imageField,
   actions,
   sectionClassName = "",
   className = "",
@@ -21,6 +22,8 @@ export function PageHero({
   description?: ReactNode;
   image: string | StaticImageData;
   imageAlt?: string;
+  /** CMS-поле кадра, если экран стоит в редактируемом блоке. */
+  imageField?: string;
   actions: ReactNode;
   sectionClassName?: string;
   className?: string;
@@ -58,6 +61,8 @@ export function PageHero({
               preload
               quality={85}
               sizes="(max-width: 960px) calc(100vw - 48px), (max-width: 1199px) 50vw, 576px"
+              data-cms-content-field={imageField}
+              data-cms-content-label={imageField ? 'Фото' : undefined}
             />
           </div>
         </div>

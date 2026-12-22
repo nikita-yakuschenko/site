@@ -72,13 +72,21 @@ function MortgageHero({ content, programId }: { content: MortgageContent; progra
         sectionClassName="mortgage-page mortgage-page--hero"
         title={
           <>
-            {nbspText(content.headingLine)}
+            <span data-cms-content-field="heroTitle" data-cms-content-label="Заголовок">
+              {nbspText(content.headingLine)}
+            </span>
             <br />
-            {nbspText(content.headingBefore)}
-            <em>{content.headingRate}</em>
-            {content.headingRateSuffix
-              ? nbspText(content.headingRateSuffix)
-              : null}
+            <span data-cms-content-field="heroTitleSecond" data-cms-content-label="Заголовок: вторая строка">
+              {nbspText(content.headingBefore)}
+            </span>
+            <em data-cms-content-field="heroRate" data-cms-content-label="Ставка">
+              {content.headingRate}
+            </em>
+            {content.headingRateSuffix ? (
+              <span data-cms-content-field="heroRateSuffix" data-cms-content-label="Срок после ставки">
+                {nbspText(content.headingRateSuffix)}
+              </span>
+            ) : null}
           </>
         }
         description={
@@ -89,17 +97,25 @@ function MortgageHero({ content, programId }: { content: MortgageContent; progra
                   {index < lines.length - 1 ? <br /> : null}
                 </Fragment>
               ))
-            : nbspText(content.lead)
+            : <span data-cms-content-field="heroLead" data-cms-content-label="Подзаголовок">{nbspText(content.lead)}</span>
         }
         image={content.heroImage}
+        imageField="heroImage"
         variant={content.heroCutout ? "cutout" : "family"}
         actions={
           <>
             <ScrollTo className="btn btn-yellow" target={isItMortgage ? "contacts" : "mortgage-calc"}>
-              {isItMortgage ? "Оставить заявку" : copy.mortgageCalcCta}
+              <span data-cms-content-field="heroPrimaryCta" data-cms-content-label="Надпись кнопки">
+                {isItMortgage ? "Оставить заявку" : copy.mortgageCalcCta}
+              </span>
               <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
             </ScrollTo>
-            <Link className="page-hero__more" href="/catalog">
+            <Link
+              className="page-hero__more"
+              href="/catalog"
+              data-cms-content-field="heroCatalogLink"
+              data-cms-content-label="Кнопка «Выбрать проект»"
+            >
               {copy.mortgageChooseProject}
             </Link>
           </>
@@ -116,7 +132,9 @@ export function MortgageSteps({ content }: { content: MortgageContent }) {
     <section className="section section--muted" aria-labelledby="mortgage-steps-title">
       <div className="section__inner">
         <h2 id="mortgage-steps-title">
-          {content.stepsHeading ?? fm.stepsHeading}
+          <span data-cms-content-field="stepsHeading" data-cms-content-label="Заголовок">
+            {content.stepsHeading ?? fm.stepsHeading}
+          </span>
         </h2>
         {/* Шесть шагов в ряду по четыре разваливаются: два последних
             остаются сиротами в пустой строке. Бенто раскладывает их на
@@ -136,8 +154,16 @@ export function MortgageSteps({ content }: { content: MortgageContent }) {
               <span className="mortgage-steps__num" aria-hidden="true">
                 {index + 1}
               </span>
-              <strong>{step.title}</strong>
-              <p>{nbspText(step.text)}</p>
+              <strong>
+                <span data-cms-content-field={`step${index + 1}Title`} data-cms-content-label={`Шаг ${index + 1}: название`}>
+                  {step.title}
+                </span>
+              </strong>
+              <p>
+                <span data-cms-content-field={`step${index + 1}Text`} data-cms-content-label={`Шаг ${index + 1}: текст`}>
+                  {nbspText(step.text)}
+                </span>
+              </p>
             </li>
           ))}
         </ol>
@@ -174,17 +200,22 @@ function MortgageFinance({
     <section className="section" aria-labelledby="mortgage-finance-title">
       <div className="section__inner">
         <h2 id="mortgage-finance-title">
-          {content.financeHeading ?? fm.financeHeading}
+          <span data-cms-content-field="financeHeading" data-cms-content-label="Заголовок">
+            {content.financeHeading ?? fm.financeHeading}
+          </span>
         </h2>
         <ul className="mortgage-finance">
-          {items.map((item) => {
+          {items.map((item, index) => {
             const count = counts[item.href];
+            const name = `finance${index + 1}`;
             if (item.form) {
               /* У участка нет своей страницы: вместо перехода плашка
                  раскрывает форму внутри себя. */
               return (
                 <li key={item.title}>
                   <FinanceLeadCard
+                    contentName={name}
+                    data-cms-content-connected
                     siteId={SITE.id}
                     title={item.title}
                     text={item.text}
@@ -200,13 +231,20 @@ function MortgageFinance({
             }
             return (
               <li key={item.title}>
-                <Link className="mortgage-finance__card" href={item.href}>
+                <Link
+                  className="mortgage-finance__card"
+                  href={item.href}
+                  data-cms-content-field={`${name}Link`}
+                  data-cms-content-label={`Карточка ${index + 1}: ссылка`}
+                >
                   <span className="mortgage-finance__media">
                     <Image
                       src={item.image}
                       alt=""
                       fill
                       sizes="(min-width: 900px) 30vw, 100vw"
+                      data-cms-content-field={`${name}Image`}
+                      data-cms-content-label={`Карточка ${index + 1}: изображение`}
                     />
                     {count ? (
                       <span className="mortgage-finance__count">{count}</span>
@@ -216,15 +254,23 @@ function MortgageFinance({
                     </span>
                   </span>
                   <span className="mortgage-finance__body">
-                    <strong>{item.title}</strong>
+                    <strong>
+                      <span data-cms-content-field={`${name}Title`} data-cms-content-label={`Карточка ${index + 1}: название`}>
+                        {item.title}
+                      </span>
+                    </strong>
                     <span className="mortgage-finance__text">
-                      {nbspText(item.text)}
+                      <span data-cms-content-field={`${name}Text`} data-cms-content-label={`Карточка ${index + 1}: описание`}>
+                        {nbspText(item.text)}
+                      </span>
                     </span>
                     {/* Кнопка прижата к низу плашки: описания разной длины,
                         и без этого кнопки стояли на разной высоте. Разницу
                         забирает просвет над кнопкой, а не сама кнопка. */}
                     <span className="btn btn-yellow mortgage-finance__cta">
-                      {item.cta}
+                      <span data-cms-content-field={`${name}Cta`} data-cms-content-label={`Карточка ${index + 1}: кнопка`}>
+                        {item.cta}
+                      </span>
                       <IconArrowUpRight size={16} stroke={2} aria-hidden="true" />
                     </span>
                   </span>
@@ -263,7 +309,9 @@ function MortgageConditions({ content }: { content: WithConditions }) {
         {/* Астериск в заголовке и сноска под списком — одна пара: правила
             выше общие для программы, а банк поверх них ставит свои. */}
         <h2 id="mortgage-conditions-title">
-          {content.conditionsHeading}
+          <span data-cms-content-field="conditionsHeading" data-cms-content-label="Заголовок">
+            {content.conditionsHeading}
+          </span>
           <span className="mortgage-conditions__ref" aria-hidden="true">
             *
           </span>
@@ -282,11 +330,13 @@ function MortgageConditions({ content }: { content: WithConditions }) {
             текст, а не под колонку значений. */}
         <div className="mortgage-conditions">
           <dl className="mortgage-conditions__list">
-          {content.conditions.map((item) => (
+          {content.conditions.map((item, index) => (
             <Fragment key={item.title}>
               <dt className="mortgage-conditions__value">
                 {!item.mark ? (
-                  item.value
+                  <span data-cms-content-field={`condition${index + 1}Value`} data-cms-content-label={`Условие ${index + 1}: значение`}>
+                    {item.value}
+                  </span>
                 ) : (
                   /* Эскроу — единственный пункт без числа: вместо величины
                      предметный знак, он же и различает строку. */
@@ -302,12 +352,26 @@ function MortgageConditions({ content }: { content: WithConditions }) {
                 )}
               </dt>
               <dd className="mortgage-conditions__body">
-                <strong>{nbspText(item.title)}</strong>
-                {item.text ? <p>{nbspText(item.text)}</p> : null}
+                <strong>
+                  <span data-cms-content-field={`condition${index + 1}Title`} data-cms-content-label={`Условие ${index + 1}: название`}>
+                    {nbspText(item.title)}
+                  </span>
+                </strong>
+                {item.text ? (
+                  <p>
+                    <span data-cms-content-field={`condition${index + 1}Text`} data-cms-content-label={`Условие ${index + 1}: текст`}>
+                      {nbspText(item.text)}
+                    </span>
+                  </p>
+                ) : null}
                 {item.points.length ? (
                   <ul className="mortgage-conditions__points">
-                    {item.points.map((point) => (
-                      <li key={point}>{nbspText(point)}</li>
+                    {item.points.map((point, pointIndex) => (
+                      <li key={point}>
+                        <span data-cms-content-field={`condition${index + 1}Point${pointIndex + 1}`} data-cms-content-label={`Условие ${index + 1}: пункт ${pointIndex + 1}`}>
+                          {nbspText(point)}
+                        </span>
+                      </li>
                     ))}
                   </ul>
                 ) : null}
@@ -321,7 +385,9 @@ function MortgageConditions({ content }: { content: WithConditions }) {
                 {/* Звёздочка только у первой строки: она отсылает к
                     заголовку раздела, а не открывает каждый абзац. */}
                 {index === 0 ? <span aria-hidden="true">*&nbsp;</span> : null}
-                {nbspText(line)}
+                <span data-cms-content-field={`conditionsNote${index + 1}`} data-cms-content-label={`Сноска ${index + 1}`}>
+                  {nbspText(line)}
+                </span>
               </p>
             ))}
             {content === fm ? <p>
@@ -336,7 +402,7 @@ function MortgageConditions({ content }: { content: WithConditions }) {
 
 function MortgageMidCta({ content, programId }: { content: MortgageContent; programId: MortgageProgramId }) {
   return (
-    <MortgageBanner headingId="mortgage-mid-cta-title" image={content.midCtaImage} cutout={content.midCtaCutout}>
+    <MortgageBanner headingId="mortgage-mid-cta-title" image={content.midCtaImage} imageField="midCtaImage" cutout={content.midCtaCutout}>
       <LeadReveal data-cms-content-connected
         siteId={SITE.id}
         formId="mortgage-consultation"
@@ -347,18 +413,28 @@ function MortgageMidCta({ content, programId }: { content: MortgageContent; prog
         submitLabel={fm.formHeading}
         formIntro={<h3 className="mortgage-mid-cta__form-title">Консультация по ипотеке</h3>}
       >
-        <h2 id="mortgage-mid-cta-title">{nbspText(content.midCtaHeading)}</h2>
-        <p>{nbspText(content.midCtaLead)}</p>
+        <h2 id="mortgage-mid-cta-title">
+          <span data-cms-content-field="midCtaHeading" data-cms-content-label="Заголовок">
+            {nbspText(content.midCtaHeading)}
+          </span>
+        </h2>
+        <p>
+          <span data-cms-content-field="midCtaLead" data-cms-content-label="Текст">
+            {nbspText(content.midCtaLead)}
+          </span>
+        </p>
       </LeadReveal>
     </MortgageBanner>
   );
 }
 
-export function MortgageBanner({ headingId, image, cutout, reversed, children }: {
+export function MortgageBanner({ headingId, image, cutout, reversed, imageField, children }: {
   headingId: string;
   image: string;
   cutout?: boolean;
   reversed?: boolean;
+  /** CMS-поле кадра, если баннер стоит в редактируемом блоке. */
+  imageField?: string;
   children: ReactNode;
 }) {
   return (
@@ -383,6 +459,8 @@ export function MortgageBanner({ headingId, image, cutout, reversed, children }:
             alt=""
             fill
             sizes="(min-width: 900px) 40vw, 100vw"
+            data-cms-content-field={imageField}
+            data-cms-content-label={imageField ? 'Изображение блока' : undefined}
           />
         </div>
         <div className="mortgage-mid-cta__body">{children}</div>

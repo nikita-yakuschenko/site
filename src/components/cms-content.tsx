@@ -8,11 +8,12 @@ import { bindMarkedContent, bindReactContent, findCMSContentRecord, type Content
 export type { ContentRecord } from '../lib/cms/react-content'
 const Context = createContext<ContentRecord[]>([])
 
-export function CMSContentProvider({ records, children }: { records: ContentRecord[]; children: ReactNode }) {
+export function CMSContentProvider({ records, previewOrigins, children }: { records: ContentRecord[]; previewOrigins?: string; children: ReactNode }) {
   const [drafts, setDrafts] = useState<Record<string, ContentPart[]>>({})
   useEffect(() => {
     if (window.parent === window) return
-    const allowed = new Set(['https://cms.avgst.ru', 'http://localhost:3001'])
+    // Оригины админки приходят из тех же настроек, что и CSP превью: на каждом стенде свои.
+    const allowed = new Set([...(previewOrigins || '').split(/\s+/), 'https://cms.avgst.ru', 'http://localhost:3001'].filter(Boolean))
     const receive = (event: MessageEvent) => {
       if (event.source !== window.parent || !allowed.has(event.origin) || event.data?.type !== 'avgst:preview-content') return
       if (typeof event.data.key !== 'string' || !Array.isArray(event.data.parts)) return
@@ -20,7 +21,7 @@ export function CMSContentProvider({ records, children }: { records: ContentReco
     }
     window.addEventListener('message', receive)
     return () => window.removeEventListener('message', receive)
-  }, [])
+  }, [previewOrigins])
   return <Context.Provider value={records.map(record => ({ ...record, parts: drafts[record.key] ?? record.parts }))}>{children}</Context.Provider>
 }
 

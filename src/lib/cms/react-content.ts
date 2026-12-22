@@ -70,9 +70,42 @@ export function bindReactContent(block: string, children: ReactNode, parts: read
     const element = node as ReactElement<Record<string, unknown>>
     const original = element.props
     const named = original['data-cms-content-field']
-    if (typeof named === 'string' && /^[A-Za-z][A-Za-z0-9]*$/.test(named)) {
-      const item = field(named, 'text', String(original['data-cms-content-label'] || 'Текст'), typeof original.children === 'string' ? original.children : '')
-      return cloneElement(element, { children: item.saved?.text ?? original.children, 'data-cms-block': item.key })
+    if (typeof named === 'string' && /^[A-Za-z][A-Za-z0-9._-]*$/.test(named)) {
+      const label = String(original['data-cms-content-label'] || 'Текст')
+      const props: Record<string, unknown> = {}
+      let marker = ''
+      let text = false
+      if (typeof original.children === 'string' && original.children.trim()) {
+        const item = field(named, 'text', label, original.children)
+        const value = typeof item.saved?.text === 'string' ? item.saved.text : original.children
+        props.children = markText ? createElement('cms-text', { key: item.key, 'data-cms-text': item.key, 'data-cms-block': item.key, style: { display: 'contents' } }, value) : value
+        marker = item.key
+        text = true
+      }
+      if (!text) for (const name of textProps) {
+        if (typeof original[name] !== 'string' || !String(original[name]).trim()) continue
+        const item = field(named, 'text', label, String(original[name]))
+        if (typeof item.saved?.text === 'string') props[name] = item.saved.text
+        marker ||= item.key
+      }
+      if (typeof original.href === 'string' && original.href && !original.href.startsWith('#')) {
+        const item = field(`${named}.href`, 'link', label, original.href)
+        if (typeof item.saved?.href === 'string') props.href = item.saved.href
+        marker ||= item.key
+        if (markText) props['data-cms-link'] = item.key
+      }
+      const source = typeof original.src === 'string' ? original.src : ''
+      if (source && !source.startsWith('data:')) {
+        const item = field(`${named}.image`, 'image', label, source)
+        if (item.saved?.image) {
+          props.src = currentDerivative(item.saved.image, source)
+          props.srcSet = undefined
+        }
+        marker ||= item.key
+        if (markText) props['data-cms-image'] = item.key
+      }
+      if ('children' in original && !text) props.children = walk(original.children as ReactNode, named, label)
+      return cloneElement(element, marker ? { ...props, 'data-cms-block': marker } : props)
     }
     if (typeof original.className === 'string' && original.className.split(/\s+/).includes('site-header__subrow')) return node
     // Another connected block owns its own fields and paths.

@@ -42,6 +42,7 @@ on:
       - 'src/lib/metrica-goals.json'
       - 'src/lib/monitoring.ts'
       - 'src/lib/mortgage/calc.ts'
+      - 'src/lib/mortgage/cms-content.ts'
       - 'src/lib/mortgage/index.ts'
       - 'src/lib/mortgage/programs.ts'
       - 'src/lib/mortgage/projects.ts'
