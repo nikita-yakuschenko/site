@@ -82,7 +82,18 @@ export async function ensureFamilyMortgageContent(payload: Payload) {
   if (latest?._status === 'draft') return
   const rows = (Array.isArray(page.layout) ? page.layout : []) as Row[]
   const ours = new Set([...refs.values()].map(id => String(id)))
-  const kept = rows.filter(row => !ours.has(rowId(row)))
+  // Старые общие строки тех же компонентов заменяются страничными: иначе в
+  // макете стоят две «Ипотечные программы», и редактор открывает пустую.
+  const bases = new Set(Object.keys(familyMortgageContent).map(component => component.split('-')[0]))
+  const rowIds = rows.map(rowId).filter(Boolean)
+  const rowBlocks = rowIds.length
+    ? (await payload.find({ collection: 'blocks', where: { id: { in: rowIds.map(Number) } }, pagination: false, depth: 0, overrideAccess: true })).docs
+    : []
+  const baseById = new Map(rowBlocks.map(block => [String(block.id), String(block.key || '').split('-page-')[0]]))
+  const kept = rows.filter(row => {
+    const id = rowId(row)
+    return !ours.has(id) && !bases.has(baseById.get(id) || '')
+  })
   const insert = kept.length ? kept.length - 1 : 0
   const added = order.flatMap(component => {
     const id = refs.get(component)

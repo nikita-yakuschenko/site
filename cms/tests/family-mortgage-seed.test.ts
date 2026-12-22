@@ -12,8 +12,9 @@ function fakePayload(page: Page, blocks: Block[] = [], versions: { version: { _s
   const updates: { collection: string; id: number; data: Record<string, unknown>; draft?: boolean }[] = []
   let nextId = 500
   const payload = {
-    find: async ({ collection, where }: { collection: string; where?: { key?: { equals: string } } }) => {
+    find: async ({ collection, where }: { collection: string; where?: { key?: { equals: string }; id?: { in: number[] } } }) => {
       if (collection === 'pages') return { docs: [{ ...page, layout: [...page.layout] }] }
+      if (where?.id?.in) return { docs: blocks.filter(block => where.id!.in.includes(block.id)).map(block => ({ ...block })) }
       const key = where?.key?.equals
       return { docs: blocks.filter(block => block.key === key).map(block => ({ ...block })) }
     },
@@ -33,8 +34,14 @@ function fakePayload(page: Page, blocks: Block[] = [], versions: { version: { _s
 }
 
 test('seed creates one scoped block per component with named parts and a draft layout row for each', async () => {
+  // Макет audit21: общая «Ипотечная программа» без скоупа и футер. Общая строка
+  // заменяется страничной, футер остаётся.
+  const shared: Block[] = [
+    { id: 100, key: 'MortgageProgramPage', title: 'Ипотечная программа', source: 'src/components/mortgage-program-page.tsx', exportName: 'MortgageProgramPage', defaults: {}, parts: [] },
+    { id: 101, key: 'footer', title: 'Футер', source: 'src/components/site-chrome.tsx', exportName: 'SiteChrome', defaults: {}, parts: [] },
+  ]
   const page: Page = { id: 12, route: '/family-mortgage', layout: [{ component: { relationTo: 'blocks', value: 100 } }, { component: { relationTo: 'blocks', value: 101 } }] }
-  const { payload, created, updates } = fakePayload(page)
+  const { payload, created, updates } = fakePayload(page, shared)
   await ensureFamilyMortgageContent(payload as never)
 
   assert.equal(created.length, Object.keys(familyMortgageContent).length)
@@ -56,7 +63,8 @@ test('seed creates one scoped block per component with named parts and a draft l
   const rows = layout?.data.layout as Row[]
   const order = ['PageHero', 'MortgageProgramPage', 'FinanceLeadCard-finance3', 'MortgageWhoFits', 'LeadReveal-instance-mortgage-consultation', 'MortgageFaq']
   const expected = order.map(component => created.find(block => block.key === `${component}-page-12`)!.id)
-  assert.deepEqual(rows.map(row => row.component.value), [100, ...expected, 101])
+  // Общая «Ипотечная программа» (100) заменена страничной, футер (101) сохранён.
+  assert.deepEqual(rows.map(row => row.component.value), [...expected, 101])
 })
 
 test('a second start keeps existing blocks and does not duplicate layout rows', async () => {
