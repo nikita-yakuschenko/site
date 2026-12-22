@@ -470,19 +470,25 @@
 .catalog__feed-offer[data-offer="architect"] { --offer-art-width: 310px; --offer-art-visible-height: .96; }
 .catalog__feed-offer[data-offer="site-planning"] { --offer-art-width: 230px; --offer-art-visible-height: .97; }
 .catalog__feed-offer[data-offer="mortgage"] { --offer-art-width: 230px; --offer-art-visible-height: .96; }
-/* Кадр арта 1220×720, «−15%» занимает по высоте 526 px — доля .731. Берём .8:
-   арт широкий (2.3:1), и на 768 при доле .731 он выходит за 30%-й предел
-   подложки и упирается в текст; .8 оставляет зазор и держит масштаб соседей. */
+/* Кадр арта 1220×720; по альфе «−15%» занимает 424 px по высоте (424/720 = .589)
+   и 1097 px по ширине. Долю берём .8, а не .589: при .589 кадр (2.3:1) шире
+   30%-й подложки уже на 768 и наезжает на текст; .8 держит кадр 203 px, как у соседей. */
 .catalog__feed-offer[data-offer="price-drop"] { --offer-art-width: 240px; --offer-art-visible-height: .8; }
 
-/* В кадре арт прижат к низу (центр содержимого на 63.4% высоты), поэтому
-   центруем не кадр, а сам арт: иначе он уезжает под кнопку. */
-.catalog__feed-offer[data-offer="price-drop"] .catalog__feed-offer-art img { transform: translateY(-63.4%); }
+/* В кадре арт ниже середины (центр содержимого на 56.3% высоты), поэтому
+   центруем не кадр, а сам арт: иначе он уезжает вниз. */
+.catalog__feed-offer[data-offer="price-drop"] .catalog__feed-offer-art img { transform: translateY(-56.3%); }
 
 /* Ниже 760px кадр шире 30%-й подложки арта: на 640–759 он наезжал на описание,
    на телефоне не влезает в свои 42%. Там и там берём долю .92. */
 @media (width < 760px) {
   .catalog__feed-offer[data-offer="price-drop"] { --offer-art-visible-height: .92; }
+}
+
+/* Без CTA плашка на 768–1100 выходит ~70 px — арт 71 px в неё не влезает.
+   Держим 84 px: всё ещё ниже соседних офферов. */
+@media (width >= 640px) {
+  .catalog__feed-offer[data-offer="price-drop"] .catalog__feed-offer-trigger { min-height: 84px; }
 }
 
 .catalog__feed-offer-trigger {
