@@ -462,6 +462,11 @@
 .catalog__feed-offer {
   grid-column: 1 / -1;
   border-radius: var(--surface-radius);
+  /* Все врезки ленты одной высоты: общая величина на ряд.
+     140 px — телефоны (у новой врезки кнопка «Зафиксировать»), 132 px — узкая
+     широкая сетка 640–1023, 130 px — от 1080, 152 px — 1024–1079, где описание
+     новой врезки переносится на вторую строку. */
+  --offer-height: 132px;
   --offer-art-width: 185px;
   --offer-art-height: 96px;
   --offer-art-visible-height: .92;
@@ -470,12 +475,28 @@
 .catalog__feed-offer[data-offer="architect"] { --offer-art-width: 310px; --offer-art-visible-height: .96; }
 .catalog__feed-offer[data-offer="site-planning"] { --offer-art-width: 230px; --offer-art-visible-height: .97; }
 .catalog__feed-offer[data-offer="mortgage"] { --offer-art-width: 230px; --offer-art-visible-height: .96; }
+/* Кадр арта 1220×720; по альфе «−15%» занимает 424 px по высоте (424/720 = .589)
+   и 1097 px по ширине. Долю берём .8, а не .589: при .589 кадр (2.3:1) шире
+   30%-й подложки уже на 768 и наезжает на текст; .8 держит кадр 203 px, как у соседей. */
+.catalog__feed-offer[data-offer="price-drop"] { --offer-art-width: 240px; --offer-art-visible-height: .8; }
 
+/* В кадре арт ниже середины (центр содержимого на 56.3% высоты), поэтому
+   центруем не кадр, а сам арт: иначе он уезжает вниз. */
+.catalog__feed-offer[data-offer="price-drop"] .catalog__feed-offer-art img { transform: translateY(-56.3%); }
+
+/* Ниже 760px кадр шире 30%-й подложки арта: на 640–759 он наезжал на описание,
+   на телефоне не влезает в свои 42%. Там и там берём долю .92. */
+@media (width < 760px) {
+  .catalog__feed-offer[data-offer="price-drop"] { --offer-art-visible-height: .92; }
+}
+
+/* Высоту держит --offer-height: самая высокая врезка в ряду — 148.9 px. */
 .catalog__feed-offer-trigger {
   position: relative;
   display: flex;
   align-items: flex-start;
   width: 100%;
+  min-height: var(--offer-height);
   padding: 14px 24px;
   padding-inline-end: calc(min(var(--offer-art-width), 30%) + 12px);
   overflow: hidden;
@@ -488,6 +509,18 @@
 }
 
 .catalog__feed-offer-trigger:focus-visible { outline: 2px solid var(--avgst-ink); outline-offset: 3px; }
+
+/* На широкой сетке у новой врезки есть кнопка «Зафиксировать цены».
+   От 1080 лента шире 728 px: описание остаётся в одну строку и всё влезает
+   в 130 px. На 1024–1079 боковая колонка сужает ленту до 673–728 px, описание
+   уходит во вторую строку и ряду нужно ~149 px — берём 152. */
+@media (width >= 1080px) {
+  .catalog__feed-offer { --offer-height: 130px; }
+}
+
+@media (width >= 1024px) and (width < 1080px) {
+  .catalog__feed-offer { --offer-height: 152px; }
+}
 .catalog__feed-offer-copy { position: relative; z-index: 1; display: grid; width: 100%; gap: 6px; justify-items: start; }
 .catalog__feed-offer-copy strong { font-size: clamp(15px, 2.2vw, 24px); line-height: 1.15; text-transform: uppercase; }
 .catalog__feed-offer-description { font-size: clamp(13px, 1.5vw, 16px); line-height: 1.3; }
@@ -504,6 +537,8 @@
   line-height: 1.2;
 }
 .catalog__feed-offer-cta { background: var(--brand-yellow); border-radius: 6px; font-weight: 600; }
+/* Короткая подпись нужна только на телефоне; по умолчанию показываем полную. */
+.catalog__feed-offer-cta-label-short { display: none; }
 .catalog__feed-offer-cta,
 .catalog__feed-offer-topics { margin-top: 6px; }
 .catalog__feed-offer-trigger svg { width: 15px; height: 15px; flex: none; }
@@ -549,9 +584,15 @@
 
 @media (width < 640px) {
   .catalog__feed-offer[data-layout="wide"] { display: none; }
-  .catalog__feed-offer { --offer-art-height: clamp(64px, 18vw, 90px); }
+  .catalog__feed-offer { --offer-height: 140px; --offer-art-height: clamp(64px, 18vw, 90px); }
   .catalog__feed-offer-trigger { padding: 14px 12px 12px; }
   .catalog__feed-offer-cta { min-height: 34px; padding-inline: 16px; }
+  /* На телефоне у новой врезки короткая подпись «Зафиксировать» — в одну строку. */
+  .catalog__feed-offer[data-offer="price-drop"] .catalog__feed-offer-cta {
+    white-space: nowrap;
+  }
+  .catalog__feed-offer[data-offer="price-drop"] .catalog__feed-offer-cta-label { display: none; }
+  .catalog__feed-offer[data-offer="price-drop"] .catalog__feed-offer-cta-label-short { display: inline; }
   .catalog__feed-offer-art { top: 24px; width: 42%; }
   .catalog__feed-offer-copy strong { font-size: clamp(11.5px, calc(2.15vw + 4.6px), 13px); }
   .catalog__feed-offer-copy > :not(strong) { max-width: calc(58% + 4px); }

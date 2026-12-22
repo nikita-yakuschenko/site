@@ -4,13 +4,25 @@ import { useState } from 'react'
 import Image from 'next/image'
 import { IconArrowUpRight, IconBox, IconDimensions, IconLayout2, IconMapPin, IconMountain, IconSun } from '@tabler/icons-react'
 import { LeadDialog } from './lead-dialog'
-import { architectConsultation, exhibitionVisit } from './project-lead-offers'
+import { architectConsultation, exhibitionVisit, priceLock } from './project-lead-offers'
+import priceDropArt from '../../public/generated/imports/img/geist-minus15.png.webp'
 import exhibitionArt from '../../public/generated/imports/img/выставочн.png.webp'
 import architectArt from '../../public/generated/imports/img/архитектор.png.webp'
 import sitePlanningArt from '../../public/generated/imports/img/посадка.png.webp'
 import mortgageArt from '../../public/generated/imports/img/онлайн.png.webp'
 
 const offers = [
+  {
+    kind: 'price-drop',
+    background: '#e8edf3',
+    art: priceDropArt,
+    title: 'Снизили цены до 15%',
+    description: 'Выберите дом и успейте зафиксировать выгодные условия',
+    label: 'Зафиксировать выгоду на проект',
+    cta: 'Зафиксировать цены',
+    ctaShort: 'Зафиксировать',
+    form: priceLock,
+  },
   {
     kind: 'exhibition',
     background: '#e3e8e2',
@@ -74,7 +86,11 @@ export function CatalogFeedOffer({ index, layout }: { index: number; layout: 'mo
               {offer.topics.map(({ label, Icon }) => <span key={label}><Icon aria-hidden="true" />{label}</span>)}
             </span>
           ) : (
-            <span className="catalog__feed-offer-cta">{offer.cta ?? 'Записаться'} <IconArrowUpRight aria-hidden="true" /></span>
+            <span className="catalog__feed-offer-cta">
+              <span className="catalog__feed-offer-cta-label">{offer.cta ?? 'Записаться'}</span>
+              {offer.ctaShort && <span className="catalog__feed-offer-cta-label-short">{offer.ctaShort}</span>}
+              <IconArrowUpRight aria-hidden="true" />
+            </span>
           )}
         </span>
         {offer.art && <span className="catalog__feed-offer-art" aria-hidden="true">
