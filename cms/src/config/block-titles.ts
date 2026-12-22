@@ -1,5 +1,5 @@
 export const blockTitles: Record<string, string> = {
-  MortgageWhoFits: 'Кому подходит ипотека', MortgageFaq: 'Вопросы об ипотеке',
+  MortgageWhoFits: 'Кому подходит ипотека', MortgageFaq: 'Вопросы об ипотеке', FinanceLeadCard: 'Карточка с изображением',
   PageaboutSection0: 'Главный экран: О компании', PagecatalogSection0: 'Каталог проектов',
   PagecookiesSection0: 'Политика использования cookie', PageprivacySection0: 'Политика обработки персональных данных',
   PagestoriesSection0: 'Заголовок страницы историй', PageexpositionSection0: 'Главный экран выставочных площадок',
