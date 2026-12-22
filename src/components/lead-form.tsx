@@ -282,8 +282,7 @@ export function LeadForm({
           <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
         ) : null}
       </button>
-      {status === 'verifying' ? <p role="status">Если появится капча, выполните задание для отправки заявки.</p> : null}
-      {status === 'sending' || status === 'ok' ? <LeadSubmitFeedback status={status} text={successText} formId={resolvedFormId} actionHref={actionHref} actionLabel={actionLabel} actionChannel={actionChannel} /> : null}
+      {status === 'verifying' || status === 'sending' || status === 'ok' ? <LeadSubmitFeedback status={status} text={successText} formId={resolvedFormId} actionHref={actionHref} actionLabel={actionLabel} actionChannel={actionChannel} /> : null}
       {status === 'error' ? <p role="alert">{captcha.verificationFailed ? 'Не удалось завершить проверку безопасности. Нажмите кнопку отправки ещё раз.' : 'Не удалось получить подтверждение. Повторите отправку — повторная попытка не создаст дубль заявки.'}</p> : null}
     </form>
   )
