@@ -14,6 +14,9 @@ const access = { read: authenticated, create: contentWriter, update: contentWrit
 function registry(slug: 'blocks' | 'forms', singular: string, plural: string): CollectionConfig {
   return {
     slug, labels: { singular, plural }, access,
+    // Блоки правятся отдельно от страницы, поэтому черновик нужен и здесь:
+    // «Сохранить» оставляет правку в версии, опубликованное не меняется.
+    ...(slug === 'blocks' ? { versions: { drafts: true, maxPerDoc: 20 } } : {}),
     ...(slug === 'blocks' ? { endpoints: [blockContentEndpoint] } : {}),
     hooks: {
       afterChange: [

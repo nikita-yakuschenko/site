@@ -84,7 +84,8 @@ function isUniqueValue(error: unknown) {
 
 async function createMissing(payload: Payload, collection: 'blocks' | 'forms', key: string, data: Record<string, unknown>) {
   try {
-    if (collection === 'blocks') return await payload.create({ collection: 'blocks', data: data as never, overrideAccess: true })
+    // У блоков включены черновики: созданный без статуса блок остался бы черновиком.
+    if (collection === 'blocks') return await payload.create({ collection: 'blocks', data: { ...data, _status: 'published' } as never, overrideAccess: true })
     return await payload.create({ collection: 'forms', data: data as never, overrideAccess: true })
   } catch (error) {
     if (!isUniqueValue(error)) throw error

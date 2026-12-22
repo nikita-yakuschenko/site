@@ -59,6 +59,7 @@ export async function ensureFamilyMortgageContent(payload: Payload) {
           exportName: base,
           defaults,
           parts,
+          _status: 'published',
         },
       })
       refs.set(component, Number(created.id))

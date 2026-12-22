@@ -4,6 +4,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 FROM base AS dependencies
 COPY cms/package.json cms/package-lock.json ./
+COPY cms/scripts/patch-payload-array-relations.mjs scripts/
 RUN --mount=type=cache,id=avgst-cms-npm,target=/root/.npm,sharing=locked \
     npm ci --prefer-offline --no-audit --no-fund
 

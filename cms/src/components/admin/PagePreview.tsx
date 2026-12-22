@@ -31,6 +31,9 @@ function previewCard(doc: { id?: string; slug?: string | null; name?: string | n
   return { id: doc.importKey?.replace(/^catalog:/, '') || `cms:${doc.id}`, cmsId: doc.id, slug: doc.slug, name: doc.name, href: `/catalog/${doc.slug}`, area: String(doc.areaValue ?? ''), areaValue: doc.areaValue ?? 0, floors: String(doc.floorsValue ?? ''), floorsValue: doc.floorsValue ?? 0, bedrooms: String(doc.bedrooms ?? ''), bathrooms: String(doc.bathrooms ?? ''), technology: technologyFromBadge(doc.technologyBadge), technologyBadge: doc.technologyBadge || '', series, imageUrl, priceAmount: price, priceLabel: price ? `от ${price.toLocaleString('ru-RU')} руб.` : 'Цена уточняется', description: doc.name, about: [], exteriors: [], interiors: [], floorPlans: [], options: [] }
 }
 const catalogBlocks = new Set(['projectHero', 'ProjectHeroContent', 'ProjectHeroPayment', 'ReadyHomeOffer', 'ContactsSection', 'ProjectExteriors', 'ProjectInteriors', 'ProjectPlans', 'ProjectBuilt', 'ProjectConfig', 'ProjectSimilar', 'MortgageCalculator', 'ProjectNextSteps'])
+type PageDraftPart = { key?: string | null; title?: string | null; text?: string | null; textMore?: string | null; href?: string | null; image?: { url?: string | null } | string | number | null }
+type PageDraft = { key: string; parts: PageDraftPart[] }
+
 function seriesPreview(parts: { key: string; text: string; href: string; image: string }[], counts: Map<string, number>, images: Map<string, string>) {
   return {
     type: 'avgst:preview-series' as const,
@@ -170,6 +173,46 @@ export function PagePreview({ siteUrl, project = false, story = false, configura
     nextStepsDraftRef.current = nextStepsDraft
     if (nextStepsDraft) frame.current?.contentWindow?.postMessage({ type: 'avgst:preview-next-steps', settings: nextStepsDraft }, origin)
   }, [nextStepsDraft, origin])
+  // Текст блока хранится в отдельной записи со своим черновиком, поэтому превью
+  // страницы читает последнюю версию каждого блока через админский API.
+  const pageBlockIds = useFormFields(([fields]) => {
+    if (isolateBlock || project || story || configuration) return ''
+    const rows = (fields.layout as { rows?: unknown[] } | undefined)?.rows
+    const count = Array.isArray(rows) ? rows.length : 0
+    const ids: string[] = []
+    for (let index = 0; index < count; index++) {
+      const component = fields[`layout.${index}.component`]?.value as { relationTo?: string; value?: unknown } | undefined
+      if (component?.relationTo !== 'blocks') continue
+      const value = component.value
+      const id = value && typeof value === 'object' && 'id' in value ? (value as { id: unknown }).id : value
+      if (id === undefined || id === null || id === '') continue
+      ids.push(String(id))
+    }
+    return [...new Set(ids)].join(',')
+  })
+  const pageDraftsRef = useRef<PageDraft[]>([])
+  useEffect(() => {
+    if (!pageBlockIds) { pageDraftsRef.current = []; return }
+    const controller = new AbortController()
+    Promise.all(pageBlockIds.split(',').map(async id => {
+      const response = await fetch(`/api/blocks/${id}?draft=true&depth=1`, { credentials: 'include', signal: controller.signal })
+      return response.ok ? await response.json() as { key?: unknown; parts?: unknown } : null
+    })).then(docs => {
+      if (controller.signal.aborted) return
+      pageDraftsRef.current = docs.flatMap(doc => {
+        const key = doc && typeof doc.key === 'string' ? doc.key : ''
+        const parts = doc && Array.isArray(doc.parts) ? doc.parts as PageDraftPart[] : []
+        const content = key ? parts.filter(part => typeof part.key === 'string' && part.key.includes('.content.')).map(part => {
+          const person = Boolean(part.key?.endsWith('.person'))
+          const url = part.image && typeof part.image === 'object' && part.image.url ? new URL(part.image.url, window.location.origin).href : ''
+          return { key: part.key, title: part.title || '', text: part.text ?? '', textMore: part.textMore ?? '', href: part.href ?? '', image: person ? '' : url || part.textMore || '', originalImage: person ? '' : part.textMore || '' }
+        }) : []
+        return content.length ? [{ key, parts: content }] : []
+      })
+      for (const entry of pageDraftsRef.current) frame.current?.contentWindow?.postMessage({ type: 'avgst:preview-content', key: entry.key, parts: entry.parts }, origin)
+    }).catch(() => {})
+    return () => controller.abort()
+  }, [pageBlockIds, origin])
   useEffect(() => {
     const controller = new AbortController()
     async function updateHero() {
@@ -245,6 +288,7 @@ export function PagePreview({ siteUrl, project = false, story = false, configura
       if (event.source === frame.current?.contentWindow && event.origin === origin && event.data?.type === 'avgst:preview-ready') {
         if (selectedPromoRef.current !== null) frame.current?.contentWindow?.postMessage({ type: 'avgst:preview-promo', index: selectedPromoRef.current }, origin)
         if (contentDraftRef.current.length) frame.current?.contentWindow?.postMessage({ type: 'avgst:preview-content', key: blockKey, parts: contentDraftRef.current }, origin)
+        for (const entry of pageDraftsRef.current) frame.current?.contentWindow?.postMessage({ type: 'avgst:preview-content', key: entry.key, parts: entry.parts }, origin)
         frame.current?.contentWindow?.postMessage(previewMessage, origin)
         if (currentOrder.current) frame.current?.contentWindow?.postMessage({ type: 'avgst:preview-order', order: currentOrder.current }, origin)
         if (heroDraftRef.current) frame.current?.contentWindow?.postMessage({ type: 'avgst:preview-hero', hero: heroDraftRef.current }, origin)

@@ -35,3 +35,7 @@
 
 # Standalone quiz collection, its versions and the nullable blocks_parts.quiz_id link. New tables and a new nullable column only.
 20261218_150000_quizzes
+
+# New blocks version tables plus a backfill that only creates a published+latest version
+# for each existing block. Older images still read the main rows and ignore the new tables.
+20261222_100000_blocks_drafts

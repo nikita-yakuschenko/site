@@ -633,6 +633,7 @@ export interface Block {
   forms?: (number | Form)[] | null;
   updatedAt: string;
   createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2056,6 +2057,7 @@ export interface BlocksSelect<T extends boolean = true> {
   forms?: T;
   updatedAt?: T;
   createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
