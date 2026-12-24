@@ -36,6 +36,21 @@ test('сбой интеграции сохраняет обращение и н�
   assert.equal(result.accepted, true)
 })
 
+test('причина отказа интеграции сохраняется в заявке', async () => {
+  let work: (() => Promise<void>) | undefined
+  let saved: { status: string; deliveryError?: string } | undefined
+  await acceptLead({ requestId }, {
+    find: async () => undefined,
+    save: async id => ({ id: 'receipt', requestId: id }),
+    defer: callback => { work = callback },
+    deliver: async () => { throw new Error('integration-delivery-failed: invalid_phone — Телефон не распознан') },
+    update: async (_id, value) => { saved = value }, report: () => {},
+  })
+  await work!()
+  assert.equal(saved?.status, 'failed')
+  assert.match(String(saved?.deliveryError), /invalid_phone/)
+})
+
 test('повторная и одновременная отправка не создают новую передачу', async () => {
   for (const concurrent of [false, true]) {
     let finds = 0

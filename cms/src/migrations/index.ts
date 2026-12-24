@@ -3,6 +3,7 @@ import * as migration_20261217_120000_project_media_links from './20261217_12000
 import * as migration_20261218_120000_b24_auth from './20261218_120000_b24_auth';
 import * as migration_20261218_150000_quizzes from './20261218_150000_quizzes';
 import * as migration_20261221_120000_quiz_texts from './20261221_120000_quiz_texts';
+import * as migration_20261224_120000_lead_delivery_error from './20261224_120000_lead_delivery_error';
 import * as migration_20261218_150000_bitrix_lead_delivery from './20261218_150000_bitrix_lead_delivery';
 import * as migration_20261217_130000_journal_reactions from './20261217_130000_journal_reactions';
 import * as migration_20261209_150000_frame_regulation_copy from './20261209_150000_frame_regulation_copy';
@@ -185,4 +186,5 @@ export const migrations = [
   { up: migration_20261218_160000_media_upload_warning.up, down: migration_20261218_160000_media_upload_warning.down, name: '20261218_160000_media_upload_warning' },
   { up: migration_20261218_150000_quizzes.up, down: migration_20261218_150000_quizzes.down, name: '20261218_150000_quizzes' },
   { up: migration_20261221_120000_quiz_texts.up, down: migration_20261221_120000_quiz_texts.down, name: '20261221_120000_quiz_texts' },
+  { up: migration_20261224_120000_lead_delivery_error.up, down: migration_20261224_120000_lead_delivery_error.down, name: '20261224_120000_lead_delivery_error' },
 ];

@@ -103,6 +103,7 @@ export const LeadSubmissions: CollectionConfig = {
     { name: 'requestId', type: 'text', label: 'Идентификатор отправки', required: true, unique: true, admin: { hidden: true } },
     { name: 'formId', type: 'text', label: 'Форма', required: true, admin: { hidden: true } },
     { name: 'status', type: 'select', label: 'Состояние', required: true, options: [{ value: 'pending', label: 'Передача' }, { value: 'test', label: 'Принято тестовым обработчиком' }, { value: 'sent', label: 'Передано интеграции' }, { value: 'failed', label: 'Ошибка передачи' }], admin: { hidden: true } },
+    { name: 'deliveryError', type: 'text', label: 'Причина ошибки передачи', admin: { hidden: true } },
     { name: 'payload', type: 'json', label: 'Данные и контекст обращения', required: true, admin: { hidden: true } },
     { name: 'details', type: 'ui', admin: { components: { Field: './components/admin/LeadSubmissionView#LeadSubmissionDetails' } } },
     { name: 'preview', type: 'ui', admin: { position: 'sidebar', components: { Field: './components/admin/LeadSubmissionView#LeadSubmissionPayload' } } },
