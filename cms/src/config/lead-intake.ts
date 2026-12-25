@@ -3,12 +3,13 @@ import type { LeadInput } from '../../../src/lib/leads'
 
 type Receipt = { id: string | number; requestId: string }
 type Result = { status: 'sent' | 'test'; externalId?: string; externalContactId?: string }
+type Failure = { status: 'failed'; deliveryError?: string }
 type Intake = {
   find: (requestId: string) => Promise<Receipt | undefined>
   save: (requestId: string) => Promise<Receipt>
   defer: (work: () => Promise<void>) => void
   deliver: (requestId: string) => Promise<Result>
-  update: (id: Receipt['id'], result: Result | { status: 'failed' }) => Promise<unknown>
+  update: (id: Receipt['id'], result: Result | Failure) => Promise<unknown>
   report: (error: unknown) => void
 }
 
@@ -34,7 +35,7 @@ export async function acceptLead(input: Pick<LeadInput, 'requestId'>, deps: Inta
       deps.report(error)
       // Заявка уже сохранена. Сбой внешней передачи виден в CMS, но не
       // провоцирует повторное обращение и дубль сделки со стороны клиента.
-      try { await deps.update(receipt.id, { status: 'failed' }) } catch (saveError) { deps.report(saveError) }
+      try { await deps.update(receipt.id, { status: 'failed', ...(error instanceof Error && error.message ? { deliveryError: error.message } : {}) }) } catch (saveError) { deps.report(saveError) }
       return
     }
     try { await deps.update(receipt.id, result) } catch (error) { deps.report(error) }

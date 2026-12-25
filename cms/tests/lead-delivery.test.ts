@@ -42,6 +42,37 @@ test('roistat берёт адрес из настроек, иначе из ок�
     else process.env.ROISTAT_UNIVERSAL_WEBHOOK_URL = saved
   }
 })
+test('ответ Ройстата со status error — ошибка доставки с причиной, а не sent', async () => {
+  const settings = { mode: 'roistat' as const, roistatWebhookUrl: 'https://cloud.roistat.com/integration/webhook?key=x' }
+  const request = async () => Response.json({ status: 'error', error: 'invalid_phone', description: 'Телефон не распознан' })
+  await assert.rejects(deliverLead(settings, lead, 'req-error', request), /integration-delivery-failed: invalid_phone — Телефон не распознан/)
+})
+
+test('обычный ответ Ройстата — sent, тело не-JSON не мешает доставке', async () => {
+  const settings = { mode: 'roistat' as const, roistatWebhookUrl: 'https://cloud.roistat.com/integration/webhook?key=x' }
+  const ok = await deliverLead(settings, lead, 'req-ok', async () => Response.json({ status: 'ok' }))
+  assert.equal(ok.status, 'sent')
+  const plain = await deliverLead(settings, lead, 'req-plain', async () => new Response('OK'))
+  assert.equal(plain.status, 'sent')
+})
+
+test('результат доставки пишется одной строкой с ответом Ройстата и без данных заявки', async () => {
+  const lines: string[] = []
+  const info = console.info, warn = console.warn
+  console.info = (...args: unknown[]) => { lines.push(args.map(String).join(' ')) }
+  console.warn = console.info
+  try {
+    await deliverLead({ mode: 'roistat', roistatWebhookUrl: 'https://cloud.roistat.com/integration/webhook?key=x' }, lead, 'req-log', async () => new Response('{"status":"ok"}'))
+  } finally {
+    console.info = info
+    console.warn = warn
+  }
+  assert.equal(lines.length, 1)
+  assert.match(lines[0], /request=req-log form=contacts-question http=200 json=да roistat=\{"status":"ok"\}/)
+  assert.equal(lines[0].includes(lead.phone), false)
+  assert.equal(lines[0].includes(lead.name), false)
+})
+
 test('disabled integration and unsupported URLs cannot report successful delivery', async () => {
   await assert.rejects(deliverLead({ mode: 'disabled' }, lead, 'test-id'))
   await assert.rejects(deliverLead({ mode: 'roistat', deliveryEnabled: false, roistatWebhookUrl: 'https://cloud.roistat.com/integration/webhook?key=x' }, lead, 'test-id'))

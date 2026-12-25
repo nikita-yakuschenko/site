@@ -252,6 +252,19 @@ export async function deliverLead(settings: LeadDeliverySettings, lead: LeadInpu
   const authorization = !roistat && settings.authorizationEnv ? process.env[settings.authorizationEnv] : undefined
   if (!roistat && settings.authorizationEnv && !authorization) throw new Error('integration-secret-missing')
   const response = await request(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Request-ID': id, ...(authorization ? { Authorization: authorization } : {}) }, body: JSON.stringify(webhookBody(lead, id, title)), redirect: 'error', signal: AbortSignal.timeout(20000) })
+  // Тело ответа важнее кода: Roistat отвечает 200 и на настоящий отказ.
+  const body = (await response.text().catch(() => '')).trim()
+  let data: Record<string, unknown> | null = null
+  try {
+    const parsed = JSON.parse(body)
+    data = parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : null
+  } catch {}
+  const rejected = data?.status === 'error'
+  // Одна строка на доставку: только ответ интеграции, без тела заявки с персональными данными.
+  const line = `[cms] доставка заявки: request=${id} form=${lead.formId || '-'} http=${response.status} json=${data ? 'да' : 'нет'} roistat=${body.replace(/\s+/g, ' ').slice(0, 300) || '-'}`
+  if (response.ok && !rejected) console.info(line)
+  else console.warn(line)
   if (!response.ok) throw new Error('integration-delivery-failed')
+  if (rejected) throw new Error(`integration-delivery-failed: ${[text(data?.error), text(data?.description)].filter(Boolean).join(' — ') || 'status error'}`)
   return { status: 'sent' as const }
 }

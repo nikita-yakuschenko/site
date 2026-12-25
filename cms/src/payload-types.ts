@@ -1216,6 +1216,7 @@ export interface LeadSubmission {
   requestId: string;
   formId: string;
   status: 'pending' | 'test' | 'sent' | 'failed';
+  deliveryError?: string | null;
   payload:
     | {
         [k: string]: unknown;
@@ -2503,6 +2504,7 @@ export interface LeadSubmissionsSelect<T extends boolean = true> {
   requestId?: T;
   formId?: T;
   status?: T;
+  deliveryError?: T;
   payload?: T;
   updatedAt?: T;
   createdAt?: T;
