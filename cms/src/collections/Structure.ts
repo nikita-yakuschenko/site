@@ -1,7 +1,9 @@
 import { redirectPath, redirectTarget } from '../../../src/lib/redirect-rules'
 import { pageRedirectsEndpoint } from './page-redirects-endpoint'
+import { draftPreviewEndpoint } from './draft-preview-endpoint'
 import { APIError, type CollectionConfig } from 'payload'
 import { authenticated, contentManager, contentWriter } from '../access/staff'
+import { editorDraftsOnly, keepBlockStatus, recordDraftWrite } from '../access/draft-publication'
 import { blockContentEndpoint } from './block-content-endpoint'
 import { clearPublicMediaCache } from './Media'
 import { configurationTemplateFields } from '../config/configuration-template-fields'
@@ -10,12 +12,21 @@ import { isStandardRecord } from '../seed/standard-site'
 import { notifySiteRevalidate } from '../config/revalidate'
 
 const access = { read: authenticated, create: contentWriter, update: contentWriter, delete: contentManager }
+// Формы живут без черновиков: их правка сразу меняет опубликованный сайт,
+// поэтому создание и изменение оставлены администратору.
+const formAccess = { read: authenticated, create: contentManager, update: contentManager, delete: contentManager }
 
 function registry(slug: 'blocks' | 'forms', singular: string, plural: string): CollectionConfig {
   return {
-    slug, labels: { singular, plural }, access,
+    slug, labels: { singular, plural }, access: slug === 'forms' ? formAccess : access,
+    // Блоки правятся отдельно от страницы, поэтому черновик нужен и здесь:
+    // «Сохранить» оставляет правку в версии, опубликованное не меняется.
+    ...(slug === 'blocks' ? { versions: { drafts: true, maxPerDoc: 20 } } : {}),
     ...(slug === 'blocks' ? { endpoints: [blockContentEndpoint] } : {}),
     hooks: {
+      // Редактор сохраняет только черновики: публикацию и запись в основную
+      // коллекцию, которую читает сайт, разрешает администратор.
+      ...(slug === 'blocks' ? { beforeOperation: [recordDraftWrite], beforeChange: [keepBlockStatus, editorDraftsOnly] } : {}),
       afterChange: [
         ...(slug === 'blocks' ? [() => { clearPublicMediaCache() }] : []),
         // Блоки читаются на depth 1, поэтому правка формы тоже снимает тег blocks.
@@ -61,13 +72,13 @@ function registry(slug: 'blocks' | 'forms', singular: string, plural: string): C
 export const Blocks = registry('blocks', 'Блок', 'Блоки')
 export const Forms = registry('forms', 'Форма', 'Формы')
 export const Pages: CollectionConfig = {
-  endpoints: [pageRedirectsEndpoint],
+  endpoints: [pageRedirectsEndpoint, draftPreviewEndpoint],
   slug: 'pages', labels: { singular: 'Страница', plural: 'Страницы' }, access,
   versions: { drafts: true, maxPerDoc: 20 },
-  hooks: { afterChange: [() => { notifySiteRevalidate(['pages']) }], afterDelete: [() => { notifySiteRevalidate(['pages']) }], beforeDelete: [async ({ id, req }) => {
+  hooks: { beforeOperation: [recordDraftWrite], afterChange: [() => { notifySiteRevalidate(['pages']) }], afterDelete: [() => { notifySiteRevalidate(['pages']) }], beforeDelete: [async ({ id, req }) => {
     const doc = await req.payload.findByID({ collection: 'pages', id, depth: 0, overrideAccess: true, req })
     if (isStandardRecord('pages', doc)) throw new Error('Штатная страница входит в структуру сайта и не удаляется.')
-  }], beforeChange: [async ({ data, operation, originalDoc, req }) => {
+  }], beforeChange: [editorDraftsOnly, async ({ data, operation, originalDoc, req }) => {
     if ((data.kind ?? originalDoc?.kind) === 'redirect') {
       try {
         data.route = redirectPath(data.route ?? originalDoc?.route ?? '', true)

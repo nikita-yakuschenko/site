@@ -9,6 +9,7 @@ import type { HeroMessage, HeroPromo } from '../components/hero-carousel'
 import type { CmsTag } from './cms/tags'
 import { cmsReadTimeout } from './cms/budget'
 import { readSnapshot } from './cms/snapshot'
+import { draftPreviewQuery, withDraftQuery } from './cms/draft-preview'
 import { CMSUnavailableError, fetchCMS } from '../server/cms-request'
 
 type Part = { key?: string; title?: string; text?: string; textMore?: string; href?: string; action?: string; url?: string; form?: string; image?: string; imageMobile?: string }
@@ -18,12 +19,14 @@ const readHeroParts = cache(async (): Promise<Part[] | null> => {
   const key = process.env.CMS_SITE_API_KEY
   if (!key) return null
   const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
-  return readSnapshot('content', 'hero', async () => {
-    const response = await fetchCMS(`${origin}/api/blocks/content?key=hero`, { headers: { Authorization: `Bearer ${key}` }, next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] }, signal: AbortSignal.timeout(cmsReadTimeout('content', 3000)) })
+  const draft = await draftPreviewQuery()
+  const read = async () => {
+    const response = await fetchCMS(withDraftQuery(`${origin}/api/blocks/content?key=hero`, draft), { headers: { Authorization: `Bearer ${key}` }, ...(draft ? { cache: 'no-store' as const } : { next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] } }), signal: AbortSignal.timeout(cmsReadTimeout('content', 3000)) })
     if (!response.ok) throw new CMSUnavailableError('content', 'http', response.status)
     const data = await response.json()
     return Array.isArray(data.parts) ? data.parts as Part[] : null
-  }, () => null)
+  }
+  return draft ? read().catch(() => null) : readSnapshot('content', 'hero', read, () => null)
 })
 
 // Saved hero copy replaces the coded banner. A cleared subtitle is removed.

@@ -16,7 +16,7 @@ export async function ensureManufacturePerson(payload: Payload) {
   const defaults = { ...((existing?.defaults as Record<string, unknown> | null) || {}), contentScope: '/manufacture', contentBinding: 'react', contentKeys: [partKey] }
   const hasPart = (existing?.parts || []).some(part => part.key === partKey)
   const block = !existing
-    ? await payload.create({ collection: 'blocks', overrideAccess: true, data: { key, title: 'Персона', source: 'src/components/person-card.tsx', exportName: 'PersonCard', defaults, parts: [{ key: partKey, title: 'Персона', text: '', textMore: '' }] } })
+    ? await payload.create({ collection: 'blocks', overrideAccess: true, data: { key, title: 'Персона', source: 'src/components/person-card.tsx', exportName: 'PersonCard', defaults, parts: [{ key: partKey, title: 'Персона', text: '', textMore: '' }], _status: 'published' } })
     : hasPart
       ? existing
       : await payload.update({ collection: 'blocks', id: existing.id, overrideAccess: true, data: { defaults, parts: [...(existing.parts || []), { key: partKey, title: 'Персона', text: '', textMore: '' }] } })

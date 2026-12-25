@@ -7,6 +7,7 @@ import { REGION_COOKIE, SELECTED_REGION_COOKIE, MOSCOW_SITE_HOST, PRIMARY_SITE_H
 import { attributionFromUrl, LEAD_ATTRIBUTION_COOKIE, readAttribution } from './lib/lead-attribution'
 import { BUILT_GALLERY_COOKIE, BUILT_GALLERY_HEADER, BUILT_GALLERY_MAX_AGE, CATALOG_SESSION_COOKIE, CATALOG_SESSION_HEADER, catalogSessionSeed } from './lib/catalog/session'
 import { previewFrameAncestors } from './lib/preview-frame'
+import { DRAFT_PREVIEW_PATH, DRAFT_TOKEN_HEADER, readDraftPreviewToken } from './lib/draft-preview-token'
 
 export async function proxy(request: NextRequest) {
   // Один хоп: www — зеркало основного хоста, поиск должен знать только avgst.ru.
@@ -19,6 +20,31 @@ export async function proxy(request: NextRequest) {
   headers.set('x-avgst-request-id', requestId)
   headers.set('x-cms-page-route', request.nextUrl.pathname)
   headers.set('x-cms-editor', request.nextUrl.searchParams.has('cmsPreview') || request.nextUrl.searchParams.has('cmsIndex') ? '1' : '0')
+  // Подписанная ссылка черновика открывает сохранённую версию страницы. Токен
+  // приходит в адресе, поэтому черновик нельзя угадать или открыть без ссылки.
+  if (request.nextUrl.pathname === DRAFT_PREVIEW_PATH) {
+    const token = request.nextUrl.searchParams.get('token') || ''
+    const target = readDraftPreviewToken(token)
+    if (!target) return new NextResponse('Ссылка предпросмотра недействительна или устарела.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Request-ID': requestId } })
+    const draftHeaders = new Headers(request.headers)
+    draftHeaders.set('x-avgst-request-id', requestId)
+    draftHeaders.set('x-cms-page-route', target.route)
+    draftHeaders.set(DRAFT_TOKEN_HEADER, token)
+    draftHeaders.set('x-cms-editor', '0')
+    const draftResponse = NextResponse.rewrite(new URL(target.route, request.url), { request: { headers: draftHeaders } })
+    draftResponse.headers.set('X-Request-ID', requestId)
+    draftResponse.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    // Черновик не должен попасть ни в кэш, ни в чужой фрейм.
+    draftResponse.headers.set('Cache-Control', 'no-store')
+    const draftFrames = previewFrameAncestors()
+    if (draftFrames) {
+      draftResponse.headers.set('Content-Security-Policy', `frame-ancestors ${draftFrames}`)
+      draftResponse.headers.delete('X-Frame-Options')
+    } else {
+      draftResponse.headers.set('X-Frame-Options', 'DENY')
+    }
+    return draftResponse
+  }
   const savedCatalogSeed = request.cookies.get(CATALOG_SESSION_COOKIE)?.value
   const catalogSeed = request.nextUrl.pathname === '/catalog' ? catalogSessionSeed(savedCatalogSeed) : null
   const savedGallerySeed = request.cookies.get(BUILT_GALLERY_COOKIE)?.value

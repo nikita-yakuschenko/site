@@ -4,6 +4,7 @@ import { connection } from 'next/server'
 import type { CmsTag } from './cms/tags'
 import { cmsReadTimeout } from './cms/budget'
 import { readSnapshot } from './cms/snapshot'
+import { draftPreviewQuery, withDraftQuery } from './cms/draft-preview'
 import { CMSUnavailableError, fetchCMS } from '../server/cms-request'
 
 const fallbackDate = '14 ноября'
@@ -31,12 +32,14 @@ export const openDayDate = cache(async (): Promise<string> => {
   const key = process.env.CMS_SITE_API_KEY
   if (!key) return fallbackDate
   const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
-  return readSnapshot('content', 'FactoryOpenDayHero', async () => {
-    const response = await fetchCMS(`${origin}/api/blocks/content?key=FactoryOpenDayHero`, { headers: { Authorization: `Bearer ${key}` }, next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] }, signal: AbortSignal.timeout(cmsReadTimeout('content', 3000)) })
+  const draft = await draftPreviewQuery()
+  const read = async () => {
+    const response = await fetchCMS(withDraftQuery(`${origin}/api/blocks/content?key=FactoryOpenDayHero`, draft), { headers: { Authorization: `Bearer ${key}` }, ...(draft ? { cache: 'no-store' as const } : { next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] } }), signal: AbortSignal.timeout(cmsReadTimeout('content', 3000)) })
     if (!response.ok) throw new CMSUnavailableError('content', 'http', response.status)
     const data = await response.json()
     const part = Array.isArray(data.parts) ? data.parts.find((item: { key?: string }) => item.key === 'openDay.date') : null
     const text = part && typeof part.text === 'string' ? part.text.trim() : ''
     return text || fallbackDate
-  }, () => fallbackDate)
+  }
+  return draft ? read().catch(() => fallbackDate) : readSnapshot('content', 'FactoryOpenDayHero', read, () => fallbackDate)
 })

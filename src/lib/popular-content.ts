@@ -9,6 +9,7 @@ import type { CmsTag } from './cms/tags'
 import { readCMSJSON } from './cms/request'
 import { cmsReadTimeout } from './cms/budget'
 import { readSnapshot } from './cms/snapshot'
+import { draftPreviewQuery, withDraftQuery } from './cms/draft-preview'
 import { decodeObject } from '../server/cms-request'
 
 type Part = { key?: string; text?: string; href?: string }
@@ -18,10 +19,12 @@ const readParts = cache(async (key: string): Promise<Part[] | null> => {
   const apiKey = process.env.CMS_SITE_API_KEY
   if (!apiKey) return null
   const origin = process.env.CMS_PUBLIC_URL || (process.env.NODE_ENV === 'production' ? 'https://cms.avgst.ru' : 'http://localhost:3001')
-  return readSnapshot('content', `key:${key}`, () => readCMSJSON('content', `${origin}/api/blocks/content?key=${encodeURIComponent(key)}`, { headers: { Authorization: `Bearer ${apiKey}` }, next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] }, signal: AbortSignal.timeout(cmsReadTimeout('content', 3000)) }, data => {
+  const draft = await draftPreviewQuery()
+  const read = () => readCMSJSON('content', withDraftQuery(`${origin}/api/blocks/content?key=${encodeURIComponent(key)}`, draft), { headers: { Authorization: `Bearer ${apiKey}` }, ...(draft ? { cache: 'no-store' as const } : { next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] } }), signal: AbortSignal.timeout(cmsReadTimeout('content', 3000)) }, data => {
     const { parts } = decodeObject(data)
     return Array.isArray(parts) ? parts as Part[] : null
-  }), () => null)
+  })
+  return draft ? read().catch(() => null) : readSnapshot('content', `key:${key}`, read, () => null)
 })
 
 // Пустые слоты держат одни и те же шесть проектов. Случайный набор на каждый

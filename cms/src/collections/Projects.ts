@@ -3,6 +3,7 @@ import { preserveProjectState, releaseProjectHeroSlot } from '../config/project-
 import type { CollectionConfig, Field } from 'payload'
 import { TECHNOLOGY_OPTIONS } from '../../../src/lib/catalog/types'
 import { authenticated, contentManager, contentWriter, privilegedField } from '../access/staff'
+import { editorDraftsOnly, recordDraftWrite } from '../access/draft-publication'
 import { projectCopyEndpoint } from './project-copy-endpoint'
 import { projectOrderEndpoints } from './project-order-endpoints'
 import { validProjectOrder, completeProjectOrder, normalizeProjectOrder } from '../config/project-order'
@@ -56,7 +57,7 @@ export const Projects: CollectionConfig = {
   versions: { drafts: true, maxPerDoc: 20 },
   access: { read: authenticated, create: contentWriter, update: contentWriter, delete: contentManager },
   endpoints: [projectCopyEndpoint, ...projectOrderEndpoints, projectHeroEndpoint, projectExteriorsEndpoint, projectInteriorsEndpoint, projectBuiltEndpoint, projectNextStepsEndpoint, projectPlansEndpoint, projectConfigurationsEndpoint, projectCatalogEndpoint, projectPartnerCabinetEndpoint, projectYmlOptionsEndpoint, projectYmlEndpoint, projectYmlFeedEndpoint, projectReactionsEndpoint, projectReactionsWriteEndpoint, projectViewsEndpoint],
-  hooks: { afterChange: [({ doc }) => projectChangeEffects(doc)], afterDelete: [({ doc }) => projectChangeEffects(doc)], beforeDelete: [async ({ id, req }) => {
+  hooks: { beforeOperation: [recordDraftWrite], afterChange: [({ doc }) => projectChangeEffects(doc)], afterDelete: [({ doc }) => projectChangeEffects(doc)], beforeDelete: [async ({ id, req }) => {
     // Price rows require a project, so they go first
     await req.payload.delete({ collection: 'project-prices', where: { project: { equals: id } }, req, overrideAccess: true })
   }], beforeValidate: [async ({ data, operation, req }) => {
@@ -96,7 +97,7 @@ export const Projects: CollectionConfig = {
       if (!home.location?.trim() || !home.configurationLead?.trim() || !(home.salePrice > 0)) throw new Error('Укажите местоположение, цену продажи и комплектацию готового дома')
     }
     return data
-  }], beforeChange: [({ data, operation, originalDoc }) => {
+  }], beforeChange: [editorDraftsOnly, ({ data, operation, originalDoc }) => {
     // Unnamed drafts get a recognizable name with their record ID
     if (operation === 'create' && !data.name?.trim() && data.code) data.name = `Черновик ${data.code}`
     const manualProject = (operation === 'create' && !data.importKey) || (originalDoc && !originalDoc.importKey)

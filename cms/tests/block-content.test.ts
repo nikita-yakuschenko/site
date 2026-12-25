@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { blockContentEndpoint } from '../src/collections/block-content-endpoint'
 import { clearBlockContentCache, logBlockContentCacheSummary } from '../src/collections/block-content-cache'
 import { notifySiteRevalidate } from '../src/config/revalidate'
+import { createDraftPreviewToken } from '../../src/lib/draft-preview-token'
 
 const apiKey = 'block-content-test-key-0123456789abcdef'
 
@@ -268,5 +269,42 @@ test('the five-minute summary carries the fields DevOps reads', async () => {
     assert.equal(summary!.evictions, 0)
     assert.ok((summary!.sizeBytes as number) > 0)
     assert.equal(typeof summary!.sinceUtc, 'string')
+  })
+})
+
+test('blocks/content serves saved drafts only with a signed preview link', async () => {
+  const calls: { draft?: boolean }[] = []
+  const docs = [{ key: 'manufacture', defaults: { contentBinding: 'react' }, parts: [{ key: 'manufacture.content.heading', title: 'Заголовок', text: 'Черновик' }] }]
+  const req = (query: string) => ({
+    url: `http://cms.test/api/blocks/content?${query}`,
+    headers: new Headers({ authorization: `Bearer ${apiKey}` }),
+    payload: { find: async (args: { draft?: boolean }) => { calls.push(args); return { docs } } },
+  })
+  const read = (query: string) => blockContentEndpoint.handler!(req(query) as never)
+  await withSiteEnv(async () => {
+    const token = createDraftPreviewToken('/manufacture')
+    assert.ok(token, 'токен черновика должен собираться')
+    // Без подписи и с подделкой черновик не отдаётся, даже с ключом сайта.
+    assert.equal((await read('all=1&route=/manufacture&draft=1')).status, 401)
+    assert.equal((await read('all=1&route=/manufacture&draft=1&token=forge')).status, 401)
+    // Ссылка, выданная на одну страницу, не открывает черновик другой.
+    assert.equal((await read(`all=1&route=/about&draft=1&token=${encodeURIComponent(token!)}`)).status, 401)
+
+    const response = await read(`all=1&route=/manufacture&draft=1&token=${encodeURIComponent(token!)}`)
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.ok(calls.length > 0 && calls.every(call => call.draft === true), 'черновик читается только версиями')
+
+    // Черновик не кэшируется: повторная ссылка видит новую сохранённую правку.
+    docs[0]!.parts[0]!.text = 'Черновик 2'
+    const again = await read(`all=1&route=/manufacture&draft=1&token=${encodeURIComponent(token!)}`)
+    const body = await again.json() as { blocks: { parts: { text: string }[] }[] }
+    assert.equal(body.blocks[0]!.parts[0]!.text, 'Черновик 2')
+
+    // Обычный запрос сайта по-прежнему читает опубликованные записи.
+    calls.length = 0
+    const published = await read('all=1&route=/manufacture')
+    assert.equal(published.status, 200)
+    assert.ok(calls.length > 0 && calls.every(call => call.draft === undefined))
   })
 })

@@ -1,3 +1,4 @@
+import * as migration_20261222_100000_blocks_drafts from './20261222_100000_blocks_drafts';
 import * as migration_20261218_160000_media_upload_warning from './20261218_160000_media_upload_warning';
 import * as migration_20261217_120000_project_media_links from './20261217_120000_project_media_links';
 import * as migration_20261218_120000_b24_auth from './20261218_120000_b24_auth';
@@ -185,4 +186,5 @@ export const migrations = [
   { up: migration_20261218_160000_media_upload_warning.up, down: migration_20261218_160000_media_upload_warning.down, name: '20261218_160000_media_upload_warning' },
   { up: migration_20261218_150000_quizzes.up, down: migration_20261218_150000_quizzes.down, name: '20261218_150000_quizzes' },
   { up: migration_20261221_120000_quiz_texts.up, down: migration_20261221_120000_quiz_texts.down, name: '20261221_120000_quiz_texts' },
+  { up: migration_20261222_100000_blocks_drafts.up, down: migration_20261222_100000_blocks_drafts.down, name: '20261222_100000_blocks_drafts' },
 ];

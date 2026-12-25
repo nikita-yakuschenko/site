@@ -1,6 +1,7 @@
 import type { Endpoint } from 'payload'
 import { authorizeSiteRequest } from './project-hero-endpoint'
-import { logBlockContentCacheAccess, readBlockContent, type BlockContentRead } from './block-content-cache'
+import { logBlockContentCacheAccess, readBlockContent, type BlockContentRead, type BlockContentValue } from './block-content-cache'
+import { readDraftPreviewToken } from '../../../src/lib/draft-preview-token'
 
 type MediaValue = { url?: string | null } | string | number | null | undefined
 type BlockDefaults = { contentBinding?: string; contentScope?: string; contentGallery?: boolean } | null
@@ -37,11 +38,18 @@ export const blockContentEndpoint: Endpoint = {
     const route = params.get('route') || ''
     const key = params.get('key') || ''
     if (!all && !/^[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*$/.test(key)) return Response.json({ error: 'Некорректный ключ' }, { status: 400 })
+    // Сохранённые черновики отдаются только по подписанной ссылке предпросмотра:
+    // обычный запрос, даже с ключом сайта, видит лишь опубликованное.
+    const draft = params.get('draft') === '1'
+    const draftTarget = draft ? readDraftPreviewToken(params.get('token') || '') : null
+    if (draft && !draftTarget) return Response.json({ error: 'Ссылка предпросмотра недействительна или устарела' }, { status: 401 })
+    if (draftTarget && all && route && draftTarget.route !== route) return Response.json({ error: 'Ссылка предпросмотра выдана для другой страницы' }, { status: 401 })
+    const draftOption = draft ? { draft: true as const } : {}
 
     // false переводит select Payload в режим исключения, и явные true рядом с ним перестают
     // включать поля. Поэтому здесь только то, что в ответ не попадает: без этого адаптер
     // читает из Postgres все массивы configurationTemplates.
-    const findBlocks = () => req.payload.find({ collection: 'blocks', pagination: false, depth: 1, overrideAccess: true, req, select: { configurationTemplates: false, forms: false } })
+    const findBlocks = () => req.payload.find({ collection: 'blocks', pagination: false, depth: 1, overrideAccess: true, req, ...draftOption, select: { configurationTemplates: false, forms: false } })
 
     // Общий ответ без scope один на все маршруты; scope-блоки читаются отдельным ключом.
     const buildCommon = async () => {
@@ -68,7 +76,7 @@ export const blockContentEndpoint: Endpoint = {
       return { body: JSON.stringify({ blocks }) }
     }
     const buildKey = async () => {
-      const result = await req.payload.find({ collection: 'blocks', where: { key: { equals: key } }, limit: 1, depth: 1, overrideAccess: true, req })
+      const result = await req.payload.find({ collection: 'blocks', where: { key: { equals: key } }, limit: 1, depth: 1, overrideAccess: true, req, ...draftOption })
       const parts = (result.docs[0]?.parts || []).map(part => ({
         key: part.key,
         title: part.title || '',
@@ -85,17 +93,25 @@ export const blockContentEndpoint: Endpoint = {
       return { body: JSON.stringify({ parts }) }
     }
 
+    // Кэш держит только опубликованные ответы: черновик собирается заново на каждую ссылку.
+    const readContent = draft
+      ? async (cacheKey: string, build: () => Promise<BlockContentValue>): Promise<BlockContentRead> => {
+        const value = await build()
+        return { key: cacheKey, ...value, bytes: Buffer.byteLength(value.body), hit: false }
+      }
+      : readBlockContent
+
     const reads: BlockContentRead[] = []
     let body: string
     if (all) {
-      const common = await readBlockContent('route:common', buildCommon)
+      const common = await readContent('route:common', buildCommon)
       reads.push(common)
       const scopes = route ? (common.scopes?.includes(route) ? [route] : []) : (common.scopes || [])
-      const scoped = await Promise.all(scopes.map(scope => readBlockContent(`route:${scope}`, () => buildScope(scope))))
+      const scoped = await Promise.all(scopes.map(scope => readContent(`route:${scope}`, () => buildScope(scope))))
       reads.push(...scoped)
       body = mergeBlocks([common.body, ...scoped.map(read => read.body)])
     } else {
-      const cached = await readBlockContent(`key:${key}`, buildKey)
+      const cached = await readContent(`key:${key}`, buildKey)
       reads.push(cached)
       body = cached.body
     }
