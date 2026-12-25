@@ -23,6 +23,23 @@ class ReadinessPolicy(unittest.TestCase):
         self.assertFalse(release.matches_readiness(self.response(ready={'status': 'not-ready'})))
         self.assertFalse(release.matches_readiness(self.response(health={'status': 'not-ok'})))
 
+    def test_liveness_needs_only_the_process_status(self):
+        self.assertTrue(release.is_alive({'status': 'ok', 'uptimeSeconds': 3}))
+        self.assertFalse(release.is_alive({'status': 'not-ok'}))
+        self.assertFalse(release.is_alive({}))
+
+
+class RollbackPolicy(unittest.TestCase):
+    def test_readiness_failures_alone_do_not_roll_back(self):
+        self.assertFalse(release.should_rollback(0))
+        self.assertFalse(release.should_rollback(release.ROLLBACK_LIVENESS_FAILURES - 1))
+
+    def test_ten_consecutive_liveness_failures_roll_back(self):
+        self.assertTrue(release.should_rollback(release.ROLLBACK_LIVENESS_FAILURES))
+
+    def test_probe_window_is_hard_capped(self):
+        self.assertEqual(release.PROBE_TIMEOUT_SECONDS, 3)
+
 
 if __name__ == '__main__':
     unittest.main()
