@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { authenticated, contentManager, contentWriter } from '../access/staff'
+import { editorDraftsOnly, recordDraftWrite } from '../access/draft-publication'
 import { projectSlugFromName } from '../config/project-slug'
 import { notifySiteRevalidate } from '../config/revalidate'
 import { quizzesFeedEndpoint } from './quizzes-feed-endpoint'
@@ -21,6 +22,8 @@ export const Quizzes: CollectionConfig = {
   access: { read: authenticated, create: contentWriter, update: contentWriter, delete: contentManager },
   endpoints: [quizzesFeedEndpoint],
   hooks: {
+    beforeOperation: [recordDraftWrite],
+    beforeChange: [editorDraftsOnly],
     afterChange: [() => { notifySiteRevalidate(['quizzes']) }],
     afterDelete: [() => { notifySiteRevalidate(['quizzes']) }],
     beforeValidate: [({ data }) => {

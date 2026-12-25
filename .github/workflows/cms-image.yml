@@ -29,6 +29,7 @@ on:
       - 'src/lib/catalog/types.ts'
       - 'src/lib/cms/react-content.ts'
       - 'src/lib/copy.ts'
+      - 'src/lib/draft-preview-token.ts'
       - 'src/lib/independent-review-content.ts'
       - 'src/lib/independent-review-posters.ts'
       - 'src/lib/lead-attribution.ts'

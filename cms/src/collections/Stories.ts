@@ -1,6 +1,7 @@
 import { clearPublicMediaCache } from './Media'
 import type { CollectionConfig } from 'payload'
 import { authenticated, contentManager, contentWriter } from '../access/staff'
+import { editorDraftsOnly, recordDraftWrite } from '../access/draft-publication'
 import { detectBuiltVideo } from '../config/built-media'
 import { projectSlugFromName } from '../config/project-slug'
 import { fetchVideoMetaFromUrl } from '../config/video-meta'
@@ -33,7 +34,7 @@ export const Stories: CollectionConfig = {
   versions: { drafts: true, maxPerDoc: 20 },
   access: { read: authenticated, create: contentWriter, update: contentWriter, delete: contentManager },
   endpoints: [storiesFeedEndpoint, storiesVideoMetaEndpoint],
-  hooks: { afterChange: [({ doc }) => { clearPublicMediaCache(); notifySiteRevalidate(['stories']); return doc }], afterDelete: [({ doc }) => { clearPublicMediaCache(); notifySiteRevalidate(['stories']); return doc }],
+  hooks: { beforeOperation: [recordDraftWrite], afterChange: [({ doc }) => { clearPublicMediaCache(); notifySiteRevalidate(['stories']); return doc }], afterDelete: [({ doc }) => { clearPublicMediaCache(); notifySiteRevalidate(['stories']); return doc }],
     beforeValidate: [({ data }) => {
       if (!data) return data
       if (typeof data.heading === 'string' && (!data.slug || typeof data.slug !== 'string')) data.slug = projectSlugFromName(data.heading)
@@ -56,7 +57,7 @@ export const Stories: CollectionConfig = {
       if (data.binding === 'catalog' && !data.project) throw new Error('Выберите проект из каталога или отметьте индивидуальный проект либо снятие с производства')
       return data
     }],
-    beforeChange: [async ({ data }) => {
+    beforeChange: [editorDraftsOnly, async ({ data }) => {
       if (!data || !Array.isArray(data.media)) return data
       data.media = await Promise.all(data.media.map(async (row: StoryMediaRow) => {
         if (row.type !== 'video' || !row.videoUrl || row.videoFile) return row

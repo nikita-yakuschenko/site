@@ -4,6 +4,7 @@ import { connection } from 'next/server'
 import { readCMSJSON } from '../cms/request'
 import { cmsReadTimeout } from '../cms/budget'
 import { readSnapshot } from '../cms/snapshot'
+import { draftPreviewQuery, withDraftQuery } from '../cms/draft-preview'
 import { decodeObject } from '../../server/cms-request'
 import { readPublicQuiz } from './feed'
 import type { PublicQuiz } from './types'
@@ -41,14 +42,18 @@ export const readQuizBlock = cache(async (): Promise<QuizBlockData> => {
   await connection()
   const key = process.env.CMS_SITE_API_KEY
   if (!key) return { quiz: null, heading: '', submitLabel: '' }
-  const parts = await readSnapshot('content', 'key:quiz', () => readCMSJSON('content', `${cmsOrigin()}/api/blocks/content?key=quiz`, {
-    headers: { Authorization: `Bearer ${key}` },
-    next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] },
-    signal: AbortSignal.timeout(cmsReadTimeout('content', 3000)),
-  }, data => {
-    const { parts } = decodeObject(data)
-    return Array.isArray(parts) ? parts as Part[] : null
-  }), () => null)
+  const parts = await (async () => {
+    const draft = await draftPreviewQuery()
+    const read = () => readCMSJSON('content', withDraftQuery(`${cmsOrigin()}/api/blocks/content?key=quiz`, draft), {
+      headers: { Authorization: `Bearer ${key}` },
+      ...(draft ? { cache: 'no-store' as const } : { next: { revalidate: 30, tags: ['blocks'] satisfies CmsTag[] } }),
+      signal: AbortSignal.timeout(cmsReadTimeout('content', 3000)),
+    }, data => {
+      const { parts } = decodeObject(data)
+      return Array.isArray(parts) ? parts as Part[] : null
+    })
+    return draft ? read().catch(() => null) : readSnapshot('content', 'key:quiz', read, () => null)
+  })()
   const heading = partText(parts, 'quiz.heading')
   const submitLabel = partText(parts, 'quiz.submitLabel')
   const slug = parts?.find(part => part.key === 'quiz.quiz')?.quiz
