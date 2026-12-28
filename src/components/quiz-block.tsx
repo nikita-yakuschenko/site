@@ -510,7 +510,7 @@ function QuizView({
               alt={`${managerName}, ${managerRole.toLowerCase()}`}
               width={512}
               height={512}
-              sizes="(min-width: 1024px) 181px, (min-width: 640px) 213px, 128px"
+              sizes="(min-width: 1024px) 226px, (min-width: 640px) 213px, 128px"
             />
             <div className="mquiz__manager-text">
               <div>
