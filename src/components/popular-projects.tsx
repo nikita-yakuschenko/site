@@ -6,7 +6,12 @@ import { usePathname } from 'next/navigation'
 import { copy } from '../lib/copy'
 import type { CatalogProject } from '../lib/catalog/types'
 import type { LayoutBlock } from './block-renderer'
+import { LeadDialog } from './lead-dialog'
 import { ProjectCard } from './project-card'
+
+/** Тексты формы подборки: одинаковые для карточки и «Весь каталог». */
+const QUOTE_HEADING = 'Рассчитать стоимость проекта'
+const QUOTE_BODY = 'Оставьте ваши контакты, чтобы получить информацию о проекте, расчет стоимости и расчёт ежемесячного платежа'
 
 const accentSeedKey = 'avgst:popular-card-accent'
 let accentSeed: number | null = null
@@ -63,6 +68,9 @@ export function PopularProjects({ block, projects, id, highlightCards = false }:
   const isHome = usePathname() === '/'
   const seed = useSyncExternalStore(subscribeAccentSeed, () => accentSeed, () => null)
   const accents = popularAccents(shown.projects.length, isHome || highlightCards ? seed : null)
+  // Одна форма на всю подборку: карточка и «Весь каталог» только передают,
+  // о каком проекте спросили.
+  const [quoteProject, setQuoteProject] = useState<string | null>(null)
   return (
     <section id={id} className={block.muted === true ? 'section section--muted' : 'section'} data-cms-block="popularProjects">
       <div className="section__inner">
@@ -71,19 +79,37 @@ export function PopularProjects({ block, projects, id, highlightCards = false }:
             {block.showEyebrow !== false ? <p className="eyebrow">{String(block.eyebrow || copy.popularEyebrow)}</p> : null}
             <h2>{shown.heading}</h2>
           </div>
-          <a className="btn btn-yellow section__catalog-cta section__catalog-cta--desktop" href={String(block.catalogHref || '/catalog')}>
+          <button type="button" className="btn btn-yellow section__catalog-cta section__catalog-cta--desktop" onClick={() => setQuoteProject('')}>
             {shown.button}
             <IconArrowUpRight size={18} stroke={2} />
-          </a>
+          </button>
         </div>
         <div className="grid-3" data-cms-block="popularProjects.cards">
-          {shown.projects.map((project, index) => <ProjectCard key={project.id} project={project} darkAccent={accents.includes(index)} />)}
+          {shown.projects.map((project, index) => (
+            <ProjectCard
+              key={project.id}
+              project={project}
+              darkAccent={accents.includes(index)}
+              onOpen={() => setQuoteProject(project.name)}
+            />
+          ))}
         </div>
-        <a className="btn btn-yellow section__catalog-cta section__catalog-cta--mobile" href={String(block.catalogHref || '/catalog')} data-cms-block="popularProjects.button">
+        <button type="button" className="btn btn-yellow section__catalog-cta section__catalog-cta--mobile" data-cms-block="popularProjects.button" onClick={() => setQuoteProject('')}>
           {shown.button}
           <IconArrowUpRight size={18} stroke={2} />
-        </a>
+        </button>
       </div>
+      {quoteProject !== null ? (
+        <LeadDialog
+          heading={QUOTE_HEADING}
+          body={QUOTE_BODY}
+          submitLabel="Получить расчёт"
+          pageId="popular-projects"
+          formId="project-hero-quote"
+          meta={{ requestType: 'project-quote', formSource: 'popular-projects', ...(quoteProject ? { project: quoteProject } : {}) }}
+          onClose={() => setQuoteProject(null)}
+        />
+      ) : null}
     </section>
   )
 }

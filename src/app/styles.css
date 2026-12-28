@@ -4482,6 +4482,25 @@ a {
   gap: 6px;
 }
 
+/* Карточка-триггер формы: прозрачная кнопка на всю площадь. Контент остаётся
+   под ней, а «поделиться» и «избранное» лежат выше по z-index. */
+.card__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.card__overlay:focus-visible {
+  outline: 2px solid var(--avgst-green);
+  outline-offset: -3px;
+}
+
 .icon-btn {
   display: inline-flex;
   align-items: center;

@@ -18,7 +18,7 @@ import { optimizedSrc, optimizedSrcSet } from '../lib/media'
 import type { CatalogProject } from '../lib/catalog/types'
 import { catalogDisplayPrice } from '../lib/catalog/display-price'
 
-export function ProjectCard({ project, showPrice = true, locationLabel, priority = false, darkAccent = false }: { project: CatalogProject; showPrice?: boolean; locationLabel?: string; priority?: boolean; darkAccent?: boolean }) {
+export function ProjectCard({ project, showPrice = true, locationLabel, priority = false, darkAccent = false, onOpen }: { project: CatalogProject; showPrice?: boolean; locationLabel?: string; priority?: boolean; darkAccent?: boolean; onOpen?: () => void }) {
   const region = useRegionCode()
   const price = catalogDisplayPrice(project, region)
   const priceLabel = price ? `от ${price.toLocaleString('ru-RU')} руб.` : 'Цена уточняется'
@@ -44,41 +44,48 @@ export function ProjectCard({ project, showPrice = true, locationLabel, priority
   return (
     <article className="card" data-card-accent={darkAccent || undefined}>
       <div className="card__top">
-        <Link href={project.href} prefetch={false} className="card__media" aria-label={badge ? `${project.name}. ${badge}` : project.name}>
-          {imageMissing ? (
-            <span className="card__empty">{copy.noPhoto}</span>
-          ) : (
-            <img
-              src={optimizedSrc(project.imageUrl, 828)}
-              srcSet={optimizedSrcSet(project.imageUrl, [384, 828])}
-              sizes="(max-width: 699px) calc(100vw - 32px), (max-width: 1099px) 50vw, 360px"
-              alt=""
-              loading={priority ? 'eager' : 'lazy'}
-              fetchPriority={priority ? 'high' : 'low'}
-              decoding="async"
-              className={imageLoaded ? 'is-loaded' : ''}
-              onLoad={() => setLoadedUrl(project.imageUrl)}
-              onError={() => setFailedUrl(project.imageUrl)}
-              ref={(el) => {
-                if (!el) return
-                if (el.complete && el.naturalWidth > 0) setLoadedUrl(project.imageUrl)
-                // Chrome не начинает lazy-картинку, если она уже в кадре после
-                // клиентского перехода, пока страницу не прокрутят.
-                if (el.loading !== 'lazy') return
-                const observer = new IntersectionObserver((entries) => {
-                  if (!entries.some((entry) => entry.isIntersecting)) return
-                  el.loading = 'eager'
-                  observer.disconnect()
-                })
-                observer.observe(el)
-                return () => observer.disconnect()
-              }}
-            />
-          )}
-          <span className="badge">
-            {badge}
-          </span>
-        </Link>
+        {(() => {
+          const media = <>
+            {imageMissing ? (
+              <span className="card__empty">{copy.noPhoto}</span>
+            ) : (
+              <img
+                src={optimizedSrc(project.imageUrl, 828)}
+                srcSet={optimizedSrcSet(project.imageUrl, [384, 828])}
+                sizes="(max-width: 699px) calc(100vw - 32px), (max-width: 1099px) 50vw, 360px"
+                alt=""
+                loading={priority ? 'eager' : 'lazy'}
+                fetchPriority={priority ? 'high' : 'low'}
+                decoding="async"
+                className={imageLoaded ? 'is-loaded' : ''}
+                onLoad={() => setLoadedUrl(project.imageUrl)}
+                onError={() => setFailedUrl(project.imageUrl)}
+                ref={(el) => {
+                  if (!el) return
+                  if (el.complete && el.naturalWidth > 0) setLoadedUrl(project.imageUrl)
+                  // Chrome не начинает lazy-картинку, если она уже в кадре после
+                  // клиентского перехода, пока страницу не прокрутят.
+                  if (el.loading !== 'lazy') return
+                  const observer = new IntersectionObserver((entries) => {
+                    if (!entries.some((entry) => entry.isIntersecting)) return
+                    el.loading = 'eager'
+                    observer.disconnect()
+                  })
+                  observer.observe(el)
+                  return () => observer.disconnect()
+                }}
+              />
+            )}
+            <span className="badge">
+              {badge}
+            </span>
+          </>
+          // В подборке карточка целиком — триггер формы: ссылок с href нет,
+          // чтобы Ctrl/средний клик и Enter не открывали страницу проекта.
+          return onOpen
+            ? <div className="card__media">{media}</div>
+            : <Link href={project.href} prefetch={false} className="card__media" aria-label={badge ? `${project.name}. ${badge}` : project.name}>{media}</Link>
+        })()}
         <div className="card__actions">
           <button type="button" className="icon-btn" aria-label={copy.share} onClick={() => void shareProject(project).then(shared => { if (!shared) return; trackMetricaAction('project_share'); return recordCardShare(project.slug) })}>
             <IconShare3 size={16} stroke={1.75} />
@@ -97,9 +104,9 @@ export function ProjectCard({ project, showPrice = true, locationLabel, priority
       <div className="card__body">
         <div className="card__line">
           {locationLabel ? <div className="card__heading">
-            <Link className="card__title-link" href={project.href} prefetch={false}><h3>{project.name}</h3></Link>
+            {onOpen ? <h3>{project.name}</h3> : <Link className="card__title-link" href={project.href} prefetch={false}><h3>{project.name}</h3></Link>}
             <span className="card__location-badge" aria-label={`Выставочная площадка: ${locationLabel}`}>{locationLabel}</span>
-          </div> : <Link className="card__title-link" href={project.href} prefetch={false}>
+          </div> : onOpen ? <h3>{project.name}</h3> : <Link className="card__title-link" href={project.href} prefetch={false}>
             <h3>{project.name}</h3>
           </Link>}
           <ul className="specs">
@@ -116,11 +123,23 @@ export function ProjectCard({ project, showPrice = true, locationLabel, priority
         </div>
         <div className="card__line">
           {showPrice && <p className="price">{priceLabel}</p>}
-          <Link className="btn btn-yellow card__cta" href={project.href} prefetch={false}>
-            {project.readyHome ? copy.viewReadyHome : copy.viewProject}
-          </Link>
+          {onOpen ? (
+            <span className="btn btn-yellow card__cta" aria-hidden="true">
+              {project.readyHome ? copy.viewReadyHome : copy.viewProject}
+            </span>
+          ) : (
+            <Link className="btn btn-yellow card__cta" href={project.href} prefetch={false}>
+              {project.readyHome ? copy.viewReadyHome : copy.viewProject}
+            </Link>
+          )}
         </div>
       </div>
+      {/* Прозрачная кнопка на всю карточку: клик, Ctrl/средний клик, Enter и
+          Space открывают форму. Кнопки «поделиться» и «избранное» лежат выше
+          по z-index и работают как раньше. */}
+      {onOpen ? (
+        <button type="button" className="card__overlay" aria-label="Рассчитать стоимость проекта" onClick={onOpen} />
+      ) : null}
     </article>
   )
 }
