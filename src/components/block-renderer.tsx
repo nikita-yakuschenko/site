@@ -193,15 +193,18 @@ function MortgageShowcase({ block }: { block: LayoutBlock }) {
             </div>
           </div>
         </div>
-        {/* Семейной в ряду нет: ей посвящён баннер выше. */}
+        {/* Семейной в ряду нет: ей посвящён баннер выше. IT на страницах без
+            неё (квиз) выключается флагом block.hideIt. */}
         <div className="mortgage-showcase__programs" data-cms-block="mortgageShowcase.programs">
-          <a className="mortgage-program mortgage-program--it" href="/it-mortgage">
-            <span>IT-ипотека</span><strong>{copy.itMortgage.headingRate}</strong><small>Для специалистов <span>IT-компаний</span></small>
-            <Image className="mortgage-program__art" src={optimizedSrc('/persons/it.png')} unoptimized alt="" width={904} height={975} sizes="160px" quality={90} />
-            <span className="series-bento__go" aria-hidden="true">
-              <IconArrowUpRight size={18} stroke={2} />
-            </span>
-          </a>
+          {block.hideIt === true ? null : (
+            <a className="mortgage-program mortgage-program--it" href="/it-mortgage">
+              <span>IT-ипотека</span><strong>{copy.itMortgage.headingRate}</strong><small>Для специалистов <span>IT-компаний</span></small>
+              <Image className="mortgage-program__art" src={optimizedSrc('/persons/it.png')} unoptimized alt="" width={904} height={975} sizes="160px" quality={90} />
+              <span className="series-bento__go" aria-hidden="true">
+                <IconArrowUpRight size={18} stroke={2} />
+              </span>
+            </a>
+          )}
           <a className="mortgage-program mortgage-program--personal-loan" href="/personal-loan">
             <span>Потребительский кредит</span>
             <strong>{nbspText("от 10%")}</strong>

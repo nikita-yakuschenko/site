@@ -140,6 +140,66 @@
   object-position: center 24%;
 }
 
+/* Modular quiz hero: a clean photo beside a solid vertical copy panel.
+   The old diagonal fade and any mask would tint the photo edge, so this page
+   drops them and keeps the text on its own straight-backed column. */
+.modular-quiz-hero .page-hero.mortgage-family::before {
+  content: none;
+}
+
+.modular-quiz-hero .page-hero.mortgage-family .mortgage-family__media {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+@media (min-width: 1280px) {
+  .modular-quiz-hero .page-hero.mortgage-family {
+    grid-template-columns: minmax(0, 40%) minmax(0, 60%);
+  }
+
+  .modular-quiz-hero .page-hero.mortgage-family .page-hero__text {
+    height: auto;
+  }
+
+  .modular-quiz-hero .page-hero--family .page-hero__image {
+    inset: 0 0 0 40%;
+  }
+
+  .modular-quiz-hero .page-hero--family .page-hero__image img {
+    object-position: 55% 24%;
+  }
+}
+
+/* Below the split breakpoint the photo sits on top as a clean 16:9 band and
+   the copy keeps its solid backing under it. 16:9 matches the source photo, so
+   the house stays whole without a crop. */
+@media (max-width: 1279px) {
+  .modular-quiz-hero .page-hero.mortgage-family {
+    display: grid;
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .modular-quiz-hero .page-hero--family .page-hero__image {
+    position: relative;
+    inset: auto;
+    grid-row: 1;
+    aspect-ratio: 16 / 9;
+  }
+
+  .modular-quiz-hero .page-hero--family .page-hero__image img {
+    object-position: 45% 24%;
+  }
+
+  .modular-quiz-hero .page-hero.mortgage-family .page-hero__text {
+    height: auto;
+  }
+
+  .modular-quiz-hero .page-hero__copy {
+    padding: var(--gap-stack) var(--page-gutter);
+  }
+}
+
 .page-hero--manufacture .page-hero__image img {
   object-fit: cover;
 }

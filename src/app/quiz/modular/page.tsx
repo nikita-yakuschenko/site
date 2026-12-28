@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { IconArrowUpRight, IconChevronRight } from '@tabler/icons-react'
+import { IconArrowUpRight } from '@tabler/icons-react'
 import { BlockRenderer } from '../../../components/block-renderer'
 import { ExpositionVisit } from '../../../components/exposition-visit'
 import { PageHero } from '../../../components/page-hero'
@@ -44,7 +43,9 @@ const showcaseBlocks = HOME_LAYOUT.filter(
 ).map(block => ({
   ...block,
   heading: 'Выберите своё решение для крупных планов',
-  body: 'Семейная, IT, общая ипотека и потребительский кредит на строительство дома.',
+  body: 'Семейная ипотека под 3,9% и другие кредитные продукты на строительство дома.',
+  // IT-ипотеки на странице квиза нет: карточка живёт только на главной.
+  hideIt: true,
 }))
 const factoryBlocks = HOME_LAYOUT.filter(
   block => block.blockType === 'productionSection',
@@ -97,13 +98,6 @@ export default async function ModularQuizPage() {
       overlay={false}
       footer={SITE.footer.legal}
       about={footerAboutFor(SITE.name)}
-      subrow={
-        <nav className="project-hero__crumbs" aria-label={copy.crumbsAria}>
-          <Link href="/">{copy.breadcrumbsHome}</Link>
-          <IconChevronRight size={14} stroke={2} aria-hidden="true" />
-          <span aria-current="page">Модульные дома</span>
-        </nav>
-      }
     >
       <main className="exposition-page quiz-modular">
         <PageHero
@@ -112,18 +106,19 @@ export default async function ModularQuizPage() {
           variant="family"
           title={
             <>
-              {nbspText('Сколько будет стоить')}{' '}
-              <em>{nbspText('ваш дом?')}</em>
+              {nbspText('Рассчитаем стоимость строительства модульного дома')}
+              <br />
+              <span className="page-hero__accent">{nbspText('от Авангард Строй')}</span>
             </>
           }
           description={nbspText(
-            'Отправим подборку проектов с ценами, планировками и расчетом ежемесячного платежа.',
+            'Отправим каталог проектов с ценами, планировками расчётом ежемесячного платежа',
           )}
-          image="/catalog/norvegiya-132/00.jpg"
-          imageAlt="Проект «Норвегия 132»"
+          image="/img/hero-winter.jpg"
+          imageAlt="Зимний модульный дом с террасой"
           actions={
             <ScrollTo target="quiz" className="btn btn-yellow">
-              Получить расчет
+              Получить расчёт
               <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
             </ScrollTo>
           }

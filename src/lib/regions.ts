@@ -9,8 +9,8 @@ import {
 } from "./region-traffic";
 
 export const REGIONS = [
-  { code: "nn", name: copy.regionNn, mark: "/regions/nn2.svg", tone: "dark" },
-  { code: "msk", name: copy.regionMsk, mark: "/regions/msk.svg", tone: "light" },
+  { code: "nn", name: copy.regionNn, short: copy.regionNnShort, mark: "/regions/nn2.svg", tone: "dark" },
+  { code: "msk", name: copy.regionMsk, short: copy.regionMskShort, mark: "/regions/msk.svg", tone: "light" },
 ] as const;
 
 export type RegionCode = (typeof REGIONS)[number]["code"];

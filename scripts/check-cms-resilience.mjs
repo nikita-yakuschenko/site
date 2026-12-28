@@ -144,7 +144,7 @@ try {
           await page.locator('.project-hero h1').waitFor()
           const after = await page.evaluate(() => performance.timeOrigin)
           assert(before === after, 'Project click reloaded the document')
-          assert((await page.locator('.site-region__label').textContent()).includes('Московская область'), 'Client navigation reset the region')
+          assert((await page.locator('.site-region__label--full').textContent()).includes('Московская область'), 'Client navigation reset the region')
           navigations.push({ run, sameDocument: true })
           await page.goBack({ waitUntil: 'domcontentloaded' })
           await page.waitForURL('**/catalog')

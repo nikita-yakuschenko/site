@@ -19,7 +19,7 @@ const port = Number(process.env.MOCK_CMS_PORT) || 3101
 const quiz = {
   slug: 'modulnye-doma',
   title: 'Модульные дома: расчёт стоимости',
-  intro: { heading: 'Получите расчет стоимости', text: 'Ответьте на 4 вопроса.' },
+  intro: { heading: 'Сколько будет стоить ваш дом?', text: 'Ответьте на 4 вопроса.' },
   questions: [
     {
       key: 'term',
@@ -77,7 +77,7 @@ const quiz = {
 }
 
 const parts = [
-  { key: 'quiz.heading', title: 'Получите расчет стоимости', quiz: '' },
+  { key: 'quiz.heading', title: 'Сколько будет стоить ваш дом?', quiz: '' },
   { key: 'quiz.intro', text: 'Ответьте на 4 вопроса.', quiz: '' },
   { key: 'quiz.quiz', quiz: quiz.slug },
 ]

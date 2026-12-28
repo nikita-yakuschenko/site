@@ -55,6 +55,10 @@ async function openQuiz(page: Page) {
   await expect(page.locator('html')).toHaveAttribute('data-app-hydrated', 'true')
   await page.locator('.mquiz__card').waitFor()
   await page.evaluate(() => document.fonts.ready)
+  // Заголовок и лид теперь на стартовом экране квиза: вопросы открываются
+  // после «Начать».
+  await page.locator('.mquiz__start-btn').click()
+  await expect(page.locator('.mquiz__layout')).toHaveAttribute('data-started', 'true')
 }
 
 async function cardHeight(page: Page) {

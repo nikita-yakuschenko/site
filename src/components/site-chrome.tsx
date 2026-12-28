@@ -47,27 +47,20 @@ function CatalogCollectionLink({ collection, ...props }: ComponentProps<typeof L
 type MediaLike = { url?: string | null } | number | string | null | undefined;
 
 /**
- * Служебная навигация шапки, разбитая на смысловые группы.
- *
- * Порядок и состав заданы здесь, а не в CMS: это каркас шапки, а не
- * редакторское меню — оно живёт в Sites.navigation и рендерится в плашке.
+ * Служебная навигация шапки на остальных страницах. На странице квиза её нет:
+ * там техническая полоса показывает только регион, статус офиса и тему.
  */
 type MetaGroup = {
-  /** Уходит первой, когда шапке не хватает ширины. */
   readonly secondary?: boolean;
   readonly links: readonly { label: string; href: string }[];
 };
 
 const META_LINK_GROUPS: readonly MetaGroup[] = [
   {
-    // Всё, что остаётся служебным: рассказ о компании и работа с юрлицами.
-    // Ипотека и выставочные площадки переехали в плашку — за ними приходит
-    // покупатель, а не человек, которому нужна справка.
-    // Дилерства здесь нет по решению владельца: кнопка скрыта во всей шапке,
-    // а страница /dealers остаётся доступной по прямой ссылке и из подвала.
     links: [
       { label: copy.about, href: "/about" },
       { label: copy.business, href: "/business" },
+      { label: copy.dealers, href: "https://b2b.avgst.ru/" },
     ],
   },
 ];
@@ -90,6 +83,7 @@ export function SiteChrome({
   email?: string | null;
   /** Раньше одной строкой в футере; адрес теперь из copy (улица + ДЦ). */
   address?: string | null;
+  /** Оставлен ради вызовов SiteChrome: меню шапки его больше не рендерит. */
   navigation?: NavItem[] | null;
   overlay?: boolean;
   children: ReactNode;
@@ -100,6 +94,8 @@ export function SiteChrome({
 }) {
   const pathname = usePathname();
   const catalogPage = pathname === "/catalog";
+  // Страница квиза — единственная, где шапка без меню и служебных ссылок.
+  const quizPage = pathname === "/quiz/modular";
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -131,10 +127,10 @@ export function SiteChrome({
     };
   }, [catalogPage]);
 
-  const [menuOpen, setMenuOpen] = useState(false);
   const hasReadyHouses = useReadyHouses();
   /* Форма из шапки: открывается поверх страницы, а не уводит якорем. */
   const [askOpen, setAskOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const { theme: techBarTheme, toggle: toggleTechBarTheme } = useTechBarTheme();
   const regionCode = useRegionCode();
@@ -142,8 +138,7 @@ export function SiteChrome({
   const displayPhone = phoneForRegion(regionCode) || phone || null;
 
   const src = mediaUrl(logo) || "/logo_lg.svg";
-  // CMS привязывает содержимое к позиции ссылки. HeaderNavLink сохраняет
-  // позиции при привязке CMS, но не выводит недоступную ссылку в HTML.
+  // Пункты меню для остальных страниц; на странице квиза меню не рендерится.
   const items = (navigation?.filter(
     (item) => item.label && item.href && item.href !== "/",
   ) || [
@@ -177,35 +172,26 @@ export function SiteChrome({
         <CMSContentBlock cmsBlockKey="technicalHeader"><div className="site-header__bar" data-tech-theme={techBarTheme} data-cms-block="technicalHeader">
           <div className="site-header__meta">
             <span data-cms-block="technicalHeader.region" style={{ display: 'contents' }}><RegionSwitch /></span>
-            {/* Одна группа: всё покупательское уехало в плашку, служебным
-                остались рассказ о компании и работа с юрлицами. */}
-            <nav className="site-meta-nav" aria-label={copy.metaNavAria} data-cms-block="technicalHeader.navigation">
-              {META_LINK_GROUPS.map((group) => (
-                <span
-                  key={group.links[0]?.href}
-                  className={
-                    group.secondary
-                      ? "site-meta-nav__group site-meta-nav__group--secondary"
-                      : "site-meta-nav__group"
-                  }
-                >
-                  {group.links.map((item, index) => (
-                    <Fragment key={item.href}>
-                    <Link
-                      className="site-meta-link"
-                      href={item.href}
-                      key={item.href}
-                    >
-                      {item.label}
-                    </Link>
-                    {index === 0 && <Link className="site-meta-link" href="/journal" data-cms-content-connected="true">Журнал</Link>}
-                    </Fragment>
-                  ))}
-                </span>
-              ))}
-            </nav>
+            {/* На странице квиза служебных ссылок в полосе нет: только регион,
+                статус офиса и тема. На остальных страницах — как в main. */}
+            {quizPage ? null : (
+              <nav className="site-meta-nav" aria-label={copy.metaNavAria} data-cms-block="technicalHeader.navigation">
+                {META_LINK_GROUPS.map((group) => (
+                  <span
+                    key={group.links[0]?.href}
+                    className={group.secondary ? "site-meta-nav__group site-meta-nav__group--secondary" : "site-meta-nav__group"}
+                  >
+                    {group.links.map((item) => (
+                      <Link className="site-meta-link" href={item.href} key={item.href}>
+                        {item.label}
+                      </Link>
+                    ))}
+                  </span>
+                ))}
+              </nav>
+            )}
             <span data-cms-block="technicalHeader.status" style={{ display: 'contents' }}><OfficeStatusIndicator /></span>
-            {/* Временный переключатель: на мобилке прячется в бургер. */}
+            {/* Переключатель темы полосы: виден на всех ширинах. */}
             <button
               type="button"
               className="site-tech-theme"
@@ -244,15 +230,19 @@ export function SiteChrome({
               />
             </Link>
 
-            <nav className="site-header__nav" aria-label={copy.navAria} data-cms-block="mainHeader.navigation">
-              {items.map((item) => (
-                <HeaderNavLink key={`${item.href}-${item.label}`} href={item.href}
-                  available={item.href !== '/catalog?status=ready' || hasReadyHouses}
-                >
-                  {item.label}
-                </HeaderNavLink>
-              ))}
-            </nav>
+            {quizPage ? null : (
+              <nav className="site-header__nav" aria-label={copy.navAria} data-cms-block="mainHeader.navigation">
+                {items.map((item) => (
+                  <HeaderNavLink
+                    key={`${item.href}-${item.label}`}
+                    href={item.href}
+                    available={item.href !== '/catalog?status=ready' || hasReadyHouses}
+                  >
+                    {item.label}
+                  </HeaderNavLink>
+                ))}
+              </nav>
+            )}
 
             <div className="site-header__aside" data-cms-block="mainHeader.contacts">
               {displayPhone ? (
@@ -267,15 +257,17 @@ export function SiteChrome({
               >
                 {copy.askQuestion}
               </button>
-              <button
-                type="button"
-                className="site-header__burger"
-                aria-label={copy.menu}
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((open) => !open)}
-              >
-                {menuOpen ? <IconX size={22} /> : <IconMenu2 size={22} />}
-              </button>
+              {quizPage ? null : (
+                <button
+                  type="button"
+                  className="site-header__burger"
+                  aria-label={copy.menu}
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen((open) => !open)}
+                >
+                  {menuOpen ? <IconX size={22} /> : <IconMenu2 size={22} />}
+                </button>
+              )}
             </div>
           </div>
 
@@ -286,7 +278,8 @@ export function SiteChrome({
         </div></CMSContentBlock>
       </header>
 
-      {menuOpen ? (
+      {/* Меню шапки — только на остальных страницах; на странице квиза его нет. */}
+      {!quizPage && menuOpen ? (
         <div className="site-menu">
           <button
             type="button"
@@ -327,16 +320,12 @@ export function SiteChrome({
                   {item.label}
                 </HeaderNavLink>
               ))}
-              {/* Служебные разделы: в узкой шапке ряд со ссылками скрыт,
-                  и без этого списка они были бы недостижимы. Группы
-                  сохраняют порядок, разделяются чертой. */}
               {META_LINK_GROUPS.map((group, groupIndex) => (
                 <Fragment key={`menu-${group.links[0]?.href}`}>
                   {groupIndex === 0 ? (
                     <span className="site-menu__rule" aria-hidden="true" />
                   ) : null}
-                  {group.links.map((item, index) => (
-                    <Fragment key={item.href}>
+                  {group.links.map((item) => (
                     <Link
                       key={`menu-${item.href}`}
                       href={item.href}
@@ -344,8 +333,6 @@ export function SiteChrome({
                     >
                       {item.label}
                     </Link>
-                    {index === 0 && <Link href="/journal" onClick={() => setMenuOpen(false)}>Журнал</Link>}
-                    </Fragment>
                   ))}
                 </Fragment>
               ))}
