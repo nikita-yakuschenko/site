@@ -510,7 +510,7 @@ function QuizView({
               alt={`${managerName}, ${managerRole.toLowerCase()}`}
               width={512}
               height={512}
-              sizes="(min-width: 1024px) 320px, 64px"
+              sizes="(min-width: 1024px) 181px, (min-width: 640px) 213px, 128px"
             />
             <div className="mquiz__manager-text">
               <div>
@@ -522,44 +522,46 @@ function QuizView({
           </aside>
 
           <div className="mquiz__card" ref={cardRef}>
-            <div className="mquiz__progress">
-              {/* Сверху — одна строка: слева «Назад», справа «Шаг M из N».
-                  Кнопка появляется со второго шага, место под неё сохранено,
-                  поэтому высота строки не меняется. */}
-              <div className="mquiz__progress-row">
-                <div className="mquiz__back-slot">
-                  {step > 0 && phase === 'idle' ? (
-                    <button type="button" className="btn btn-outline-dark mquiz__back" onClick={goBack}>
-                      Назад
-                    </button>
-                  ) : null}
-                </div>
-                <p className="mquiz__step">
-                  {!started
-                    ? 'Начало'
-                    : phase === 'sending'
+            {/* На старте прогресса нет: полоски шагов и счётчик появляются
+                только с первого вопроса, поэтому стартовая карточка короче. */}
+            {started ? (
+              <div className="mquiz__progress">
+                {/* Сверху — одна строка: слева «Назад», справа «Шаг M из N».
+                    Кнопка появляется со второго шага, место под неё сохранено,
+                    поэтому высота строки не меняется. */}
+                <div className="mquiz__progress-row">
+                  <div className="mquiz__back-slot">
+                    {step > 0 && phase === 'idle' ? (
+                      <button type="button" className="btn btn-outline-dark mquiz__back" onClick={goBack}>
+                        Назад
+                      </button>
+                    ) : null}
+                  </div>
+                  <p className="mquiz__step">
+                    {phase === 'sending'
                       ? 'Отправляем'
                       : phase === 'success' || finished
                         ? 'Готово'
                         : nbspText(`Шаг ${step + 1} из ${totalSteps}`)}
-                </p>
+                  </p>
+                </div>
+                <div
+                  className="mquiz__bar"
+                  role="progressbar"
+                  aria-label="Прогресс квиза"
+                  aria-valuemin={1}
+                  aria-valuemax={totalSteps}
+                  aria-valuenow={finished ? totalSteps : step + 1}
+                >
+                  {Array.from({ length: totalSteps }, (_, index) => (
+                    <span
+                      key={index}
+                      className={finished || index <= step ? 'is-on' : undefined}
+                    />
+                  ))}
+                </div>
               </div>
-              <div
-                className="mquiz__bar"
-                role="progressbar"
-                aria-label="Прогресс квиза"
-                aria-valuemin={1}
-                aria-valuemax={totalSteps}
-                aria-valuenow={finished ? totalSteps : step + 1}
-              >
-                {Array.from({ length: totalSteps }, (_, index) => (
-                  <span
-                    key={index}
-                    className={started && (finished || index <= step) ? 'is-on' : undefined}
-                  />
-                ))}
-              </div>
-            </div>
+            ) : null}
 
             {started && phase === 'idle' ? (
               <p className="visually-hidden" aria-live="polite">

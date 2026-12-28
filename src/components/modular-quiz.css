@@ -16,12 +16,12 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
 }
 
 /* Стартовый экран живёт внутри карточки квиза: заголовок, лид и «Начать».
-   Мера та же, что была у шапки над блоком, поэтому строки не растянулись. */
+   Мера та же, что была у шапки над блоком, поэтому строки не растянулись.
+   Контент идёт сверху: заголовок стоит в 24px от верхнего края карточки
+   (12px padding + рамка и 12px отступ экранов), без вертикального центрирования. */
 .mquiz__start {
   display: grid;
   gap: 16px;
-  align-content: center;
-  min-height: 100%;
   max-width: 560px;
 }
 
@@ -48,8 +48,8 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
 
 /* На узких экранах рамка менеджера стоит над карточкой квиза, вплотную к ней.
    В DOM она идёт первой, поэтому порядок совпадает с разметкой и фокус не
-   меняется. На десктопе блоки встают в одну строку и растягиваются на общую
-   высоту. */
+   меняется. На десктопе блоки встают в одну строку по верху, у каждого своя
+   натуральная высота. */
 .mquiz__layout {
   display: grid;
   gap: var(--gap-stack);
@@ -79,14 +79,16 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   background: var(--surface);
 }
 
+/* До планшета фото — вертикальный портрет 3:4 (макушка не срезается,
+   кадр обрезается по бокам), на десктопе — квадрат 181. */
 .mquiz__photo {
   flex: none;
   width: 120px;
-  height: 120px;
-  aspect-ratio: 1 / 1;
+  height: auto;
+  aspect-ratio: 3 / 4;
   border-radius: var(--radius);
   object-fit: cover;
-  object-position: center;
+  object-position: center top;
   background: var(--surface-sunken);
 }
 
@@ -117,10 +119,9 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
 }
 
 @media (max-width: 480px) {
-  /* На узком телефоне фото 96: справа остаётся больше места под подпись. */
+  /* На узком телефоне фото 96×128 (3:4): справа остаётся место под подпись. */
   .mquiz__photo {
     width: 96px;
-    height: 96px;
   }
 }
 
@@ -145,12 +146,11 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   line-height: 1.5;
 }
 
-/* На планшете фото крупнее: колонка шире, но квадрат по-прежнему не
-   растягивается на всю ширину рамки. */
+/* На планшете портрет крупнее: 160×213 (те же 3:4), по ширине рамки не
+   растягивается. */
 @media (min-width: 640px) and (max-width: 1023px) {
   .mquiz__photo {
     width: 160px;
-    height: 160px;
   }
 }
 
@@ -162,6 +162,9 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   .mquiz__layout[data-started="true"] {
     grid-template-columns: minmax(0, 1fr) 320px;
     gap: var(--gap-split);
+    /* Колонки по верху и по своей высоте: карточка и рамка не растягивают
+       друг друга — у каждой натуральная высота. */
+    align-items: start;
   }
 
   .mquiz__layout[data-started="true"] {
@@ -187,21 +190,17 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   }
 
   .mquiz__manager {
-    /* Рамка равна высоте карточки квиза; высоту даёт сетка, не фото.
-       Свободное место делится поровну сверху и снизу: визуальные отступы
-       рамки симметричны, даже когда подпись занимает 2 строки вместо 3. */
-    height: 100%;
-    min-height: 100%;
-    justify-content: center;
+    /* Рамка по натуральной высоте: фото + тексты + равные 16px со всех
+       сторон. Под карточку квиза не подгоняем — сетке разрешено ставить
+       блоки по верху, высоты могут не совпадать. */
+    align-self: start;
   }
 
-  /* Квадрат постоянного размера 181 на всех экранах: при самой длинной
-     подписи (3 строки) сумма 181 + 16 + 39 + 16 + 63 + 16/16 и рамки
-     укладывается в 349 — ровно высота карточки квиза. На короткой подписи
-     низ рамки остаётся свободнее, но фото и тексты не прыгают. */
+  /* На широкой ширине фото — квадрат 181×181 на всех шагах. */
   .mquiz__photo {
     width: 181px;
     height: 181px;
+    aspect-ratio: 1 / 1;
   }
 }
 
@@ -366,6 +365,12 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
 
 .mquiz__screen:not(.is-active) {
   visibility: hidden;
+}
+
+/* На старте остальные экраны не участвуют в раскладке: иначе скрытые шаги
+   держали бы высоту карточки и она не становилась бы короче. */
+.mquiz__layout[data-started="false"] .mquiz__screen:not(.is-active) {
+  display: none;
 }
 
 /* Пока идёт отправка или анимация успеха, форма под подложкой скрыта, но
