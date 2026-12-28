@@ -6,6 +6,7 @@ import { collectionHref } from '../lib/catalog/collection'
 import { TrackedPhone } from './tracked-phone'
 
 import {
+  Fragment,
   useEffect,
   useRef,
   useState,
@@ -17,9 +18,11 @@ import {
   IconBuildingFactory2,
   IconFileText,
   IconMail,
+  IconMenu2,
   IconMoon,
   IconPhone,
   IconSun,
+  IconX,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -43,11 +46,31 @@ function CatalogCollectionLink({ collection, ...props }: ComponentProps<typeof L
 
 type MediaLike = { url?: string | null } | number | string | null | undefined;
 
+/**
+ * Служебная навигация шапки на остальных страницах. На странице квиза её нет:
+ * там техническая полоса показывает только регион, статус офиса и тему.
+ */
+type MetaGroup = {
+  readonly secondary?: boolean;
+  readonly links: readonly { label: string; href: string }[];
+};
+
+const META_LINK_GROUPS: readonly MetaGroup[] = [
+  {
+    links: [
+      { label: copy.about, href: "/about" },
+      { label: copy.business, href: "/business" },
+      { label: copy.dealers, href: "https://b2b.avgst.ru/" },
+    ],
+  },
+];
+
 export function SiteChrome({
   name,
   logo,
   phone,
   email,
+  navigation,
   overlay,
   children,
   footer,
@@ -71,6 +94,8 @@ export function SiteChrome({
 }) {
   const pathname = usePathname();
   const catalogPage = pathname === "/catalog";
+  // Страница квиза — единственная, где шапка без меню и служебных ссылок.
+  const quizPage = pathname === "/quiz/modular";
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -105,6 +130,7 @@ export function SiteChrome({
   const hasReadyHouses = useReadyHouses();
   /* Форма из шапки: открывается поверх страницы, а не уводит якорем. */
   const [askOpen, setAskOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const { theme: techBarTheme, toggle: toggleTechBarTheme } = useTechBarTheme();
   const regionCode = useRegionCode();
@@ -112,7 +138,23 @@ export function SiteChrome({
   const displayPhone = phoneForRegion(regionCode) || phone || null;
 
   const src = mediaUrl(logo) || "/logo_lg.svg";
+  // Пункты меню для остальных страниц; на странице квиза меню не рендерится.
+  const items = (navigation?.filter(
+    (item) => item.label && item.href && item.href !== "/",
+  ) || [
+    { label: copy.catalogProjects, href: "/catalog" },
+    { label: copy.contacts, href: "/contacts" },
+  ]) as Array<{ label: string; href: string }>;
   const years = copyrightYears();
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [menuOpen]);
 
   return (
     <div className={catalogPage ? "site-shell site-shell--catalog" : "site-shell"}>
@@ -130,6 +172,24 @@ export function SiteChrome({
         <CMSContentBlock cmsBlockKey="technicalHeader"><div className="site-header__bar" data-tech-theme={techBarTheme} data-cms-block="technicalHeader">
           <div className="site-header__meta">
             <span data-cms-block="technicalHeader.region" style={{ display: 'contents' }}><RegionSwitch /></span>
+            {/* На странице квиза служебных ссылок в полосе нет: только регион,
+                статус офиса и тема. На остальных страницах — как в main. */}
+            {quizPage ? null : (
+              <nav className="site-meta-nav" aria-label={copy.metaNavAria} data-cms-block="technicalHeader.navigation">
+                {META_LINK_GROUPS.map((group) => (
+                  <span
+                    key={group.links[0]?.href}
+                    className={group.secondary ? "site-meta-nav__group site-meta-nav__group--secondary" : "site-meta-nav__group"}
+                  >
+                    {group.links.map((item) => (
+                      <Link className="site-meta-link" href={item.href} key={item.href}>
+                        {item.label}
+                      </Link>
+                    ))}
+                  </span>
+                ))}
+              </nav>
+            )}
             <span data-cms-block="technicalHeader.status" style={{ display: 'contents' }}><OfficeStatusIndicator /></span>
             {/* Переключатель темы полосы: виден на всех ширинах. */}
             <button
@@ -170,6 +230,20 @@ export function SiteChrome({
               />
             </Link>
 
+            {quizPage ? null : (
+              <nav className="site-header__nav" aria-label={copy.navAria} data-cms-block="mainHeader.navigation">
+                {items.map((item) => (
+                  <HeaderNavLink
+                    key={`${item.href}-${item.label}`}
+                    href={item.href}
+                    available={item.href !== '/catalog?status=ready' || hasReadyHouses}
+                  >
+                    {item.label}
+                  </HeaderNavLink>
+                ))}
+              </nav>
+            )}
+
             <div className="site-header__aside" data-cms-block="mainHeader.contacts">
               {displayPhone ? (
                 <TrackedPhone key={regionCode} className="site-header__phone" href={telHref(displayPhone)}>
@@ -183,6 +257,17 @@ export function SiteChrome({
               >
                 {copy.askQuestion}
               </button>
+              {quizPage ? null : (
+                <button
+                  type="button"
+                  className="site-header__burger"
+                  aria-label={copy.menu}
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen((open) => !open)}
+                >
+                  {menuOpen ? <IconX size={22} /> : <IconMenu2 size={22} />}
+                </button>
+              )}
             </div>
           </div>
 
@@ -192,6 +277,86 @@ export function SiteChrome({
           {subrow ? <div className="site-header__subrow">{subrow}</div> : null}
         </div></CMSContentBlock>
       </header>
+
+      {/* Меню шапки — только на остальных страницах; на странице квиза его нет. */}
+      {!quizPage && menuOpen ? (
+        <div className="site-menu">
+          <button
+            type="button"
+            className="site-menu__backdrop"
+            aria-label={copy.close}
+            onClick={() => setMenuOpen(false)}
+          />
+          <div className="site-menu__panel" data-tech-theme={techBarTheme}>
+            <div className="site-menu__top">
+              <Link href="/" className="site-menu__brand" aria-label={name} onClick={() => setMenuOpen(false)}>
+                <img className="site-menu__logo" src={techBarTheme === "light" ? "/logo_lg_black.svg" : src} alt="" width={143} height={40} />
+              </Link>
+              <button
+                type="button"
+                className="site-menu__theme"
+                aria-label={copy.techBarThemeAria}
+                aria-pressed={techBarTheme === "light"}
+                onClick={toggleTechBarTheme}
+              >
+                {techBarTheme === "light" ? (
+                  <IconMoon size={18} stroke={1.75} aria-hidden="true" />
+                ) : (
+                  <IconSun size={18} stroke={1.75} aria-hidden="true" />
+                )}
+              </button>
+            </div>
+            <nav>
+              <Link href="/" onClick={() => setMenuOpen(false)}>
+                {copy.breadcrumbsHome}
+              </Link>
+              {items.map((item) => (
+                <HeaderNavLink
+                  key={`m-${item.href}`}
+                  href={item.href}
+                  available={item.href !== '/catalog?status=ready' || hasReadyHouses}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {item.label}
+                </HeaderNavLink>
+              ))}
+              {META_LINK_GROUPS.map((group, groupIndex) => (
+                <Fragment key={`menu-${group.links[0]?.href}`}>
+                  {groupIndex === 0 ? (
+                    <span className="site-menu__rule" aria-hidden="true" />
+                  ) : null}
+                  {group.links.map((item) => (
+                    <Link
+                      key={`menu-${item.href}`}
+                      href={item.href}
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </Fragment>
+              ))}
+            </nav>
+            {displayPhone ? (
+              <TrackedPhone
+                key={`menu-${regionCode}`}
+                className="site-menu__phone"
+                href={telHref(displayPhone)} suppressHydrationWarning
+                onClick={() => setMenuOpen(false)}
+              >
+                {displayPhone}
+              </TrackedPhone>
+            ) : null}
+            <button
+              type="button"
+              className="btn btn-yellow site-menu__ask"
+              onClick={() => setAskOpen(true)}
+            >
+              {copy.askQuestion}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {children}
 

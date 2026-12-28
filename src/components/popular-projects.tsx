@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { IconArrowUpRight } from '@tabler/icons-react'
 import { usePathname } from 'next/navigation'
 import { copy } from '../lib/copy'
@@ -66,11 +66,20 @@ function usePreviewPopular(heading: string, button: string, projects: CatalogPro
 export function PopularProjects({ block, projects, id, highlightCards = false }: { block: LayoutBlock; projects: CatalogProject[]; id?: string; highlightCards?: boolean }) {
   const shown = usePreviewPopular(String(block.heading || copy.popularHeading), String(block.catalogLabel || copy.allProjects), projects)
   const isHome = usePathname() === '/'
+  // Форма расчёта вместо перехода — только на странице квиза; на остальных
+  // карточки и «Весь каталог» остаются обычными ссылками.
+  const isQuiz = usePathname() === '/quiz/modular'
+  const catalogHref = String(block.catalogHref || '/catalog')
   const seed = useSyncExternalStore(subscribeAccentSeed, () => accentSeed, () => null)
   const accents = popularAccents(shown.projects.length, isHome || highlightCards ? seed : null)
   // Одна форма на всю подборку: карточка и «Весь каталог» только передают,
   // о каком проекте спросили.
   const [quoteProject, setQuoteProject] = useState<string | null>(null)
+  const openQuote = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!isQuiz) return
+    event.preventDefault()
+    setQuoteProject('')
+  }
   return (
     <section id={id} className={block.muted === true ? 'section section--muted' : 'section'} data-cms-block="popularProjects">
       <div className="section__inner">
@@ -79,10 +88,10 @@ export function PopularProjects({ block, projects, id, highlightCards = false }:
             {block.showEyebrow !== false ? <p className="eyebrow">{String(block.eyebrow || copy.popularEyebrow)}</p> : null}
             <h2>{shown.heading}</h2>
           </div>
-          <button type="button" className="btn btn-yellow section__catalog-cta section__catalog-cta--desktop" onClick={() => setQuoteProject('')}>
+          <a className="btn btn-yellow section__catalog-cta section__catalog-cta--desktop" href={catalogHref} onClick={openQuote}>
             {shown.button}
             <IconArrowUpRight size={18} stroke={2} />
-          </button>
+          </a>
         </div>
         <div className="grid-3" data-cms-block="popularProjects.cards">
           {shown.projects.map((project, index) => (
@@ -90,14 +99,14 @@ export function PopularProjects({ block, projects, id, highlightCards = false }:
               key={project.id}
               project={project}
               darkAccent={accents.includes(index)}
-              onOpen={() => setQuoteProject(project.name)}
+              onOpen={isQuiz ? () => setQuoteProject(project.name) : undefined}
             />
           ))}
         </div>
-        <button type="button" className="btn btn-yellow section__catalog-cta section__catalog-cta--mobile" data-cms-block="popularProjects.button" onClick={() => setQuoteProject('')}>
+        <a className="btn btn-yellow section__catalog-cta section__catalog-cta--mobile" href={catalogHref} data-cms-block="popularProjects.button" onClick={openQuote}>
           {shown.button}
           <IconArrowUpRight size={18} stroke={2} />
-        </button>
+        </a>
       </div>
       {quoteProject !== null ? (
         <LeadDialog

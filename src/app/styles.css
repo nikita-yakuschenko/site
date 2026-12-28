@@ -522,6 +522,78 @@ a {
   text-decoration: underline;
 }
 
+/* Строчная ссылка в служебном ряду. Без подчёркивания: линия в этом ряду
+   спорила с подписью статуса офиса справа. Жёлтой плашки здесь больше нет —
+   она забирала внимание первого экрана, ничего при этом не сообщая. */
+.site-meta-link {
+  flex-shrink: 0;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  /* Приглушены относительно региона и статуса офиса: это второстепенные
+     разделы, и в полную силу они спорили с основной навигацией в плашке.
+     Прозрачность, а не свой цвет, — ряд живёт на двух фонах сразу. */
+  opacity: 0.78;
+  transition: opacity 0.2s var(--ease-out);
+}
+
+.site-meta-link:hover {
+  opacity: 1;
+}
+
+/* Служебная навигация прижата к правому краю, к статусу офиса: слева стоит
+   переключатель региона, и ряд читается как два берега с воздухом между
+   ними. Распределение по ширине (space-between) тут не годится — группа
+   осталась одна, распределять нечего, и она липла к левому краю.
+   Разрывы между группами, если их снова станет несколько, вдвое больше
+   внутренних — этого хватает, чтобы связки читались раздельно. */
+.site-meta-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 28px;
+  /* Ряд не подходит вплотную ни к региону, ни к статусу: свои поля больше
+     общего зазора ряда, иначе крайние ссылки липнут к соседям. */
+  margin-inline: 20px;
+}
+
+.site-meta-nav__group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Черта в меню: отделяет служебные разделы от основной навигации. */
+.site-menu__rule {
+  display: block;
+  height: 1px;
+  margin: 6px 0;
+  background: currentColor;
+  opacity: 0.14;
+}
+
+/* Ниже 1025px ряду не хватает ширины: при 837px доступного места
+   «Выставочные площадки» наезжали на статус офиса. Уходит вторая группа —
+   сайт покупательский, разделы для юрлиц нужны здесь реже всего. Из меню
+   они по-прежнему доступны. */
+@media (max-width: 1024px) {
+  .site-meta-nav__group--secondary {
+    display: none;
+  }
+}
+
+/* В узкой шапке ряд не показывается вовсе: там остаются только город и
+   статус офиса, на ссылки места нет. */
+@media (max-width: 768px) {
+  .site-meta-nav {
+    display: none;
+  }
+}
+
 /* Плашка — поверхность только основной строки. Крошки и действия под ней
    лежат прямо на кадре: это слой страницы, а не шапки сайта. */
 .site-header__plaque {
@@ -655,11 +727,33 @@ a {
   display: none;
 }
 
-/* Столбцы закреплены явно: логотип в первом, контакты в третьем. Без этого
-   правый блок уезжал в средний столбец, а пустой третий забирал себе зазор
-   сетки — контакты отступали от края плашки дальше логотипа. */
+.site-header__nav {
+  display: none;
+  justify-content: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.site-header__nav a {
+  white-space: nowrap;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.site-header__nav a:hover {
+  background: var(--tint-on-dark);
+}
+
+/* Столбцы закреплены явно: при скрытой навигации правый блок уезжал в
+   средний столбец, а пустой третий забирал себе зазор сетки — из-за этого
+   бургер отступал от края плашки на 32px против 16px у логотипа. */
 .site-header__brand {
   grid-column: 1;
+}
+
+.site-header__nav {
+  grid-column: 2;
 }
 
 .site-header__aside {
@@ -684,10 +778,29 @@ a {
   font-size: 14px;
 }
 
+.site-header__burger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  /* Иконка 22px внутри кнопки 36px оставляет 7px поля с каждой стороны, и
+     визуально бургер отступал от края дальше логотипа. Кнопка выходит за
+     поле плашки на эти 7px — площадь нажатия сохраняется, а иконка встаёт
+     на одну линию с логотипом слева. */
+  margin-right: -7px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
 /* Пороги плашки посчитаны по её содержимому, а не взяты круглыми числами.
-   Логотип, телефон и кнопка требуют min(1152, окно − 48): с телефоном это
-   сходится от 1200px, без телефона — от 1024px. Ниже 900px кнопка уходит,
-   и в плашке остаются логотип и телефон. */
+   Пять пунктов навигации, логотип, телефон и кнопка требуют 1104px, а
+   доступная ширина — min(1152, окно − 48). С телефоном это сходится только
+   от 1200px, без телефона — от 1024px, ниже не сходится вовсе и остаётся
+   бургер. Телефон при этом никуда не пропадает: он есть в меню и в подвале. */
 @media (min-width: 900px) {
   .btn.site-header__cta {
     display: inline-flex;
@@ -700,9 +813,9 @@ a {
   }
 }
 
-/* На телефоне середина плашки пустует: справа из действий в узкой шапке
-   ничего не остаётся. Ставим туда телефон — на узком экране это самое нужное
-   действие, и оно не требует открывать меню.
+/* На телефоне середина плашки пустует: навигация скрыта, остаются логотип
+   и бургер. Ставим туда телефон — на узком экране это самое нужное действие,
+   и оно не требует открывать меню.
 
    display: contents у правого блока: телефон лежит внутри него, а нужен во
    второй колонке сетки плашки. Без этого его пришлось бы позиционировать
@@ -710,7 +823,8 @@ a {
    скрыта, поэтому терять flex-раскладку правого блока не жаль. */
 @media (max-width: 899px) {
   /* Крайние колонки равной доли, средняя по содержимому: иначе середина
-     средней колонки не совпадает с серединой плашки. */
+     средней колонки не совпадает с серединой плашки — логотип шире
+     бургера, и телефон уходил правее центра на 4px. */
   .site-header__plaque {
     grid-template-columns: 1fr auto 1fr;
   }
@@ -723,24 +837,147 @@ a {
     display: inline;
     grid-column: 2;
     justify-self: center;
-    /* 16px: в плашке это главное действие, и на одном размере с подписью
-       оно читалось бы подписью. */
+    /* 16px, а не 14: в плашке это главное действие, и на одном
+       размере с навигацией оно читалось подписью. */
     font-size: 16px;
+  }
+
+  .site-header__burger {
+    grid-column: 3;
+    justify-self: end;
   }
 }
 
-/* Переключатель темы виден на всех ширинах и замыкает ряд справа. Правый
-   зазор снят: у статуса офиса он уже снят тем же правилом, и кнопка встаёт
-   на одну вертикаль с точкой статуса. */
+@media (min-width: 1024px) {
+  .site-header__nav {
+    display: flex;
+  }
+  .site-header__burger {
+    display: none;
+  }
+}
+
+/* Переключатель темы в полосе только там, где нет бургера: на страницах с
+   меню его заменяет кнопка в меню, на странице квиза меню нет и кнопка
+   остаётся в полосе. */
 @media (max-width: 1023px) {
   .site-header__bar .site-tech-theme {
     margin-right: 0;
+  }
+  body:not(:has(.mquiz)) .site-header__bar .site-tech-theme {
+    display: none;
   }
 }
 
 @media (min-width: 1200px) {
   .site-header__phone {
     display: inline;
+  }
+}
+
+.site-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.site-menu__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(0 0 0 / 0.45);
+}
+.site-menu__panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(320px, 88vw);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) 24px 32px;
+  background: var(--avgst-ink);
+  color: white;
+}
+.site-menu__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.site-menu__brand {
+  display: block;
+  width: fit-content;
+  min-width: 0;
+}
+
+.site-menu__logo {
+  display: block;
+  height: 36px;
+  width: auto;
+}
+
+.site-menu__panel nav {
+  display: grid;
+  gap: 4px;
+}
+.site-menu__panel nav a {
+  display: block;
+  padding: 12px 0;
+  font-weight: 600;
+  color: var(--on-dark-1);
+}
+.site-menu__phone {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.site-menu__ask {
+  width: 100%;
+  margin-top: 4px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 8px 18px rgb(0 0 0 / 0.28);
+}
+
+.site-menu__theme {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.site-menu__theme:hover {
+  color: #fff;
+}
+
+.site-menu__panel[data-tech-theme="light"] {
+  background: #fff;
+  color: var(--avgst-ink);
+}
+
+.site-menu__panel[data-tech-theme="light"] nav a,
+.site-menu__panel[data-tech-theme="light"] .site-menu__theme {
+  color: var(--avgst-ink);
+}
+
+.site-menu__panel[data-tech-theme="light"] .site-menu__theme:hover {
+  color: var(--avgst-ink);
+}
+
+@media (max-width: 1023px) {
+  .site-menu__theme {
+    display: inline-flex;
   }
 }
 
@@ -7551,25 +7788,25 @@ html.is-dialog-open {
    темой не помещается на 360. Полное название остаётся в aria-label и в
    списке регионов. Полные часы и адрес — в панели по нажатию. */
 @media (max-width: 480px) {
-  .site-region__trigger .site-region__mark {
+  body:has(.mquiz) .site-region__trigger .site-region__mark {
     display: none;
   }
   /* Скрытый измеритель резервирует ширину под самое длинное полное название —
      с короткой подписью он только мешает. */
-  .site-region__sizer {
+  body:has(.mquiz) .site-region__sizer {
     display: none;
   }
-  .site-region__label--full {
+  body:has(.mquiz) .site-region__label--full {
     display: none;
   }
-  .site-region__label--short {
+  body:has(.mquiz) .site-region__label--short {
     display: inline;
   }
-  .site-office__label,
-  .site-office__label--full {
+  body:has(.mquiz) .site-office__label,
+  body:has(.mquiz) .site-office__label--full {
     display: inline;
   }
-  .site-office__label--short {
+  body:has(.mquiz) .site-office__label--short {
     display: none;
   }
   .site-office__trigger {
@@ -7580,9 +7817,17 @@ html.is-dialog-open {
   /* Боковые поля полосы 16px вместо 24: на 360 это добавляет 16px к строке,
      и «Н. Новгород» со словами статуса и темой помещаются без переносов.
      Зазор ряда тоже уже: 8px. */
-  .site-header__meta {
+  body:has(.mquiz) .site-header__meta {
     width: calc(100% - 32px);
     gap: 8px;
+  }
+}
+
+/* Остальные страницы: герб региона снимается только на самых узких экранах,
+   как было в main. */
+@media (max-width: 389px) {
+  body:not(:has(.mquiz)) .site-region__trigger .site-region__mark {
+    display: none;
   }
 }
 
