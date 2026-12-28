@@ -512,11 +512,13 @@ function QuizView({
               height={512}
               sizes="(min-width: 1024px) 320px, 64px"
             />
-            <div>
-              <p className="mquiz__manager-name">{nbspText(managerName)}</p>
-              <p className="mquiz__manager-role">{nbspText(managerRole)}</p>
+            <div className="mquiz__manager-text">
+              <div>
+                <p className="mquiz__manager-name">{nbspText(managerName)}</p>
+                <p className="mquiz__manager-role">{nbspText(managerRole)}</p>
+              </div>
+              <p className="mquiz__message">{nbspText(message)}</p>
             </div>
-            <p className="mquiz__message">{nbspText(message)}</p>
           </aside>
 
           <div className="mquiz__card" ref={cardRef}>

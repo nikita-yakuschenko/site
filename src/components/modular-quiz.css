@@ -46,19 +46,21 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   margin-top: 8px;
 }
 
-/* На узких экранах карточка квиза идёт первой, рамка менеджера — под ней.
-   На десктопе они встают в одну строку и растягиваются на общую высоту. */
+/* На узких экранах рамка менеджера стоит над карточкой квиза, вплотную к ней.
+   В DOM она идёт первой, поэтому порядок совпадает с разметкой и фокус не
+   меняется. На десктопе блоки встают в одну строку и растягиваются на общую
+   высоту. */
 .mquiz__layout {
   display: grid;
   gap: var(--gap-stack);
   align-items: stretch;
 }
 
-.mquiz__layout > .mquiz__card {
+.mquiz__layout > .mquiz__manager {
   grid-row: 1;
 }
 
-.mquiz__layout > .mquiz__manager {
+.mquiz__layout > .mquiz__card {
   grid-row: 2;
 }
 
@@ -86,6 +88,40 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   object-fit: cover;
   object-position: center;
   background: var(--surface-sunken);
+}
+
+/* Текстовая колонка рамки: имя с должностью и подпись. Отдельный контейнер
+   нужен, чтобы на телефоне фото стояло слева, а оба текста — справа; на
+   десктопе это та же колонка под фото. */
+.mquiz__manager-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* До планшета рамка — строка: квадратное фото слева, тексты справа. Высота
+   следует за содержимым, поэтому рамка остаётся ниже карточки квиза. */
+@media (max-width: 1023px) {
+  .mquiz__manager {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .mquiz__manager-text {
+    flex: 1 1 0;
+    width: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  /* На узком телефоне фото 96: справа остаётся больше места под подпись. */
+  .mquiz__photo {
+    width: 96px;
+    height: 96px;
+  }
 }
 
 .mquiz__manager-name {
@@ -156,16 +192,17 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
     min-height: 100%;
   }
 
-  /* Квадрат 176 фиксированного размера: рамка 349, отступы 16+16, фото 176,
-     имя и должность 39, зазор 16, подпись 42. Остаток 44 остаётся между
-     фотографией и текстами — их прижимаем к низу. */
+  /* Квадрат занимает свободную высоту рамки: при короткой подписи он 202px,
+     при длинной уменьшается, но остаётся квадратом — рамка при этом ровно
+     равна карточке квиза, текст не вылезает. */
   .mquiz__photo {
-    width: 176px;
-    height: 176px;
-  }
-
-  .mquiz__manager > div {
-    margin-top: auto;
+    flex: 1 1 0;
+    width: auto;
+    height: 0;
+    min-height: 0;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    object-position: center;
   }
 }
 
