@@ -1,0 +1,2249 @@
+{
+  "generatedAt": "2026-12-28T09:42:52.743Z",
+  "source": "wsrv.nl → i.ytimg.com, разовая выгрузка (не маршрут сайта)",
+  "total": 222,
+  "downloaded": 220,
+  "maxres": 196,
+  "sd": 24,
+  "hq": 0,
+  "failed": 2,
+  "files": [
+    {
+      "id": "_3aGz4IDB08",
+      "file": "public/journal-covers/_3aGz4IDB08.jpg",
+      "bytes": 203820,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/_3aGz4IDB08/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:28.376Z"
+    },
+    {
+      "id": "_iXQUAJOCT4",
+      "file": "public/journal-covers/_iXQUAJOCT4.jpg",
+      "bytes": 120446,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/_iXQUAJOCT4/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:30.499Z"
+    },
+    {
+      "id": "_jOlP51rJq0",
+      "file": "public/journal-covers/_jOlP51rJq0.jpg",
+      "bytes": 51925,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/_jOlP51rJq0/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:31.509Z"
+    },
+    {
+      "id": "_NnDYuWm_cY",
+      "file": "public/journal-covers/_NnDYuWm_cY.jpg",
+      "bytes": 101200,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/_NnDYuWm_cY/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:28.861Z"
+    },
+    {
+      "id": "_rjX2MNDgUQ",
+      "file": "public/journal-covers/_rjX2MNDgUQ.jpg",
+      "bytes": 86677,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/_rjX2MNDgUQ/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:32.645Z"
+    },
+    {
+      "id": "-7W0zVQqyvg",
+      "file": "public/journal-covers/-7W0zVQqyvg.jpg",
+      "bytes": 103063,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/-7W0zVQqyvg/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:42:53.372Z"
+    },
+    {
+      "id": "-xGpGibJoz0",
+      "file": "public/journal-covers/-xGpGibJoz0.jpg",
+      "bytes": 102200,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/-xGpGibJoz0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:42:53.854Z"
+    },
+    {
+      "id": "0CeFB6IeRkA",
+      "file": "public/journal-covers/0CeFB6IeRkA.jpg",
+      "bytes": 40055,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/0CeFB6IeRkA/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:42:54.837Z"
+    },
+    {
+      "id": "0GLpZrQHSQM",
+      "file": "public/journal-covers/0GLpZrQHSQM.jpg",
+      "bytes": 116041,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/0GLpZrQHSQM/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:42:55.519Z"
+    },
+    {
+      "id": "0MUkT1UMb6s",
+      "file": "public/journal-covers/0MUkT1UMb6s.jpg",
+      "bytes": 129689,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/0MUkT1UMb6s/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:42:56.020Z"
+    },
+    {
+      "id": "1NhQjPtUinA",
+      "file": "public/journal-covers/1NhQjPtUinA.jpg",
+      "bytes": 47482,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/1NhQjPtUinA/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:42:58.267Z"
+    },
+    {
+      "id": "1Or19yEL13A",
+      "file": "public/journal-covers/1Or19yEL13A.jpg",
+      "bytes": 95852,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/1Or19yEL13A/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:42:58.705Z"
+    },
+    {
+      "id": "1u-IvcgJoU0",
+      "file": "public/journal-covers/1u-IvcgJoU0.jpg",
+      "bytes": 115129,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/1u-IvcgJoU0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:01.045Z"
+    },
+    {
+      "id": "1UqBcCvJzow",
+      "file": "public/journal-covers/1UqBcCvJzow.jpg",
+      "bytes": 144423,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/1UqBcCvJzow/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:42:59.777Z"
+    },
+    {
+      "id": "1VS4Gj2tr1I",
+      "file": "public/journal-covers/1VS4Gj2tr1I.jpg",
+      "bytes": 68773,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/1VS4Gj2tr1I/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:00.499Z"
+    },
+    {
+      "id": "2H6atnLAtN8",
+      "file": "public/journal-covers/2H6atnLAtN8.jpg",
+      "bytes": 109484,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/2H6atnLAtN8/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:01.546Z"
+    },
+    {
+      "id": "2sC3E4c5m20",
+      "file": "public/journal-covers/2sC3E4c5m20.jpg",
+      "bytes": 34770,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/2sC3E4c5m20/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:02.481Z"
+    },
+    {
+      "id": "3-G2-s-WQNg",
+      "file": "public/journal-covers/3-G2-s-WQNg.jpg",
+      "bytes": 158306,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/3-G2-s-WQNg/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:03.041Z"
+    },
+    {
+      "id": "3CKGyKlpfho",
+      "file": "public/journal-covers/3CKGyKlpfho.jpg",
+      "bytes": 136592,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/3CKGyKlpfho/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:03.801Z"
+    },
+    {
+      "id": "3EFMlEVTnCM",
+      "file": "public/journal-covers/3EFMlEVTnCM.jpg",
+      "bytes": 122498,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/3EFMlEVTnCM/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:04.331Z"
+    },
+    {
+      "id": "3Fl32v83Mg4",
+      "file": "public/journal-covers/3Fl32v83Mg4.jpg",
+      "bytes": 110039,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/3Fl32v83Mg4/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:05.766Z"
+    },
+    {
+      "id": "4NsNKZQqwMc",
+      "file": "public/journal-covers/4NsNKZQqwMc.jpg",
+      "bytes": 115978,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/4NsNKZQqwMc/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:06.219Z"
+    },
+    {
+      "id": "4YNQOJcQ_vI",
+      "file": "public/journal-covers/4YNQOJcQ_vI.jpg",
+      "bytes": 89772,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/4YNQOJcQ_vI/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:06.685Z"
+    },
+    {
+      "id": "53y3pE0pJFQ",
+      "file": "public/journal-covers/53y3pE0pJFQ.jpg",
+      "bytes": 192970,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/53y3pE0pJFQ/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:07.184Z"
+    },
+    {
+      "id": "5htYAejwwb0",
+      "file": "public/journal-covers/5htYAejwwb0.jpg",
+      "bytes": 137016,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/5htYAejwwb0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:09.756Z"
+    },
+    {
+      "id": "5LfHEYapjco",
+      "file": "public/journal-covers/5LfHEYapjco.jpg",
+      "bytes": 62144,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/5LfHEYapjco/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:08.091Z"
+    },
+    {
+      "id": "5RFJwHP8yhU",
+      "file": "public/journal-covers/5RFJwHP8yhU.jpg",
+      "bytes": 132701,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/5RFJwHP8yhU/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:09.305Z"
+    },
+    {
+      "id": "6SoA2nNt9C4",
+      "file": "public/journal-covers/6SoA2nNt9C4.jpg",
+      "bytes": 131669,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/6SoA2nNt9C4/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:10.431Z"
+    },
+    {
+      "id": "6svJE2bWVf8",
+      "file": "public/journal-covers/6svJE2bWVf8.jpg",
+      "bytes": 32274,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/6svJE2bWVf8/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:12.343Z"
+    },
+    {
+      "id": "6vryqKvAHQQ",
+      "file": "public/journal-covers/6vryqKvAHQQ.jpg",
+      "bytes": 94079,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/6vryqKvAHQQ/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:12.859Z"
+    },
+    {
+      "id": "6WwVZvta9FM",
+      "file": "public/journal-covers/6WwVZvta9FM.jpg",
+      "bytes": 48304,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/6WwVZvta9FM/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:11.830Z"
+    },
+    {
+      "id": "74BGr2W-8vE",
+      "file": "public/journal-covers/74BGr2W-8vE.jpg",
+      "bytes": 93412,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/74BGr2W-8vE/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:13.343Z"
+    },
+    {
+      "id": "7btSfgTbaw4",
+      "file": "public/journal-covers/7btSfgTbaw4.jpg",
+      "bytes": 75124,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/7btSfgTbaw4/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:15.403Z"
+    },
+    {
+      "id": "7ezsfmqKGVM",
+      "file": "public/journal-covers/7ezsfmqKGVM.jpg",
+      "bytes": 227274,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/7ezsfmqKGVM/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:16.059Z"
+    },
+    {
+      "id": "7KJmMB8C7VA",
+      "file": "public/journal-covers/7KJmMB8C7VA.jpg",
+      "bytes": 44038,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/7KJmMB8C7VA/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:14.419Z"
+    },
+    {
+      "id": "7SiL51ZM78M",
+      "file": "public/journal-covers/7SiL51ZM78M.jpg",
+      "bytes": 130929,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/7SiL51ZM78M/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:14.948Z"
+    },
+    {
+      "id": "89uBG2etiSY",
+      "file": "public/journal-covers/89uBG2etiSY.jpg",
+      "bytes": 159682,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/89uBG2etiSY/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:16.683Z"
+    },
+    {
+      "id": "8kECrg4disU",
+      "file": "public/journal-covers/8kECrg4disU.jpg",
+      "bytes": 204984,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/8kECrg4disU/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:18.089Z"
+    },
+    {
+      "id": "8LH3DqFy6aA",
+      "file": "public/journal-covers/8LH3DqFy6aA.jpg",
+      "bytes": 198828,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/8LH3DqFy6aA/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:17.229Z"
+    },
+    {
+      "id": "8W-x6zNkWc0",
+      "file": "public/journal-covers/8W-x6zNkWc0.jpg",
+      "bytes": 225399,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/8W-x6zNkWc0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:17.776Z"
+    },
+    {
+      "id": "9W_VsR4NbQo",
+      "file": "public/journal-covers/9W_VsR4NbQo.jpg",
+      "bytes": 110197,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/9W_VsR4NbQo/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:18.680Z"
+    },
+    {
+      "id": "9xBx5fBxjGo",
+      "file": "public/journal-covers/9xBx5fBxjGo.jpg",
+      "bytes": 87608,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/9xBx5fBxjGo/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:19.195Z"
+    },
+    {
+      "id": "A0tyvJCXTsU",
+      "file": "public/journal-covers/A0tyvJCXTsU.jpg",
+      "bytes": 122029,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/A0tyvJCXTsU/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:19.663Z"
+    },
+    {
+      "id": "A1g2aAVZ1fE",
+      "file": "public/journal-covers/A1g2aAVZ1fE.jpg",
+      "bytes": 158272,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/A1g2aAVZ1fE/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:20.113Z"
+    },
+    {
+      "id": "A4ihh8guE_E",
+      "file": "public/journal-covers/A4ihh8guE_E.jpg",
+      "bytes": 56935,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/A4ihh8guE_E/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:21.051Z"
+    },
+    {
+      "id": "aBbyZFF1Csw",
+      "file": "public/journal-covers/aBbyZFF1Csw.jpg",
+      "bytes": 123705,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/aBbyZFF1Csw/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:35.126Z"
+    },
+    {
+      "id": "ac3y_xysV7E",
+      "file": "public/journal-covers/ac3y_xysV7E.jpg",
+      "bytes": 163331,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/ac3y_xysV7E/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:36.419Z"
+    },
+    {
+      "id": "AnUQeR-0vXc",
+      "file": "public/journal-covers/AnUQeR-0vXc.jpg",
+      "bytes": 155333,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/AnUQeR-0vXc/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:22.919Z"
+    },
+    {
+      "id": "AXhN1R0a60g",
+      "file": "public/journal-covers/AXhN1R0a60g.jpg",
+      "bytes": 136421,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/AXhN1R0a60g/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:21.531Z"
+    },
+    {
+      "id": "b-SlgoUB9RA",
+      "file": "public/journal-covers/b-SlgoUB9RA.jpg",
+      "bytes": 103919,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/b-SlgoUB9RA/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:37.076Z"
+    },
+    {
+      "id": "B6oF7RETpTk",
+      "file": "public/journal-covers/B6oF7RETpTk.jpg",
+      "bytes": 35039,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/B6oF7RETpTk/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:23.761Z"
+    },
+    {
+      "id": "bbnKeL237iI",
+      "file": "public/journal-covers/bbnKeL237iI.jpg",
+      "bytes": 149680,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/bbnKeL237iI/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:37.608Z"
+    },
+    {
+      "id": "BmcgCki4xoU",
+      "file": "public/journal-covers/BmcgCki4xoU.jpg",
+      "bytes": 142929,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/BmcgCki4xoU/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:24.229Z"
+    },
+    {
+      "id": "bmmz2Y0GCIg",
+      "file": "public/journal-covers/bmmz2Y0GCIg.jpg",
+      "bytes": 110065,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/bmmz2Y0GCIg/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:38.748Z"
+    },
+    {
+      "id": "Btiib_4WUIM",
+      "file": "public/journal-covers/Btiib_4WUIM.jpg",
+      "bytes": 130149,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Btiib_4WUIM/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:25.022Z"
+    },
+    {
+      "id": "Bw4oyVatW-Q",
+      "file": "public/journal-covers/Bw4oyVatW-Q.jpg",
+      "bytes": 156189,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Bw4oyVatW-Q/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:25.587Z"
+    },
+    {
+      "id": "cDNd54MaszY",
+      "file": "public/journal-covers/cDNd54MaszY.jpg",
+      "bytes": 95567,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/cDNd54MaszY/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:39.247Z"
+    },
+    {
+      "id": "CFT_5aB3uew",
+      "file": "public/journal-covers/CFT_5aB3uew.jpg",
+      "bytes": 90287,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/CFT_5aB3uew/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:26.446Z"
+    },
+    {
+      "id": "CjL3NazkW-I",
+      "file": "public/journal-covers/CjL3NazkW-I.jpg",
+      "bytes": 190179,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/CjL3NazkW-I/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:27.302Z"
+    },
+    {
+      "id": "cP_eWFpC7UU",
+      "file": "public/journal-covers/cP_eWFpC7UU.jpg",
+      "bytes": 83298,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/cP_eWFpC7UU/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:39.853Z"
+    },
+    {
+      "id": "cRjpTyZ6SqQ",
+      "file": "public/journal-covers/cRjpTyZ6SqQ.jpg",
+      "bytes": 80897,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/cRjpTyZ6SqQ/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:40.395Z"
+    },
+    {
+      "id": "cYjnmYcWimU",
+      "file": "public/journal-covers/cYjnmYcWimU.jpg",
+      "bytes": 140604,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/cYjnmYcWimU/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:40.895Z"
+    },
+    {
+      "id": "DK0i4J55mWk",
+      "file": "public/journal-covers/DK0i4J55mWk.jpg",
+      "bytes": 146169,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/DK0i4J55mWk/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:27.784Z"
+    },
+    {
+      "id": "DQlPE3dv_l4",
+      "file": "public/journal-covers/DQlPE3dv_l4.jpg",
+      "bytes": 87690,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/DQlPE3dv_l4/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:28.469Z"
+    },
+    {
+      "id": "DRVZzcwPaak",
+      "file": "public/journal-covers/DRVZzcwPaak.jpg",
+      "bytes": 173353,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/DRVZzcwPaak/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:29.000Z"
+    },
+    {
+      "id": "dYe-PKCG71E",
+      "file": "public/journal-covers/dYe-PKCG71E.jpg",
+      "bytes": 46909,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/dYe-PKCG71E/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:42.314Z"
+    },
+    {
+      "id": "DYO-jbnO-f0",
+      "file": "public/journal-covers/DYO-jbnO-f0.jpg",
+      "bytes": 92297,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/DYO-jbnO-f0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:30.063Z"
+    },
+    {
+      "id": "e1-GMRMa284",
+      "file": "public/journal-covers/e1-GMRMa284.jpg",
+      "bytes": 105381,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/e1-GMRMa284/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:42.794Z"
+    },
+    {
+      "id": "E3kcDL4vu04",
+      "file": "public/journal-covers/E3kcDL4vu04.jpg",
+      "bytes": 107030,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/E3kcDL4vu04/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:30.580Z"
+    },
+    {
+      "id": "E4s6AyNSdNA",
+      "file": "public/journal-covers/E4s6AyNSdNA.jpg",
+      "bytes": 212584,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/E4s6AyNSdNA/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:31.642Z"
+    },
+    {
+      "id": "eb6iThtoEsI",
+      "file": "public/journal-covers/eb6iThtoEsI.jpg",
+      "bytes": 97813,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/eb6iThtoEsI/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:44.084Z"
+    },
+    {
+      "id": "Eqk15Pp5zEU",
+      "file": "public/journal-covers/Eqk15Pp5zEU.jpg",
+      "bytes": 107645,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Eqk15Pp5zEU/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:32.139Z"
+    },
+    {
+      "id": "eWYtXdtCi-s",
+      "file": "public/journal-covers/eWYtXdtCi-s.jpg",
+      "bytes": 110430,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/eWYtXdtCi-s/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:43.244Z"
+    },
+    {
+      "id": "f_OKjVGfvcg",
+      "file": "public/journal-covers/f_OKjVGfvcg.jpg",
+      "bytes": 277509,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/f_OKjVGfvcg/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:48.573Z"
+    },
+    {
+      "id": "fGBFQVT3Cdc",
+      "file": "public/journal-covers/fGBFQVT3Cdc.jpg",
+      "bytes": 198476,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/fGBFQVT3Cdc/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:47.299Z"
+    },
+    {
+      "id": "FQN3QlaSMkw",
+      "file": "public/journal-covers/FQN3QlaSMkw.jpg",
+      "bytes": 49576,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/FQN3QlaSMkw/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:33.247Z"
+    },
+    {
+      "id": "FskLT8fQHmY",
+      "file": "public/journal-covers/FskLT8fQHmY.jpg",
+      "bytes": 72651,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/FskLT8fQHmY/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:34.088Z"
+    },
+    {
+      "id": "fUoVKQPtpnw",
+      "file": "public/journal-covers/fUoVKQPtpnw.jpg",
+      "bytes": 103802,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/fUoVKQPtpnw/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:47.827Z"
+    },
+    {
+      "id": "FvSZA-6H_xo",
+      "file": "public/journal-covers/FvSZA-6H_xo.jpg",
+      "bytes": 136191,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/FvSZA-6H_xo/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:35.488Z"
+    },
+    {
+      "id": "G-smuxGt_GM",
+      "file": "public/journal-covers/G-smuxGt_GM.jpg",
+      "bytes": 59120,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/G-smuxGt_GM/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:36.563Z"
+    },
+    {
+      "id": "gBjvkcCSQ2k",
+      "file": "public/journal-covers/gBjvkcCSQ2k.jpg",
+      "bytes": 133283,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/gBjvkcCSQ2k/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:49.043Z"
+    },
+    {
+      "id": "Ge0EiK3L724",
+      "file": "public/journal-covers/Ge0EiK3L724.jpg",
+      "bytes": 85802,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Ge0EiK3L724/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:37.651Z"
+    },
+    {
+      "id": "ggKqa9yiW5w",
+      "file": "public/journal-covers/ggKqa9yiW5w.jpg",
+      "bytes": 97611,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/ggKqa9yiW5w/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:50.321Z"
+    },
+    {
+      "id": "GxMXtljnnG0",
+      "file": "public/journal-covers/GxMXtljnnG0.jpg",
+      "bytes": 128526,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/GxMXtljnnG0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:39.078Z"
+    },
+    {
+      "id": "gZMBhXZlAIE",
+      "file": "public/journal-covers/gZMBhXZlAIE.jpg",
+      "bytes": 74510,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/gZMBhXZlAIE/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:49.525Z"
+    },
+    {
+      "id": "GZz7aomBag0",
+      "file": "public/journal-covers/GZz7aomBag0.jpg",
+      "bytes": 98941,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/GZz7aomBag0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:37.077Z"
+    },
+    {
+      "id": "h1ZiWfAyu3M",
+      "file": "public/journal-covers/h1ZiWfAyu3M.jpg",
+      "bytes": 182745,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/h1ZiWfAyu3M/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:50.852Z"
+    },
+    {
+      "id": "h30xK7RjTLM",
+      "file": "public/journal-covers/h30xK7RjTLM.jpg",
+      "bytes": 84837,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/h30xK7RjTLM/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:52.817Z"
+    },
+    {
+      "id": "h6wI-Y1wRaE",
+      "file": "public/journal-covers/h6wI-Y1wRaE.jpg",
+      "bytes": 147676,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/h6wI-Y1wRaE/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:53.320Z"
+    },
+    {
+      "id": "Haj_zTZKtv0",
+      "file": "public/journal-covers/Haj_zTZKtv0.jpg",
+      "bytes": 35632,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Haj_zTZKtv0/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:41.807Z"
+    },
+    {
+      "id": "HheEAh5Ni9w",
+      "file": "public/journal-covers/HheEAh5Ni9w.jpg",
+      "bytes": 144537,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/HheEAh5Ni9w/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:42.372Z"
+    },
+    {
+      "id": "HjWUziekI3k",
+      "file": "public/journal-covers/HjWUziekI3k.jpg",
+      "bytes": 88632,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/HjWUziekI3k/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:43.574Z"
+    },
+    {
+      "id": "HKIIcK22UQ4",
+      "file": "public/journal-covers/HKIIcK22UQ4.jpg",
+      "bytes": 131361,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/HKIIcK22UQ4/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:39.873Z"
+    },
+    {
+      "id": "hqETdvtT09I",
+      "file": "public/journal-covers/hqETdvtT09I.jpg",
+      "bytes": 48875,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/hqETdvtT09I/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:55.272Z"
+    },
+    {
+      "id": "i_VgZdJ1rbc",
+      "file": "public/journal-covers/i_VgZdJ1rbc.jpg",
+      "bytes": 94080,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/i_VgZdJ1rbc/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:00.404Z"
+    },
+    {
+      "id": "i6pAI5XIqqE",
+      "file": "public/journal-covers/i6pAI5XIqqE.jpg",
+      "bytes": 239953,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/i6pAI5XIqqE/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:55.837Z"
+    },
+    {
+      "id": "IcK_oRApTCE",
+      "file": "public/journal-covers/IcK_oRApTCE.jpg",
+      "bytes": 84183,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/IcK_oRApTCE/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:44.931Z"
+    },
+    {
+      "id": "IIowHOBesGI",
+      "file": "public/journal-covers/IIowHOBesGI.jpg",
+      "bytes": 78696,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/IIowHOBesGI/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:44.012Z"
+    },
+    {
+      "id": "iJRBNi6y_ps",
+      "file": "public/journal-covers/iJRBNi6y_ps.jpg",
+      "bytes": 139553,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/iJRBNi6y_ps/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:57.034Z"
+    },
+    {
+      "id": "imdMC5R3tyc",
+      "file": "public/journal-covers/imdMC5R3tyc.jpg",
+      "bytes": 147475,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/imdMC5R3tyc/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:01.351Z"
+    },
+    {
+      "id": "iUzWadVGQSI",
+      "file": "public/journal-covers/iUzWadVGQSI.jpg",
+      "bytes": 49144,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/iUzWadVGQSI/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:59.453Z"
+    },
+    {
+      "id": "iZ9FkITEuG8",
+      "file": "public/journal-covers/iZ9FkITEuG8.jpg",
+      "bytes": 115789,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/iZ9FkITEuG8/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:59.950Z"
+    },
+    {
+      "id": "IZm3iFfP0Yg",
+      "file": "public/journal-covers/IZm3iFfP0Yg.jpg",
+      "bytes": 111689,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/IZm3iFfP0Yg/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:44.449Z"
+    },
+    {
+      "id": "j-TZVpGkWIc",
+      "file": "public/journal-covers/j-TZVpGkWIc.jpg",
+      "bytes": 82599,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/j-TZVpGkWIc/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:01.820Z"
+    },
+    {
+      "id": "J7339Qwdlf0",
+      "file": "public/journal-covers/J7339Qwdlf0.jpg",
+      "bytes": 61494,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/J7339Qwdlf0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:45.382Z"
+    },
+    {
+      "id": "J7fUen_3xjA",
+      "file": "public/journal-covers/J7fUen_3xjA.jpg",
+      "bytes": 102407,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/J7fUen_3xjA/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:46.580Z"
+    },
+    {
+      "id": "jdsutr5Y7Pc",
+      "file": "public/journal-covers/jdsutr5Y7Pc.jpg",
+      "bytes": 117681,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/jdsutr5Y7Pc/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:02.598Z"
+    },
+    {
+      "id": "JG0BX2y9-JA",
+      "file": "public/journal-covers/JG0BX2y9-JA.jpg",
+      "bytes": 96693,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/JG0BX2y9-JA/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:47.516Z"
+    },
+    {
+      "id": "JmDt-DrjKXY",
+      "file": "public/journal-covers/JmDt-DrjKXY.jpg",
+      "bytes": 169091,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/JmDt-DrjKXY/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:49.014Z"
+    },
+    {
+      "id": "JmE3W1sVb6g",
+      "file": "public/journal-covers/JmE3W1sVb6g.jpg",
+      "bytes": 34991,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/JmE3W1sVb6g/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:49.559Z"
+    },
+    {
+      "id": "Jmxfdr6fNZ4",
+      "file": "public/journal-covers/Jmxfdr6fNZ4.jpg",
+      "bytes": 123693,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Jmxfdr6fNZ4/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:50.043Z"
+    },
+    {
+      "id": "JtKLw8aWSRQ",
+      "file": "public/journal-covers/JtKLw8aWSRQ.jpg",
+      "bytes": 80568,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/JtKLw8aWSRQ/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:50.950Z"
+    },
+    {
+      "id": "JWhu76H8jq0",
+      "file": "public/journal-covers/JWhu76H8jq0.jpg",
+      "bytes": 132457,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/JWhu76H8jq0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:48.373Z"
+    },
+    {
+      "id": "k3GbAdZb1sM",
+      "file": "public/journal-covers/k3GbAdZb1sM.jpg",
+      "bytes": 88032,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/k3GbAdZb1sM/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:03.051Z"
+    },
+    {
+      "id": "k8GZ2MhlLzY",
+      "file": "public/journal-covers/k8GZ2MhlLzY.jpg",
+      "bytes": 123804,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/k8GZ2MhlLzY/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:03.612Z"
+    },
+    {
+      "id": "KA3qhT0Xv3g",
+      "file": "public/journal-covers/KA3qhT0Xv3g.jpg",
+      "bytes": 187094,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/KA3qhT0Xv3g/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:51.462Z"
+    },
+    {
+      "id": "KaUc8wBKLN0",
+      "file": "public/journal-covers/KaUc8wBKLN0.jpg",
+      "bytes": 129077,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/KaUc8wBKLN0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:52.038Z"
+    },
+    {
+      "id": "KcdordqVVmw",
+      "file": "public/journal-covers/KcdordqVVmw.jpg",
+      "bytes": 108146,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/KcdordqVVmw/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:52.508Z"
+    },
+    {
+      "id": "KgHQs6TpkT8",
+      "file": "public/journal-covers/KgHQs6TpkT8.jpg",
+      "bytes": 86815,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/KgHQs6TpkT8/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:52.980Z"
+    },
+    {
+      "id": "KhzGSyveCFI",
+      "file": "public/journal-covers/KhzGSyveCFI.jpg",
+      "bytes": 133951,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/KhzGSyveCFI/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:53.510Z"
+    },
+    {
+      "id": "KiNuhwSaqGE",
+      "file": "public/journal-covers/KiNuhwSaqGE.jpg",
+      "bytes": 46981,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/KiNuhwSaqGE/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:56.578Z"
+    },
+    {
+      "id": "kmUXtnhKPek",
+      "file": "public/journal-covers/kmUXtnhKPek.jpg",
+      "bytes": 117544,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/kmUXtnhKPek/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:04.095Z"
+    },
+    {
+      "id": "KnsOR6zkFaA",
+      "file": "public/journal-covers/KnsOR6zkFaA.jpg",
+      "bytes": 132298,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/KnsOR6zkFaA/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:56.999Z"
+    },
+    {
+      "id": "KwNW4w1uKMk",
+      "file": "public/journal-covers/KwNW4w1uKMk.jpg",
+      "bytes": 122425,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/KwNW4w1uKMk/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:57.494Z"
+    },
+    {
+      "id": "kxopogH59AA",
+      "file": "public/journal-covers/kxopogH59AA.jpg",
+      "bytes": 49194,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/kxopogH59AA/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:04.971Z"
+    },
+    {
+      "id": "l5yMTFaaYFM",
+      "file": "public/journal-covers/l5yMTFaaYFM.jpg",
+      "bytes": 163797,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/l5yMTFaaYFM/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:05.437Z"
+    },
+    {
+      "id": "lDzLZWq8N_g",
+      "file": "public/journal-covers/lDzLZWq8N_g.jpg",
+      "bytes": 104659,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/lDzLZWq8N_g/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:06.105Z"
+    },
+    {
+      "id": "Lfc8U24VrCg",
+      "file": "public/journal-covers/Lfc8U24VrCg.jpg",
+      "bytes": 28596,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Lfc8U24VrCg/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:58.370Z"
+    },
+    {
+      "id": "lNX6jy7ZESE",
+      "file": "public/journal-covers/lNX6jy7ZESE.jpg",
+      "bytes": 131129,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/lNX6jy7ZESE/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:06.618Z"
+    },
+    {
+      "id": "mbA86-LIwso",
+      "file": "public/journal-covers/mbA86-LIwso.jpg",
+      "bytes": 94372,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/mbA86-LIwso/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:08.298Z"
+    },
+    {
+      "id": "MD0vudO8Z8Y",
+      "file": "public/journal-covers/MD0vudO8Z8Y.jpg",
+      "bytes": 183382,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/MD0vudO8Z8Y/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:59.195Z"
+    },
+    {
+      "id": "mOLrMeodTSk",
+      "file": "public/journal-covers/mOLrMeodTSk.jpg",
+      "bytes": 172100,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/mOLrMeodTSk/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:07.102Z"
+    },
+    {
+      "id": "MOwYlPZz-qw",
+      "file": "public/journal-covers/MOwYlPZz-qw.jpg",
+      "bytes": 97711,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/MOwYlPZz-qw/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:43:59.692Z"
+    },
+    {
+      "id": "MSlgrjYXtpA",
+      "file": "public/journal-covers/MSlgrjYXtpA.jpg",
+      "bytes": 150025,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/MSlgrjYXtpA/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:00.144Z"
+    },
+    {
+      "id": "mVJvJFe-iR4",
+      "file": "public/journal-covers/mVJvJFe-iR4.jpg",
+      "bytes": 133907,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/mVJvJFe-iR4/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:07.567Z"
+    },
+    {
+      "id": "Mxsvf2Lw29U",
+      "file": "public/journal-covers/Mxsvf2Lw29U.jpg",
+      "bytes": 133273,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Mxsvf2Lw29U/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:00.626Z"
+    },
+    {
+      "id": "N0y4qvFn8zw",
+      "file": "public/journal-covers/N0y4qvFn8zw.jpg",
+      "bytes": 111270,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/N0y4qvFn8zw/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:01.403Z"
+    },
+    {
+      "id": "Ni26xl_2HKc",
+      "file": "public/journal-covers/Ni26xl_2HKc.jpg",
+      "bytes": 175488,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Ni26xl_2HKc/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:02.729Z"
+    },
+    {
+      "id": "NMV0itKMao8",
+      "file": "public/journal-covers/NMV0itKMao8.jpg",
+      "bytes": 156502,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/NMV0itKMao8/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:01.830Z"
+    },
+    {
+      "id": "NqT3cdT54ps",
+      "file": "public/journal-covers/NqT3cdT54ps.jpg",
+      "bytes": 180260,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/NqT3cdT54ps/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:03.149Z"
+    },
+    {
+      "id": "NRBsk31Y_60",
+      "file": "public/journal-covers/NRBsk31Y_60.jpg",
+      "bytes": 133226,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/NRBsk31Y_60/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:02.278Z"
+    },
+    {
+      "id": "NvbMBwiftrY",
+      "file": "public/journal-covers/NvbMBwiftrY.jpg",
+      "bytes": 193527,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/NvbMBwiftrY/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:03.602Z"
+    },
+    {
+      "id": "o0DtmHb4o2w",
+      "file": "public/journal-covers/o0DtmHb4o2w.jpg",
+      "bytes": 204589,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/o0DtmHb4o2w/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:09.514Z"
+    },
+    {
+      "id": "OLH1nTT6re4",
+      "file": "public/journal-covers/OLH1nTT6re4.jpg",
+      "bytes": 159851,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/OLH1nTT6re4/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:04.056Z"
+    },
+    {
+      "id": "Oot12a9EKiA",
+      "file": "public/journal-covers/Oot12a9EKiA.jpg",
+      "bytes": 181492,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Oot12a9EKiA/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:04.555Z"
+    },
+    {
+      "id": "otlqHFChrH0",
+      "file": "public/journal-covers/otlqHFChrH0.jpg",
+      "bytes": 114681,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/otlqHFChrH0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:10.202Z"
+    },
+    {
+      "id": "OxX0WolI5o0",
+      "file": "public/journal-covers/OxX0WolI5o0.jpg",
+      "bytes": 172510,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/OxX0WolI5o0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:05.038Z"
+    },
+    {
+      "id": "ozjpnfynC3Q",
+      "file": "public/journal-covers/ozjpnfynC3Q.jpg",
+      "bytes": 80673,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/ozjpnfynC3Q/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:10.784Z"
+    },
+    {
+      "id": "ozjrnH6DI-Y",
+      "file": "public/journal-covers/ozjrnH6DI-Y.jpg",
+      "bytes": 116019,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/ozjrnH6DI-Y/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:11.440Z"
+    },
+    {
+      "id": "P0i5m-QSWAw",
+      "file": "public/journal-covers/P0i5m-QSWAw.jpg",
+      "bytes": 172207,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/P0i5m-QSWAw/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:05.491Z"
+    },
+    {
+      "id": "P307fZR1K-g",
+      "file": "public/journal-covers/P307fZR1K-g.jpg",
+      "bytes": 136217,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/P307fZR1K-g/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:05.927Z"
+    },
+    {
+      "id": "P9I34Mxo5uI",
+      "file": "public/journal-covers/P9I34Mxo5uI.jpg",
+      "bytes": 126455,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/P9I34Mxo5uI/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:06.383Z"
+    },
+    {
+      "id": "P9iJf-Q6CQE",
+      "file": "public/journal-covers/P9iJf-Q6CQE.jpg",
+      "bytes": 123072,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/P9iJf-Q6CQE/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:06.897Z"
+    },
+    {
+      "id": "pbE8mNa6PSo",
+      "file": "public/journal-covers/pbE8mNa6PSo.jpg",
+      "bytes": 70190,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/pbE8mNa6PSo/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:14.325Z"
+    },
+    {
+      "id": "PfDQ-N8M1-M",
+      "file": "public/journal-covers/PfDQ-N8M1-M.jpg",
+      "bytes": 174058,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/PfDQ-N8M1-M/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:09.131Z"
+    },
+    {
+      "id": "PgBQW6_bgl0",
+      "file": "public/journal-covers/PgBQW6_bgl0.jpg",
+      "bytes": 109439,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/PgBQW6_bgl0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:09.535Z"
+    },
+    {
+      "id": "PHBUAtm1m6Q",
+      "file": "public/journal-covers/PHBUAtm1m6Q.jpg",
+      "bytes": 93958,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/PHBUAtm1m6Q/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:07.693Z"
+    },
+    {
+      "id": "pJaMsENEMJQ",
+      "file": "public/journal-covers/pJaMsENEMJQ.jpg",
+      "bytes": 124457,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/pJaMsENEMJQ/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:12.202Z"
+    },
+    {
+      "id": "PJQniBweztA",
+      "file": "public/journal-covers/PJQniBweztA.jpg",
+      "bytes": 77133,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/PJQniBweztA/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:08.099Z"
+    },
+    {
+      "id": "PPhF_3RAnKM",
+      "file": "public/journal-covers/PPhF_3RAnKM.jpg",
+      "bytes": 192226,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/PPhF_3RAnKM/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:08.662Z"
+    },
+    {
+      "id": "Ptnu3pX5VfU",
+      "file": "public/journal-covers/Ptnu3pX5VfU.jpg",
+      "bytes": 128755,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Ptnu3pX5VfU/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:10.051Z"
+    },
+    {
+      "id": "pYnIcjZHswU",
+      "file": "public/journal-covers/pYnIcjZHswU.jpg",
+      "bytes": 76482,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/pYnIcjZHswU/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:12.672Z"
+    },
+    {
+      "id": "q3LFOaGW8dc",
+      "file": "public/journal-covers/q3LFOaGW8dc.jpg",
+      "bytes": 124456,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/q3LFOaGW8dc/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:14.902Z"
+    },
+    {
+      "id": "Q8kAZ9a32aw",
+      "file": "public/journal-covers/Q8kAZ9a32aw.jpg",
+      "bytes": 174126,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Q8kAZ9a32aw/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:10.537Z"
+    },
+    {
+      "id": "QBN7oxwXIqk",
+      "file": "public/journal-covers/QBN7oxwXIqk.jpg",
+      "bytes": 74464,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/QBN7oxwXIqk/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:10.992Z"
+    },
+    {
+      "id": "QDRd3qDbbaM",
+      "file": "public/journal-covers/QDRd3qDbbaM.jpg",
+      "bytes": 169646,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/QDRd3qDbbaM/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:11.457Z"
+    },
+    {
+      "id": "QgSbGtXaWqk",
+      "file": "public/journal-covers/QgSbGtXaWqk.jpg",
+      "bytes": 128404,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/QgSbGtXaWqk/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:12.172Z"
+    },
+    {
+      "id": "qjUUnQ9PJu8",
+      "file": "public/journal-covers/qjUUnQ9PJu8.jpg",
+      "bytes": 174333,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/qjUUnQ9PJu8/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:15.576Z"
+    },
+    {
+      "id": "qmoWKOoq7zY",
+      "file": "public/journal-covers/qmoWKOoq7zY.jpg",
+      "bytes": 87638,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/qmoWKOoq7zY/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:16.028Z"
+    },
+    {
+      "id": "qv3dUU_LqZ0",
+      "file": "public/journal-covers/qv3dUU_LqZ0.jpg",
+      "bytes": 173985,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/qv3dUU_LqZ0/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:16.604Z"
+    },
+    {
+      "id": "Qx9dtb-W7-g",
+      "file": "public/journal-covers/Qx9dtb-W7-g.jpg",
+      "bytes": 221858,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Qx9dtb-W7-g/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:12.655Z"
+    },
+    {
+      "id": "r7y917G45SI",
+      "file": "public/journal-covers/r7y917G45SI.jpg",
+      "bytes": 156649,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/r7y917G45SI/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:17.084Z"
+    },
+    {
+      "id": "RFwZP6aEv54",
+      "file": "public/journal-covers/RFwZP6aEv54.jpg",
+      "bytes": 138503,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/RFwZP6aEv54/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:13.092Z"
+    },
+    {
+      "id": "rhSVN4U6HCk",
+      "file": "public/journal-covers/rhSVN4U6HCk.jpg",
+      "bytes": 116439,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/rhSVN4U6HCk/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:17.756Z"
+    },
+    {
+      "id": "rjGpGkoFI1A",
+      "file": "public/journal-covers/rjGpGkoFI1A.jpg",
+      "bytes": 172405,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/rjGpGkoFI1A/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:18.694Z"
+    },
+    {
+      "id": "rtOy4d1T1yY",
+      "file": "public/journal-covers/rtOy4d1T1yY.jpg",
+      "bytes": 183272,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/rtOy4d1T1yY/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:19.457Z"
+    },
+    {
+      "id": "RvC1mFJbdm4",
+      "file": "public/journal-covers/RvC1mFJbdm4.jpg",
+      "bytes": 143038,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/RvC1mFJbdm4/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:13.591Z"
+    },
+    {
+      "id": "rzjIU3uVDyo",
+      "file": "public/journal-covers/rzjIU3uVDyo.jpg",
+      "bytes": 84429,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/rzjIU3uVDyo/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:19.938Z"
+    },
+    {
+      "id": "s-ssBmuz_fM",
+      "file": "public/journal-covers/s-ssBmuz_fM.jpg",
+      "bytes": 140534,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/s-ssBmuz_fM/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:20.752Z"
+    },
+    {
+      "id": "S0X5A-ZYPYQ",
+      "file": "public/journal-covers/S0X5A-ZYPYQ.jpg",
+      "bytes": 48412,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/S0X5A-ZYPYQ/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:14.650Z"
+    },
+    {
+      "id": "s57fPtimw0M",
+      "file": "public/journal-covers/s57fPtimw0M.jpg",
+      "bytes": 87110,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/s57fPtimw0M/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:21.281Z"
+    },
+    {
+      "id": "SJ_erHItH6Q",
+      "file": "public/journal-covers/SJ_erHItH6Q.jpg",
+      "bytes": 147963,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/SJ_erHItH6Q/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:15.084Z"
+    },
+    {
+      "id": "sJVPtljJwKk",
+      "file": "public/journal-covers/sJVPtljJwKk.jpg",
+      "bytes": 93591,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/sJVPtljJwKk/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:21.778Z"
+    },
+    {
+      "id": "skUfzZgdK4I",
+      "file": "public/journal-covers/skUfzZgdK4I.jpg",
+      "bytes": 218950,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/skUfzZgdK4I/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:23.397Z"
+    },
+    {
+      "id": "soWGKf05t9s",
+      "file": "public/journal-covers/soWGKf05t9s.jpg",
+      "bytes": 67167,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/soWGKf05t9s/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:23.991Z"
+    },
+    {
+      "id": "Sp3wNRljZlk",
+      "file": "public/journal-covers/Sp3wNRljZlk.jpg",
+      "bytes": 105759,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Sp3wNRljZlk/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:15.924Z"
+    },
+    {
+      "id": "sS05_Dpu0Aw",
+      "file": "public/journal-covers/sS05_Dpu0Aw.jpg",
+      "bytes": 187084,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/sS05_Dpu0Aw/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:22.323Z"
+    },
+    {
+      "id": "sSDEa60vxg4",
+      "file": "public/journal-covers/sSDEa60vxg4.jpg",
+      "bytes": 115776,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/sSDEa60vxg4/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:22.868Z"
+    },
+    {
+      "id": "SZ4HhOkxaK8",
+      "file": "public/journal-covers/SZ4HhOkxaK8.jpg",
+      "bytes": 138674,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/SZ4HhOkxaK8/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:15.506Z"
+    },
+    {
+      "id": "t2N-9yyL9gY",
+      "file": "public/journal-covers/t2N-9yyL9gY.jpg",
+      "bytes": 68531,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/t2N-9yyL9gY/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:25.223Z"
+    },
+    {
+      "id": "taTvcs8T3-Y",
+      "file": "public/journal-covers/taTvcs8T3-Y.jpg",
+      "bytes": 80667,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/taTvcs8T3-Y/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:25.784Z"
+    },
+    {
+      "id": "TCaoBCqz6MM",
+      "file": "public/journal-covers/TCaoBCqz6MM.jpg",
+      "bytes": 89941,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/TCaoBCqz6MM/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:16.346Z"
+    },
+    {
+      "id": "tkflIlMzFfs",
+      "file": "public/journal-covers/tkflIlMzFfs.jpg",
+      "bytes": 144977,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/tkflIlMzFfs/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:26.312Z"
+    },
+    {
+      "id": "toFlxeDpr9I",
+      "file": "public/journal-covers/toFlxeDpr9I.jpg",
+      "bytes": 128720,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/toFlxeDpr9I/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:26.793Z"
+    },
+    {
+      "id": "VF7x_Dt6bvU",
+      "file": "public/journal-covers/VF7x_Dt6bvU.jpg",
+      "bytes": 116305,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/VF7x_Dt6bvU/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:17.423Z"
+    },
+    {
+      "id": "VHNEbgqA200",
+      "file": "public/journal-covers/VHNEbgqA200.jpg",
+      "bytes": 180991,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/VHNEbgqA200/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:18.530Z"
+    },
+    {
+      "id": "VwYzJOU35bc",
+      "file": "public/journal-covers/VwYzJOU35bc.jpg",
+      "bytes": 115710,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/VwYzJOU35bc/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:19.450Z"
+    },
+    {
+      "id": "WFFT3xkE9nA",
+      "file": "public/journal-covers/WFFT3xkE9nA.jpg",
+      "bytes": 119696,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/WFFT3xkE9nA/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:20.212Z"
+    },
+    {
+      "id": "wKUDxH07H6k",
+      "file": "public/journal-covers/wKUDxH07H6k.jpg",
+      "bytes": 201198,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/wKUDxH07H6k/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:27.308Z"
+    },
+    {
+      "id": "WmrCcoIuo2U",
+      "file": "public/journal-covers/WmrCcoIuo2U.jpg",
+      "bytes": 126874,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/WmrCcoIuo2U/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:22.206Z"
+    },
+    {
+      "id": "WpxPSgCtiqc",
+      "file": "public/journal-covers/WpxPSgCtiqc.jpg",
+      "bytes": 50084,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/WpxPSgCtiqc/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:23.768Z"
+    },
+    {
+      "id": "wsxgrNpD6PQ",
+      "file": "public/journal-covers/wsxgrNpD6PQ.jpg",
+      "bytes": 44697,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/wsxgrNpD6PQ/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:28.371Z"
+    },
+    {
+      "id": "WT7fzUQ7ocU",
+      "file": "public/journal-covers/WT7fzUQ7ocU.jpg",
+      "bytes": 45339,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/WT7fzUQ7ocU/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:21.784Z"
+    },
+    {
+      "id": "x36QpWfhm8U",
+      "file": "public/journal-covers/x36QpWfhm8U.jpg",
+      "bytes": 74226,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/x36QpWfhm8U/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:28.823Z"
+    },
+    {
+      "id": "XCfhV-2qNJE",
+      "file": "public/journal-covers/XCfhV-2qNJE.jpg",
+      "bytes": 77887,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/XCfhV-2qNJE/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:24.191Z"
+    },
+    {
+      "id": "xcNS8ZXwH8I",
+      "file": "public/journal-covers/xcNS8ZXwH8I.jpg",
+      "bytes": 103649,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/xcNS8ZXwH8I/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:29.334Z"
+    },
+    {
+      "id": "XfsH6mLF0XE",
+      "file": "public/journal-covers/XfsH6mLF0XE.jpg",
+      "bytes": 52731,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/XfsH6mLF0XE/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:26.145Z"
+    },
+    {
+      "id": "XoowpE_QNLg",
+      "file": "public/journal-covers/XoowpE_QNLg.jpg",
+      "bytes": 101912,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/XoowpE_QNLg/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:26.630Z"
+    },
+    {
+      "id": "xsqdFHho_iA",
+      "file": "public/journal-covers/xsqdFHho_iA.jpg",
+      "bytes": 159049,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/xsqdFHho_iA/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:29.959Z"
+    },
+    {
+      "id": "XWOkCglW-ZY",
+      "file": "public/journal-covers/XWOkCglW-ZY.jpg",
+      "bytes": 206926,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/XWOkCglW-ZY/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:24.694Z"
+    },
+    {
+      "id": "XZrTQrjCqJ8",
+      "file": "public/journal-covers/XZrTQrjCqJ8.jpg",
+      "bytes": 75752,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/XZrTQrjCqJ8/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:25.130Z"
+    },
+    {
+      "id": "Y-Jvx77J5ME",
+      "file": "public/journal-covers/Y-Jvx77J5ME.jpg",
+      "bytes": 143072,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Y-Jvx77J5ME/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:27.190Z"
+    },
+    {
+      "id": "y116RDkkoxE",
+      "file": "public/journal-covers/y116RDkkoxE.jpg",
+      "bytes": 97682,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/y116RDkkoxE/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:30.464Z"
+    },
+    {
+      "id": "yGeJeJkSVL8",
+      "file": "public/journal-covers/yGeJeJkSVL8.jpg",
+      "bytes": 54688,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/yGeJeJkSVL8/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:30.901Z"
+    },
+    {
+      "id": "ywEt6ujNBlY",
+      "file": "public/journal-covers/ywEt6ujNBlY.jpg",
+      "bytes": 228857,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/ywEt6ujNBlY/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:31.402Z"
+    },
+    {
+      "id": "Zd-CBiFhEfw",
+      "file": "public/journal-covers/Zd-CBiFhEfw.jpg",
+      "bytes": 90255,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/Zd-CBiFhEfw/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:44:27.781Z"
+    },
+    {
+      "id": "zgzAXGR0-Yc",
+      "file": "public/journal-covers/zgzAXGR0-Yc.jpg",
+      "bytes": 183811,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/zgzAXGR0-Yc/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:33.006Z"
+    },
+    {
+      "id": "zin5EgwaD3o",
+      "file": "public/journal-covers/zin5EgwaD3o.jpg",
+      "bytes": 148360,
+      "width": 1280,
+      "height": 720,
+      "quality": "maxres",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/zin5EgwaD3o/maxresdefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:33.552Z"
+    },
+    {
+      "id": "zqPNIXXmBXU",
+      "file": "public/journal-covers/zqPNIXXmBXU.jpg",
+      "bytes": 31154,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/zqPNIXXmBXU/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:34.863Z"
+    },
+    {
+      "id": "zXBGh0zQ2Cs",
+      "file": "public/journal-covers/zXBGh0zQ2Cs.jpg",
+      "bytes": 48222,
+      "width": 640,
+      "height": 480,
+      "quality": "sd",
+      "url": "https://wsrv.nl/?url=i.ytimg.com/vi/zXBGh0zQ2Cs/sddefault.jpg",
+      "fetchedAt": "2026-12-28T09:45:32.445Z"
+    }
+  ],
+  "failures": [
+    {
+      "id": "f7XPHWEKumY",
+      "attempts": [
+        {
+          "quality": "maxresdefault",
+          "reason": "HTTP 404"
+        },
+        {
+          "quality": "sddefault",
+          "reason": "HTTP 404"
+        },
+        {
+          "quality": "hqdefault",
+          "reason": "480×360 < 640 по ширине"
+        }
+      ]
+    },
+    {
+      "id": "iO3AbOlRWUs",
+      "attempts": [
+        {
+          "quality": "maxresdefault",
+          "reason": "HTTP 404"
+        },
+        {
+          "quality": "sddefault",
+          "reason": "HTTP 404"
+        },
+        {
+          "quality": "hqdefault",
+          "reason": "480×360 < 640 по ширине"
+        }
+      ]
+    }
+  ],
+  "totalBytes": 26317181
+}
