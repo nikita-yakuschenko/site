@@ -86,7 +86,13 @@ export function OfficeStatusIndicator() {
         // некуда, закрытие остаётся на повторном нажатии и на тапе вне.
         if (event.pointerType !== 'touch') hideSoon()
       }}
-      onFocusCapture={show}
+      onFocusCapture={(event) => {
+        // Фокус от нажатия пальцем — не повод открывать панель: за ним идёт
+        // click, и он тут же закрыл бы только что открытую панель. Открываем
+        // только клавиатурный фокус.
+        const target = event.target as HTMLElement
+        if (target.matches?.(':focus-visible')) show()
+      }}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) hide()
       }}
@@ -96,7 +102,13 @@ export function OfficeStatusIndicator() {
         className="site-office__trigger"
         aria-label={trigger.includes(triggerShort) ? `${copy.officeStatusAria}: ${trigger}` : `${copy.officeStatusAria}: ${trigger}. ${triggerShort}`}
         aria-expanded={open}
-        onClick={() => { if (open) hide(); else show() }}
+        onClick={(event) => {
+          // Клавиатурное срабатывание (detail === 0) панель уже открыло
+          // фокусом — второй раз переключать нечего. Указателем и пальцем
+          // нажатие работает как обычный переключатель.
+          if (event.detail === 0) return
+          if (open) hide(); else show()
+        }}
       >
         <span className={`site-office__dot site-office__dot--${status}`} aria-hidden="true" />
         {/* Ширина под самый длинный статус больше не резервируется: резерв
