@@ -62,27 +62,29 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   grid-row: 2;
 }
 
-/* Менеджер: рамка объединяет фото, имя, должность и подпись. На телефоне
-   узкая строка-карточка, на десктопе — колонка рядом с квизом. */
+/* Менеджер: рамка объединяет фото, имя, должность и подпись. Всё по одной
+   левой линии, отступы у рамки одинаковые со всех сторон. Фото — квадрат
+   своего размера, не растягивается ни по ширине, ни по высоте рамки. */
 .mquiz__manager {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  align-items: center;
-  column-gap: 14px;
-  row-gap: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
   min-width: 0;
-  padding: 12px;
+  padding: 16px;
   border: 1px solid var(--line);
   border-radius: var(--surface-radius);
   background: var(--surface);
 }
 
 .mquiz__photo {
-  width: 64px;
-  height: 64px;
+  flex: none;
+  width: 120px;
+  height: 120px;
+  aspect-ratio: 1 / 1;
   border-radius: var(--radius);
   object-fit: cover;
-  object-position: center 18%;
+  object-position: center;
   background: var(--surface-sunken);
 }
 
@@ -100,20 +102,19 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
 }
 
 .mquiz__message {
-  grid-column: 1 / -1;
-  /* Подпись менеджера — фиксированная зона по самому длинному тексту:
-     3 строки на телефоне и десктопе. Смена шага не двигает карточку. */
-  min-height: 4.5em;
+  width: 100%;
   margin: 0;
   color: var(--ink-1);
   font-size: 14px;
   line-height: 1.5;
 }
 
-/* На планшете колонка шире, самый длинный текст занимает 2 строки. */
+/* На планшете фото крупнее: колонка шире, но квадрат по-прежнему не
+   растягивается на всю ширину рамки. */
 @media (min-width: 640px) and (max-width: 1023px) {
-  .mquiz__message {
-    min-height: 3em;
+  .mquiz__photo {
+    width: 160px;
+    height: 160px;
   }
 }
 
@@ -150,39 +151,21 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   }
 
   .mquiz__manager {
-    display: flex;
-    flex-direction: column;
-    /* Всё содержимое рамки — по одной левой линии. */
-    align-items: flex-start;
-    gap: 14px;
+    /* Рамка равна высоте карточки квиза; высоту даёт сетка, не фото. */
     height: 100%;
     min-height: 100%;
-    padding: 16px;
+  }
+
+  /* Квадрат 176 фиксированного размера: рамка 349, отступы 16+16, фото 176,
+     имя и должность 39, зазор 16, подпись 42. Остаток 44 остаётся между
+     фотографией и текстами — их прижимаем к низу. */
+  .mquiz__photo {
+    width: 176px;
+    height: 176px;
   }
 
   .mquiz__manager > div {
-    flex: none;
-  }
-
-  /* Фото сохраняет пропорции исходника (512×512, квадрат). Рамка задаёт
-     только оставшуюся высоту, ширина следует за ней по aspect-ratio:
-     растянуть картинку по ширине рамки нельзя. Сама рамка по-прежнему
-     равна высоте карточки квиза. */
-  .mquiz__photo {
-    flex: 1 1 0;
-    width: auto;
-    height: 0;
-    min-height: 0;
-    aspect-ratio: 1 / 1;
-    object-fit: cover;
-    object-position: center 18%;
-    border-radius: var(--radius);
-  }
-
-  .mquiz__message {
-    grid-column: auto;
-    width: 100%;
-    flex: none;
+    margin-top: auto;
   }
 }
 
