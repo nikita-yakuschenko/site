@@ -9693,9 +9693,23 @@ html.is-dialog-open {
   text-transform: uppercase;
 }
 .quiz-modular .exposition-visit__lead {
-  margin: 16px 0 22px;
+  margin: 16px 0 24px;
   color: var(--ink-2);
   max-width: 560px;
+}
+/* Отступ от кнопки «Записаться на просмотр» до белой врезки преимуществ —
+   тот же шаг 24px, что и над кнопкой. Саму врезку двигаем по раскладкам:
+   на широкой сетке заголовок отцентрован и под кнопкой остаётся 32px запаса,
+   поэтому верхний отступ врезки отрицательный; на планшете запаса меньше. */
+.quiz-modular .exposition-visit .exposition-benefits { margin-top: -8px; }
+@media (max-width: 1279px) and (min-width: 1024px) {
+  .quiz-modular .exposition-visit .exposition-benefits { margin-top: 4px; }
+}
+@media (max-width: 1023px) and (min-width: 768px) {
+  .quiz-modular .exposition-visit .exposition-benefits { margin-top: 4px; }
+}
+@media (max-width: 767px) {
+  .quiz-modular .exposition-visit .exposition-benefits { margin-top: 24px; }
 }
 @media (max-width: 767px) {
   /* В прототипе на телефоне сначала кадр, затем заголовок, лид и запись:
