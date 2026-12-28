@@ -388,8 +388,11 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   }
 
   .mquiz__layout[data-started="false"] .mquiz__card {
-    display: grid;
-    place-content: center;
+    /* Только вертикальное центрирование: по горизонтали содержимое тянется
+       на всю ширину и стоит по левому краю с обычным отступом карточки. */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 
   .mquiz__layout[data-started="false"] .mquiz__screens {
