@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { IconArrowUpRight, IconChevronRight } from '@tabler/icons-react'
+import { IconArrowUpRight } from '@tabler/icons-react'
 import { BlockRenderer } from '../../../components/block-renderer'
 import { ExpositionVisit } from '../../../components/exposition-visit'
 import { PageHero } from '../../../components/page-hero'
@@ -97,13 +96,6 @@ export default async function ModularQuizPage() {
       overlay={false}
       footer={SITE.footer.legal}
       about={footerAboutFor(SITE.name)}
-      subrow={
-        <nav className="project-hero__crumbs" aria-label={copy.crumbsAria}>
-          <Link href="/">{copy.breadcrumbsHome}</Link>
-          <IconChevronRight size={14} stroke={2} aria-hidden="true" />
-          <span aria-current="page">Модульные дома</span>
-        </nav>
-      }
     >
       <main className="exposition-page quiz-modular">
         <PageHero
