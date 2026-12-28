@@ -3,13 +3,6 @@
    акцент --brand-yellow, радиусы --radius / --surface-radius. Второй
    визуальный язык здесь не заводим. */
 
-/* Ширина шапки квиза: на десктопе заголовок рвётся на две строки
-   «Получите расчет стоимости» / «вашего дома», лид держит ту же меру.
-   Узкие экраны переносятся сами, строки выравнивает balance. */
-.mquiz__head {
-  max-width: 620px;
-}
-
 /* Верх квиза — тот же серый, что и первый блок: тело страницы и служебная
    полоса шапки красятся в фон секции, белой ленты над заголовком нет.
    Другие маршруты не затрагиваются. */
@@ -22,30 +15,55 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   box-shadow: none;
 }
 
-.mquiz__head h1 {
-  /* Сохраняем намеренный перенос из текста заголовка. */
-  white-space: pre-line;
+/* Стартовый экран живёт внутри карточки квиза: заголовок, лид и «Начать».
+   Мера та же, что была у шапки над блоком, поэтому строки не растянулись. */
+.mquiz__start {
+  display: grid;
+  gap: 16px;
+  align-content: center;
+  min-height: 100%;
+  max-width: 560px;
+}
+
+/* .section h1 задаёт капс и кегль раздела — оставляем их, снимая только
+   внешние поля и намеренный перенос. */
+.mquiz .mquiz__start-title {
+  margin: 0;
+  white-space: normal;
   text-wrap: balance;
 }
 
-.mquiz__lead {
-  margin: 12px 0 0;
+.mquiz__start-lead {
+  margin: 0;
   color: var(--ink-1);
   font-size: 16px;
   line-height: 1.55;
   text-wrap: balance;
 }
 
+.mquiz__start-btn {
+  justify-self: start;
+  margin-top: 8px;
+}
+
+/* На узких экранах карточка квиза идёт первой, рамка менеджера — под ней.
+   На десктопе они встают в одну строку и растягиваются на общую высоту. */
 .mquiz__layout {
   display: grid;
   gap: var(--gap-stack);
-  align-items: start;
-  margin-top: var(--gap-stack);
+  align-items: stretch;
 }
 
-/* Менеджер: на телефоне узкая строка, на десктопе — колонка рядом с квизом.
-   Снимок и подпись не раздувают первый экран: до вопросов не нужно
-   прокручивать портрет. */
+.mquiz__layout > .mquiz__card {
+  grid-row: 1;
+}
+
+.mquiz__layout > .mquiz__manager {
+  grid-row: 2;
+}
+
+/* Менеджер: рамка объединяет фото, имя, должность и подпись. На телефоне
+   узкая строка-карточка, на десктопе — колонка рядом с квизом. */
 .mquiz__manager {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
@@ -53,6 +71,10 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
   column-gap: 14px;
   row-gap: 10px;
   min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--surface-radius);
+  background: var(--surface);
 }
 
 .mquiz__photo {
@@ -96,21 +118,56 @@ body:has(.mquiz) .site-header__bar[data-tech-theme="light"] {
 }
 
 @media (min-width: 1024px) {
-  .mquiz__layout {
-    grid-template-columns: 280px minmax(0, 1fr);
+  /* Старт: карточка слева, рамка менеджера справа. После «Начать» колонки
+     меняются местами, ширины остаются те же: карточка не меняет размер,
+     поэтому переезд рисуется только transform'ом. */
+  .mquiz__layout,
+  .mquiz__layout[data-started="true"] {
+    grid-template-columns: minmax(0, 1fr) 320px;
     gap: var(--gap-split);
   }
 
-  .mquiz__manager {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 14px;
+  .mquiz__layout[data-started="true"] {
+    grid-template-columns: 320px minmax(0, 1fr);
   }
 
+  .mquiz__layout > .mquiz__card {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .mquiz__layout[data-started="true"] > .mquiz__card {
+    grid-column: 2;
+  }
+
+  .mquiz__layout > .mquiz__manager {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .mquiz__layout[data-started="true"] > .mquiz__manager {
+    grid-column: 1;
+  }
+
+  .mquiz__manager {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: 100%;
+    min-height: 100%;
+    padding: 16px;
+  }
+
+  /* Кадр занимает всё место, которое оставили подписи: рамка всегда равна
+     высоте карточки, а смена текста шага не меняет размер фотографии. */
   .mquiz__photo {
+    flex: 1 1 0;
     width: 100%;
-    height: auto;
-    aspect-ratio: 1;
-    border-radius: var(--surface-radius);
+    height: 0;
+    min-height: 160px;
+    aspect-ratio: auto;
+    border-radius: var(--radius);
+    object-position: center 24%;
   }
 
   .mquiz__message {

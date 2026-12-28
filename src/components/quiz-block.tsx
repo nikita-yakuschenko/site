@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { copy, nbspText } from '../lib/copy'
 import { QUIZ_COPY, QUIZ_DELIVERY_COPY, type QuizDeliveryKey } from '../lib/quiz/copy'
 import { quizModel, type QuizModel } from '../lib/quiz/model'
@@ -81,6 +81,14 @@ function QuizView({
   const [submitError, setSubmitError] = useState(false)
   // Ответ приёмника: от него зависит текст финала.
   const [receipt, setReceipt] = useState<QuizReceipt | null>(null)
+  // Стартовый экран: до «Начать» в карточке только заголовок, лид и кнопка.
+  const [started, setStarted] = useState(false)
+
+  // Перестроение «фото справа → слева» анимируем через FLIP: запоминаем
+  // положение менеджера до смены раскладки и доезжаем transform'ом из него.
+  const cardRef = useRef<HTMLDivElement>(null)
+  const managerRef = useRef<HTMLElement>(null)
+  const managerLeft = useRef<number | null>(null)
 
   // Попытка хранит requestId для повтора: тот же ключ, пока не поменялись
   // ответы, контакты или страница.
@@ -105,7 +113,7 @@ function QuizView({
   const focusSelected = useRef(false)
   // Последний показанный экран. Под StrictMode эффект запускается дважды,
   // поэтому фокус переносим только при реальной смене шага, а не на монтировании.
-  const lastScreen = useRef('0:false')
+  const lastScreen = useRef('false:0:false')
 
   const totalSteps = data.questions.length + 1
   const contactsStep = data.questions.length
@@ -121,7 +129,9 @@ function QuizView({
     ? { title: data.final.title || deliveryCopy.title, body: data.final.text || deliveryCopy.body }
     : deliveryCopy
   const finalCta = data.final.cta || { label: 'Перейти к проектам', href: '/catalog' }
-  const message = contacts ? data.manager.text || QUIZ_COPY.contacts.message : question?.message ?? ''
+  const message = !started || contacts
+    ? data.manager.text || QUIZ_COPY.contacts.message
+    : question?.message ?? ''
   const title = heading?.trim() || data.intro.heading || QUIZ_COPY.title
   const lead = data.intro.text || QUIZ_COPY.lead
   const contactsHeading = data.contacts.heading || QUIZ_COPY.contacts.title
@@ -133,7 +143,7 @@ function QuizView({
   // сразу слышно, какой шаг открылся. При возврате фокус остаётся на выборе,
   // который человек уже сделал, — так его не приходится искать заново.
   useEffect(() => {
-    const screen = `${step}:${finished}`
+    const screen = `${started}:${step}:${finished}`
     if (lastScreen.current === screen) return
     lastScreen.current = screen
     if (focusSelected.current) {
@@ -145,7 +155,7 @@ function QuizView({
       }
     }
     headingRef.current?.focus()
-  }, [step, finished])
+  }, [started, step, finished])
 
   function goBack() {
     if (step === 0) return
@@ -155,6 +165,53 @@ function QuizView({
     focusSelected.current = true
     setStep(step - 1)
   }
+
+  // Старт запоминает, где стояла рамка менеджера. После перерисовки FLIP-эффект
+  // доезжает из этой точки до нового места — справа налево.
+  function start() {
+    if (started) return
+    managerLeft.current = managerRef.current?.getBoundingClientRect().left ?? null
+    setStarted(true)
+  }
+
+  // Подъём блока из блюра и переезд менеджера. Меняются только transform,
+  // opacity и filter; раскладка уже в конечном положении, поэтому высота
+  // рамок не скачет. При reduce всё сразу стоит на месте без анимации.
+  useLayoutEffect(() => {
+    if (!started) return
+    const card = cardRef.current
+    const manager = managerRef.current
+    if (!card || !manager) return
+    const from = managerLeft.current
+    managerLeft.current = null
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // fill: 'both' держит невидимость карточки в паузе до подъёма. После
+    // конца анимацию снимаем: финальные opacity/filter/transform не должны
+    // оставаться на элементе и держать лишний контекст наложения.
+    const settle = (animation: Animation) => {
+      animation.finished.then(() => animation.cancel()).catch(() => {})
+    }
+
+    // На узких экранах рамка менеджера остаётся под квизом: горизонтального
+    // переезда нет, только общий подъём карточки.
+    if (from !== null && Math.abs(from - manager.getBoundingClientRect().left) > 1) {
+      const shift = from - manager.getBoundingClientRect().left
+      settle(manager.animate(
+        [
+          { transform: `translateX(${shift}px)` },
+          { transform: 'translateX(0)' },
+        ],
+        { duration: 520, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'both' },
+      ))
+    }
+    settle(card.animate(
+      [
+        { opacity: 0, filter: 'blur(10px)', transform: 'translateY(16px)' },
+        { opacity: 1, filter: 'blur(0px)', transform: 'translateY(0)' },
+      ],
+      { duration: 440, delay: 100, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'both' },
+    ))
+  }, [started])
 
   // Стрелки только переносят фокус: ни один вариант не отмечается и не
   // выглядит выбранным до явного подтверждения Enter/Space или кликом.
@@ -224,7 +281,7 @@ function QuizView({
   // ни при показе ошибок. Неактивные экраны скрыты и не берут фокус.
   const screens: { key: string; active: boolean; node: ReactNode }[] = data.questions.map(
     (item, index) => {
-      const active = !contacts && !finished && index === step
+      const active = started && !contacts && !finished && index === step
       return {
         key: item.key,
         active,
@@ -284,7 +341,7 @@ function QuizView({
 
   screens.push({
     key: 'contacts',
-    active: contacts && !finished,
+    active: started && contacts && !finished,
     node: (
       <>
         <form
@@ -410,6 +467,22 @@ function QuizView({
     ),
   })
 
+  screens.unshift({
+    key: 'start',
+    active: !started,
+    node: (
+      <div className="mquiz__start">
+        <h1 className="mquiz__start-title" ref={!started ? headingRef : null} tabIndex={-1}>
+          {nbspText(title)}
+        </h1>
+        <p className="mquiz__start-lead">{nbspText(lead)}</p>
+        <button className="btn btn-yellow mquiz__start-btn" type="button" onClick={start}>
+          {nbspText(QUIZ_COPY.startLabel)}
+        </button>
+      </div>
+    ),
+  })
+
   screens.push({
     key: 'done',
     active: finished,
@@ -429,20 +502,15 @@ function QuizView({
   return (
     <section className="section section--muted mquiz">
       <div className="section__inner">
-        <div className="mquiz__head">
-          <h1>{nbspText(title)}</h1>
-          <p className="mquiz__lead">{nbspText(lead)}</p>
-        </div>
-
-        <div className="mquiz__layout">
-          <aside className="mquiz__manager">
+        <div className="mquiz__layout" data-started={started ? 'true' : 'false'}>
+          <aside className="mquiz__manager" ref={managerRef}>
             <Image
               className="mquiz__photo"
               src={QUIZ_COPY.manager.photo}
               alt={`${managerName}, ${managerRole.toLowerCase()}`}
               width={512}
               height={512}
-              sizes="(min-width: 1024px) 280px, 64px"
+              sizes="(min-width: 1024px) 320px, 64px"
             />
             <div>
               <p className="mquiz__manager-name">{nbspText(managerName)}</p>
@@ -451,7 +519,7 @@ function QuizView({
             <p className="mquiz__message">{nbspText(message)}</p>
           </aside>
 
-          <div className="mquiz__card">
+          <div className="mquiz__card" ref={cardRef}>
             <div className="mquiz__progress">
               {/* Сверху — одна строка: слева «Назад», справа «Шаг M из N».
                   Кнопка появляется со второго шага, место под неё сохранено,
@@ -465,11 +533,13 @@ function QuizView({
                   ) : null}
                 </div>
                 <p className="mquiz__step">
-                  {phase === 'sending'
-                    ? 'Отправляем'
-                    : phase === 'success' || finished
-                      ? 'Готово'
-                      : nbspText(`Шаг ${step + 1} из ${totalSteps}`)}
+                  {!started
+                    ? 'Начало'
+                    : phase === 'sending'
+                      ? 'Отправляем'
+                      : phase === 'success' || finished
+                        ? 'Готово'
+                        : nbspText(`Шаг ${step + 1} из ${totalSteps}`)}
                 </p>
               </div>
               <div
@@ -481,12 +551,15 @@ function QuizView({
                 aria-valuenow={finished ? totalSteps : step + 1}
               >
                 {Array.from({ length: totalSteps }, (_, index) => (
-                  <span key={index} className={finished || index <= step ? 'is-on' : undefined} />
+                  <span
+                    key={index}
+                    className={started && (finished || index <= step) ? 'is-on' : undefined}
+                  />
                 ))}
               </div>
             </div>
 
-            {phase === 'idle' ? (
+            {started && phase === 'idle' ? (
               <p className="visually-hidden" aria-live="polite">
                 {nbspText(`Шаг ${step + 1} из ${totalSteps}.`)}
               </p>
