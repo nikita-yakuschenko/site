@@ -116,7 +116,7 @@ test('region change and project prices @critical', async ({ page }, info) => dia
       && url.search === card.search && url.hash === card.hash, { waitUntil: 'domcontentloaded' })
     await applicationReady(page)
   }
-  await expect(page.locator('.site-region__label')).toHaveText('Московская область')
+  await expect(page.locator('.site-region__label--full')).toHaveText('Московская область')
   await expect.poll(() => page.locator('.project-config').innerText()).not.toBe(before)
   await expect.poll(numericTotal).not.toBe(priceBefore)
   if (fixture) await expect(total).toHaveText(/2\s100\s000/)

@@ -1,6 +1,6 @@
 'use client'
 import { useRegionCode } from './region-bootstrap'
-import { usePathname, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 
 import { useEffect, useRef, useState } from 'react'
 import { copy } from '../lib/copy'
@@ -15,10 +15,6 @@ import { regionSwitchUrl } from '../lib/region-traffic'
 
 export function RegionSwitch() {
   const router = useRouter()
-  // Короткое название — только на странице квиза: там полоса без герба и
-  // без меню, и «Н. Новгород» освобождает место словам статуса. На остальных
-  // страницах разметка полосы остаётся прежней, как в main.
-  const quizPage = usePathname() === '/quiz/modular'
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const code = useRegionCode()
@@ -71,9 +67,9 @@ export function RegionSwitch() {
             ))}
           </span>
           <span className="site-region__label site-region__label--full">{current.name}</span>
-          {quizPage ? (
-            <span className="site-region__label site-region__label--short">{current.short}</span>
-          ) : null}
+          {/* Короткое название включает CSS на телефоне, где полоса квиза
+              осталась без герба: полное не помещается рядом со статусом. */}
+          <span className="site-region__label site-region__label--short">{current.short}</span>
         </span>
         {/* Шеврона нет: подчёркивание названия города уже говорит, что сюда
             можно нажать, а стрелка повторяла то же самое второй раз. */}
