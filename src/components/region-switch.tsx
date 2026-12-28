@@ -66,7 +66,10 @@ export function RegionSwitch() {
               <span key={region.code}>{region.name}</span>
             ))}
           </span>
-          <span className="site-region__label">{current.name}</span>
+          <span className="site-region__label site-region__label--full">{current.name}</span>
+          {/* На телефоне вместо полного названия — короткое: герба в полосе
+              уже нет, и «Н. Новгород» освобождает место словам статуса. */}
+          <span className="site-region__label site-region__label--short">{current.short}</span>
         </span>
         {/* Шеврона нет: подчёркивание названия города уже говорит, что сюда
             можно нажать, а стрелка повторяла то же самое второй раз. */}
