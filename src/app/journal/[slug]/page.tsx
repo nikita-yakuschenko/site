@@ -1,9 +1,9 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { IconArrowsDiagonal, IconClock, IconPlayerPlay } from '@tabler/icons-react'
 import { formatPublicationDate, getTopic, readingMinutes, storyPreview } from '../content'
 import { StoryCard } from '../story-card'
+import { CoverImage } from '../cover-image'
 import { ArticleActions } from '../article-actions'
 import { getJournalReactions, getJournalReactionTotals } from '../reactions'
 import { JournalMedia } from '../journal-media'
@@ -55,7 +55,7 @@ export default async function ArticlePage(props: Props) {
           </div>
         </div>
         <button type="button" className="journal-cover journal-article-cover" data-journal-cover aria-label="Открыть обложку">
-          <Image src={story.image} alt={story.alt} fill unoptimized={!canOptimizeImage(story.image)} sizes="(width < 1000px) calc(100vw - 32px), (width < 1192px) calc((100vw - 32px) * 2 / 3), 774px" preload />
+          <CoverImage src={story.image} alt={story.alt} fill unoptimized={!canOptimizeImage(story.image)} sizes="(width < 1000px) calc(100vw - 32px), (width < 1192px) calc((100vw - 32px) * 2 / 3), 774px" preload />
           <span className="journal-cover-expand"><IconArrowsDiagonal size={20} aria-hidden /></span>
         </button>
       </header>
