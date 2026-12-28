@@ -112,18 +112,19 @@ export default async function ModularQuizPage() {
           variant="family"
           title={
             <>
-              {nbspText('Сколько будет стоить')}{' '}
-              <em>{nbspText('ваш дом?')}</em>
+              {nbspText('Рассчитаем стоимость строительства модульного дома')}
+              <br />
+              <span className="page-hero__accent">{nbspText('от Авангард Строй')}</span>
             </>
           }
           description={nbspText(
-            'Отправим подборку проектов с ценами, планировками и расчетом ежемесячного платежа.',
+            'Отправим каталог проектов с ценами, планировками расчётом ежемесячного платежа',
           )}
-          image="/catalog/norvegiya-132/00.jpg"
-          imageAlt="Проект «Норвегия 132»"
+          image="/img/hero-winter.jpg"
+          imageAlt="Зимний модульный дом с террасой"
           actions={
             <ScrollTo target="quiz" className="btn btn-yellow">
-              Получить расчет
+              Получить расчёт
               <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
             </ScrollTo>
           }
