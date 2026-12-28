@@ -6,6 +6,17 @@ import path from 'node:path'
 import { journalCoverSrc } from '../../src/app/journal/cover.ts'
 import { GET } from '../../src/app/api/journal/cover/[id]/route.ts'
 
+// В репозитории теперь лежат настоящие обложки, поэтому внешние сценарии
+// уводим в пустую папку: иначе маршрут найдёт локальный файл и не пойдёт в сеть.
+async function emptyCoversDir(t) {
+  const dir = await mkdtemp(path.join(tmpdir(), 'journal-covers-empty-'))
+  process.env.JOURNAL_COVERS_DIR = dir
+  t.after(async () => {
+    delete process.env.JOURNAL_COVERS_DIR
+    await rm(dir, { recursive: true, force: true })
+  })
+}
+
 const rutubeCovers = {
   'norvegiya-l-v-tsifrah': 'https://pic.rtbcdn.ru/video/fb/67/fb6755c4b450f4564f3c09581dfc8c1c.jpg',
   'derevyannie-stropilnie-fermi-na-mzp': 'https://pic.rtbcdn.ru/video/3e/e4/3ee4e95156268c7540ac96cfeb061b49.jpg',
@@ -58,7 +69,7 @@ test('local cover is served without network', async t => {
 })
 
 test('external fallback checks img.youtube.com first and keeps the cache', async t => {
-  delete process.env.JOURNAL_COVERS_DIR
+  await emptyCoversDir(t)
   const calls = []
   mock.method(globalThis, 'fetch', async url => {
     calls.push(String(url))
@@ -80,7 +91,7 @@ test('external fallback checks img.youtube.com first and keeps the cache', async
 })
 
 test('route answers 404 with a short negative cache when every source fails', async t => {
-  delete process.env.JOURNAL_COVERS_DIR
+  await emptyCoversDir(t)
   const calls = []
   mock.method(globalThis, 'fetch', async url => {
     calls.push(String(url))
@@ -95,7 +106,7 @@ test('route answers 404 with a short negative cache when every source fails', as
 })
 
 test('external fetches share a 1.5 s budget and do not hang', async t => {
-  delete process.env.JOURNAL_COVERS_DIR
+  await emptyCoversDir(t)
   // AbortSignal.timeout держит нереф-таймер: без своего интервала test runner
   // решает, что событийный цикл пуст, и отменяет тест раньше срока.
   const keepAlive = setInterval(() => {}, 250)
