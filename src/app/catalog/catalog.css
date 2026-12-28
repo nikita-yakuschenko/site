@@ -494,7 +494,9 @@
 .catalog__feed-offer-trigger {
   position: relative;
   display: flex;
-  align-items: flex-start;
+  /* Копия и арт растягиваются на всю высоту врезки: кнопка «Записаться»
+     уходит к нижнему краю и отступ под ней равен padding, а не «то 12, то 28». */
+  align-items: stretch;
   width: 100%;
   min-height: var(--offer-height);
   padding: 14px 24px;
@@ -521,7 +523,18 @@
 @media (width >= 1024px) and (width < 1080px) {
   .catalog__feed-offer { --offer-height: 152px; }
 }
-.catalog__feed-offer-copy { position: relative; z-index: 1; display: grid; width: 100%; gap: 6px; justify-items: start; }
+.catalog__feed-offer-copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  /* Третья строка (кнопка или тезисы) прижата к низу копии, поэтому нижний
+     отступ у всех врезок одинаковый; заголовок и описание остаются сверху. */
+  grid-template-rows: auto auto minmax(min-content, 1fr);
+  width: 100%;
+  gap: 6px;
+  justify-items: start;
+}
+.catalog__feed-offer-copy > :last-child { align-self: end; }
 .catalog__feed-offer-copy strong { font-size: clamp(15px, 2.2vw, 24px); line-height: 1.15; text-transform: uppercase; }
 .catalog__feed-offer-description { font-size: clamp(13px, 1.5vw, 16px); line-height: 1.3; }
 .catalog__feed-offer-topics { display: flex; flex-wrap: wrap; gap: 5px; }
