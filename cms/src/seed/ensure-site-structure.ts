@@ -118,11 +118,29 @@ function blockData(definition: SiteDefinition, refs: Map<string, { relationTo: '
   }
 }
 
-const legacyIntroHeading = 'Получите расчет стоимости строительства вашего дома'
+// Заголовок квиза и подпись менеджера писались в CMS в нескольких вариантах:
+// с переносом строки или пробелом, с длинной формулировкой. Заменяем только
+// эти известные значения, чтобы не перетереть текст, поправленный редактором.
+const legacyIntroHeadings = [
+  'Получите расчет стоимости строительства вашего дома',
+  'Получите расчет стоимости\nвашего дома',
+  'Получите расчет стоимости вашего дома',
+]
+const legacyManagerTexts = ['Спасибо, подберу варианты проектов и рассчитаю стоимость.']
 const legacyContactHeading = 'Оставьте ваши контакты, мы отправим варианты проектов и расчет стоимости'
 const legacyPlotMessage = 'Соберём генплан проекта и выполним посадку дома на вашем участке до начала строительства (3D-модель).'
 
-async function ensureQuizzes(payload: Payload) {
+const normalizeCopy = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/** Пустой или известный легаси-текст заменяется; любой другой — правка редактора. */
+function isLegacyQuizText(current: unknown, legacy: readonly string[]) {
+  if (!current) return true
+  if (typeof current !== 'string') return false
+  const value = normalizeCopy(current)
+  return legacy.some(item => normalizeCopy(item) === value)
+}
+
+export async function ensureQuizzes(payload: Payload) {
   const found = await payload.find({ collection: 'quizzes', where: { slug: { equals: MODULAR_QUIZ.slug } }, limit: 1, depth: 0, overrideAccess: true })
   const existing = found.docs[0]
   const quiz = existing ?? await payload.create({ collection: 'quizzes', draft: false, overrideAccess: true, data: { ...MODULAR_QUIZ, _status: 'published' } as never })
@@ -133,17 +151,18 @@ async function ensureQuizzes(payload: Payload) {
   const patch: Record<string, unknown> = {}
   if (existing) {
     const intro = (existing.intro || {}) as Record<string, unknown>
-    const heading = !intro.heading || intro.heading === legacyIntroHeading ? QUIZ_COPY.title : intro.heading
+    const heading = isLegacyQuizText(intro.heading, legacyIntroHeadings) ? QUIZ_COPY.title : intro.heading
     const text = intro.text || QUIZ_COPY.lead
     if (heading !== intro.heading || text !== intro.text) patch.intro = { ...intro, heading, text }
 
     const contact = (existing.contact || {}) as Record<string, unknown>
-    const contactHeading = !contact.heading || contact.heading === legacyContactHeading ? QUIZ_COPY.contacts.title : contact.heading
+    const contactHeading = isLegacyQuizText(contact.heading, [legacyContactHeading]) ? QUIZ_COPY.contacts.title : contact.heading
     const contactText = contact.text || QUIZ_COPY.contacts.message
     if (contactHeading !== contact.heading || contactText !== contact.text) patch.contact = { ...contact, heading: contactHeading, text: contactText }
 
     const manager = (existing.manager || {}) as Record<string, unknown>
-    const managerNext = { ...manager, name: manager.name || QUIZ_COPY.manager.name, role: manager.role || QUIZ_COPY.manager.role, text: manager.text || QUIZ_COPY.contacts.message }
+    const managerText = isLegacyQuizText(manager.text, legacyManagerTexts) ? QUIZ_COPY.contacts.message : manager.text
+    const managerNext = { ...manager, name: manager.name || QUIZ_COPY.manager.name, role: manager.role || QUIZ_COPY.manager.role, text: managerText }
     if (JSON.stringify(managerNext) !== JSON.stringify(manager)) patch.manager = managerNext
 
     const final = (existing.final || {}) as Record<string, unknown>
@@ -161,21 +180,21 @@ async function ensureQuizzes(payload: Payload) {
   if (block) {
     const parts = [...(block.parts || [])]
     let partsChanged = false
+    const introHeading = ((existing?.intro || {}) as Record<string, unknown>).heading
+    const introHeadingCustom = Boolean(existing) && !isLegacyQuizText(introHeading, legacyIntroHeadings)
     // Заголовок и подпись кнопки — контентные части страницы: рендер читает их
     // рядом со ссылкой `quiz.quiz`. Пустые заполняем, легаси-заголовок меняем
     // только по известному значению, правки редактора не трогаем.
     const ensureText = (key: string, title: string, text: string) => {
       const index = parts.findIndex(part => part.key === key)
-      if (index < 0) {
-        parts.push({ key, title, text })
-        partsChanged = true
-        return
-      }
-      const current = parts[index]
-      if (!current.text || (key === 'quiz.heading' && current.text === legacyIntroHeading)) {
-        parts[index] = { ...current, text }
-        partsChanged = true
-      }
+      const current = index >= 0 ? parts[index] : undefined
+      // Пустую часть заголовка не заводим, если в записи квиза уже стоит текст редактора.
+      if (key === 'quiz.heading' && !current?.text && introHeadingCustom) return
+      const legacy = key === 'quiz.heading' ? isLegacyQuizText(current?.text, legacyIntroHeadings) : !current?.text
+      if (!legacy) return
+      if (current) parts[index] = { ...current, text }
+      else parts.push({ key, title, text })
+      partsChanged = true
     }
     ensureText('quiz.heading', 'Заголовок', QUIZ_COPY.title)
     ensureText('quiz.submitLabel', 'Кнопка отправки', QUIZ_COPY.submitLabel)
