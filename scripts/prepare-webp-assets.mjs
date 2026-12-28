@@ -31,7 +31,9 @@ export async function prepareWebpAssets(root = process.cwd()) {
     for (const entry of await readdir(folder, { withFileTypes: true })) {
       if (entry.isDirectory()) {
         // Video frame sequences already have their own verified lossless WebP build.
-        if (folder === directory && ['generated', 'video'].includes(entry.name)) continue
+        // Обложки журнала отдаются маршрутом как есть: конвертация увела бы
+        // исходный JPEG из public-runtime, и локальный файл перестал бы находиться.
+        if (folder === directory && ['generated', 'video', 'journal-covers'].includes(entry.name)) continue
         await visit(path.join(folder, entry.name))
         continue
       }

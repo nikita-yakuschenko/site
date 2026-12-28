@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Обложка готовится">
+  <rect width="1600" height="900" fill="#e8edf3"/>
+  <path d="M800 250 1010 420v250H940V540H660v130h-70V420Z" fill="#123b2a" opacity=".14"/>
+  <path d="M800 300 980 447v193h-42V512H662v128h-42V447Z" fill="none" stroke="#48b062" stroke-width="10" stroke-linejoin="round"/>
+  <rect x="748" y="548" width="104" height="92" rx="6" fill="none" stroke="#48b062" stroke-width="8"/>
+  <text x="800" y="712" text-anchor="middle" font-family="Manrope, Arial, sans-serif" font-size="34" letter-spacing="6" fill="#5b6b7a">АВАНГАРД СТРОЙ · ЖУРНАЛ</text>
+</svg>
