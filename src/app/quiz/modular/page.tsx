@@ -43,7 +43,9 @@ const showcaseBlocks = HOME_LAYOUT.filter(
 ).map(block => ({
   ...block,
   heading: 'Выберите своё решение для крупных планов',
-  body: 'Семейная, IT, общая ипотека и потребительский кредит на строительство дома.',
+  body: 'Семейная и общая ипотека, потребительский кредит на строительство дома.',
+  // IT-ипотеки на странице квиза нет: карточка живёт только на главной.
+  hideIt: true,
 }))
 const factoryBlocks = HOME_LAYOUT.filter(
   block => block.blockType === 'productionSection',
