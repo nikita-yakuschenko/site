@@ -49,10 +49,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const projects = await new CmsCatalogProvider('live')
     .list({ siteCode: SITE.code })
     .then(result => result.items)
-    .catch((error: unknown) => {
+    .catch(async (error: unknown) => {
       unstable_rethrow(error)
       if (!isCMSUnavailable(error)) throw error
-      return []
+      // При сбое CMS сохраняем карточки из кэша, но без lastmod: дата могла устареть.
+      try {
+        const { items } = await new CmsCatalogProvider().list({ siteCode: SITE.code })
+        return items.map(({ slug }) => ({ slug, updatedAt: undefined }))
+      } catch (cacheError) {
+        unstable_rethrow(cacheError)
+        if (!isCMSUnavailable(cacheError)) throw cacheError
+        return []
+      }
     })
   const paths = [
     ...PAGES,
