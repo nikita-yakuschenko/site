@@ -6,7 +6,6 @@ import { collectionHref } from '../lib/catalog/collection'
 import { TrackedPhone } from './tracked-phone'
 
 import {
-  Fragment,
   useEffect,
   useRef,
   useState,
@@ -18,11 +17,9 @@ import {
   IconBuildingFactory2,
   IconFileText,
   IconMail,
-  IconMenu2,
   IconMoon,
   IconPhone,
   IconSun,
-  IconX,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -46,38 +43,11 @@ function CatalogCollectionLink({ collection, ...props }: ComponentProps<typeof L
 
 type MediaLike = { url?: string | null } | number | string | null | undefined;
 
-/**
- * Служебная навигация шапки, разбитая на смысловые группы.
- *
- * Порядок и состав заданы здесь, а не в CMS: это каркас шапки, а не
- * редакторское меню — оно живёт в Sites.navigation и рендерится в плашке.
- */
-type MetaGroup = {
-  /** Уходит первой, когда шапке не хватает ширины. */
-  readonly secondary?: boolean;
-  readonly links: readonly { label: string; href: string }[];
-};
-
-const META_LINK_GROUPS: readonly MetaGroup[] = [
-  {
-    // Всё, что остаётся служебным: рассказ о компании и работа с юрлицами.
-    // Ипотека и выставочные площадки переехали в плашку — за ними приходит
-    // покупатель, а не человек, которому нужна справка.
-    // Дилерства здесь нет по решению владельца: кнопка скрыта во всей шапке,
-    // а страница /dealers остаётся доступной по прямой ссылке и из подвала.
-    links: [
-      { label: copy.about, href: "/about" },
-      { label: copy.business, href: "/business" },
-    ],
-  },
-];
-
 export function SiteChrome({
   name,
   logo,
   phone,
   email,
-  navigation,
   overlay,
   children,
   footer,
@@ -90,6 +60,7 @@ export function SiteChrome({
   email?: string | null;
   /** Раньше одной строкой в футере; адрес теперь из copy (улица + ДЦ). */
   address?: string | null;
+  /** Оставлен ради вызовов SiteChrome: меню шапки его больше не рендерит. */
   navigation?: NavItem[] | null;
   overlay?: boolean;
   children: ReactNode;
@@ -131,7 +102,6 @@ export function SiteChrome({
     };
   }, [catalogPage]);
 
-  const [menuOpen, setMenuOpen] = useState(false);
   const hasReadyHouses = useReadyHouses();
   /* Форма из шапки: открывается поверх страницы, а не уводит якорем. */
   const [askOpen, setAskOpen] = useState(false);
@@ -142,24 +112,7 @@ export function SiteChrome({
   const displayPhone = phoneForRegion(regionCode) || phone || null;
 
   const src = mediaUrl(logo) || "/logo_lg.svg";
-  // CMS привязывает содержимое к позиции ссылки. HeaderNavLink сохраняет
-  // позиции при привязке CMS, но не выводит недоступную ссылку в HTML.
-  const items = (navigation?.filter(
-    (item) => item.label && item.href && item.href !== "/",
-  ) || [
-    { label: copy.catalogProjects, href: "/catalog" },
-    { label: copy.contacts, href: "/contacts" },
-  ]) as Array<{ label: string; href: string }>;
   const years = copyrightYears();
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [menuOpen]);
 
   return (
     <div className={catalogPage ? "site-shell site-shell--catalog" : "site-shell"}>
@@ -178,7 +131,7 @@ export function SiteChrome({
           <div className="site-header__meta">
             <span data-cms-block="technicalHeader.region" style={{ display: 'contents' }}><RegionSwitch /></span>
             <span data-cms-block="technicalHeader.status" style={{ display: 'contents' }}><OfficeStatusIndicator /></span>
-            {/* Временный переключатель: на мобилке прячется в бургер. */}
+            {/* Переключатель темы полосы: виден на всех ширинах. */}
             <button
               type="button"
               className="site-tech-theme"
@@ -217,16 +170,6 @@ export function SiteChrome({
               />
             </Link>
 
-            <nav className="site-header__nav" aria-label={copy.navAria} data-cms-block="mainHeader.navigation">
-              {items.map((item) => (
-                <HeaderNavLink key={`${item.href}-${item.label}`} href={item.href}
-                  available={item.href !== '/catalog?status=ready' || hasReadyHouses}
-                >
-                  {item.label}
-                </HeaderNavLink>
-              ))}
-            </nav>
-
             <div className="site-header__aside" data-cms-block="mainHeader.contacts">
               {displayPhone ? (
                 <TrackedPhone key={regionCode} className="site-header__phone" href={telHref(displayPhone)}>
@@ -240,15 +183,6 @@ export function SiteChrome({
               >
                 {copy.askQuestion}
               </button>
-              <button
-                type="button"
-                className="site-header__burger"
-                aria-label={copy.menu}
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((open) => !open)}
-              >
-                {menuOpen ? <IconX size={22} /> : <IconMenu2 size={22} />}
-              </button>
             </div>
           </div>
 
@@ -258,91 +192,6 @@ export function SiteChrome({
           {subrow ? <div className="site-header__subrow">{subrow}</div> : null}
         </div></CMSContentBlock>
       </header>
-
-      {menuOpen ? (
-        <div className="site-menu">
-          <button
-            type="button"
-            className="site-menu__backdrop"
-            aria-label={copy.close}
-            onClick={() => setMenuOpen(false)}
-          />
-          <div className="site-menu__panel" data-tech-theme={techBarTheme}>
-            <div className="site-menu__top">
-              <Link href="/" className="site-menu__brand" aria-label={name} onClick={() => setMenuOpen(false)}>
-                <img className="site-menu__logo" src={techBarTheme === "light" ? "/logo_lg_black.svg" : src} alt="" width={143} height={40} />
-              </Link>
-              <button
-                type="button"
-                className="site-menu__theme"
-                aria-label={copy.techBarThemeAria}
-                aria-pressed={techBarTheme === "light"}
-                onClick={toggleTechBarTheme}
-              >
-                {techBarTheme === "light" ? (
-                  <IconMoon size={18} stroke={1.75} aria-hidden="true" />
-                ) : (
-                  <IconSun size={18} stroke={1.75} aria-hidden="true" />
-                )}
-              </button>
-            </div>
-            <nav>
-              <Link href="/" onClick={() => setMenuOpen(false)}>
-                {copy.breadcrumbsHome}
-              </Link>
-              {items.map((item) => (
-                <HeaderNavLink
-                  key={`m-${item.href}`}
-                  href={item.href}
-                  available={item.href !== '/catalog?status=ready' || hasReadyHouses}
-                  onClick={() => setMenuOpen(false)}
-                >
-                  {item.label}
-                </HeaderNavLink>
-              ))}
-              {/* Служебные разделы: в узкой шапке ряд со ссылками скрыт,
-                  и без этого списка они были бы недостижимы. Группы
-                  сохраняют порядок, разделяются чертой. */}
-              {META_LINK_GROUPS.map((group, groupIndex) => (
-                <Fragment key={`menu-${group.links[0]?.href}`}>
-                  {groupIndex === 0 ? (
-                    <span className="site-menu__rule" aria-hidden="true" />
-                  ) : null}
-                  {group.links.map((item, index) => (
-                    <Fragment key={item.href}>
-                    <Link
-                      key={`menu-${item.href}`}
-                      href={item.href}
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      {item.label}
-                    </Link>
-                    {index === 0 && <Link href="/journal" onClick={() => setMenuOpen(false)}>Журнал</Link>}
-                    </Fragment>
-                  ))}
-                </Fragment>
-              ))}
-            </nav>
-            {displayPhone ? (
-              <TrackedPhone
-                key={`menu-${regionCode}`}
-                className="site-menu__phone"
-                href={telHref(displayPhone)} suppressHydrationWarning
-                onClick={() => setMenuOpen(false)}
-              >
-                {displayPhone}
-              </TrackedPhone>
-            ) : null}
-            <button
-              type="button"
-              className="btn btn-yellow site-menu__ask"
-              onClick={() => setAskOpen(true)}
-            >
-              {copy.askQuestion}
-            </button>
-          </div>
-        </div>
-      ) : null}
 
       {children}
 
