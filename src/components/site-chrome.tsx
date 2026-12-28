@@ -177,33 +177,6 @@ export function SiteChrome({
         <CMSContentBlock cmsBlockKey="technicalHeader"><div className="site-header__bar" data-tech-theme={techBarTheme} data-cms-block="technicalHeader">
           <div className="site-header__meta">
             <span data-cms-block="technicalHeader.region" style={{ display: 'contents' }}><RegionSwitch /></span>
-            {/* Одна группа: всё покупательское уехало в плашку, служебным
-                остались рассказ о компании и работа с юрлицами. */}
-            <nav className="site-meta-nav" aria-label={copy.metaNavAria} data-cms-block="technicalHeader.navigation">
-              {META_LINK_GROUPS.map((group) => (
-                <span
-                  key={group.links[0]?.href}
-                  className={
-                    group.secondary
-                      ? "site-meta-nav__group site-meta-nav__group--secondary"
-                      : "site-meta-nav__group"
-                  }
-                >
-                  {group.links.map((item, index) => (
-                    <Fragment key={item.href}>
-                    <Link
-                      className="site-meta-link"
-                      href={item.href}
-                      key={item.href}
-                    >
-                      {item.label}
-                    </Link>
-                    {index === 0 && <Link className="site-meta-link" href="/journal" data-cms-content-connected="true">Журнал</Link>}
-                    </Fragment>
-                  ))}
-                </span>
-              ))}
-            </nav>
             <span data-cms-block="technicalHeader.status" style={{ display: 'contents' }}><OfficeStatusIndicator /></span>
             {/* Временный переключатель: на мобилке прячется в бургер. */}
             <button
