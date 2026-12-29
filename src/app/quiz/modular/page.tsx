@@ -8,7 +8,7 @@ import { QuizBlock } from '../../../components/quiz-block'
 import { ScrollTo } from '../../../components/scroll-to'
 import { SiteChrome } from '../../../components/site-chrome'
 import { CmsCatalogProvider } from '../../../lib/catalog/cms-provider'
-import { copy, footerAboutFor, nbspText } from '../../../lib/copy'
+import { footerAboutFor, nbspText } from '../../../lib/copy'
 import { HOME_LAYOUT } from '../../../lib/home-layout'
 import { applyPopularProjects } from '../../../lib/popular-content'
 import { MODULAR_QUIZ } from '../../../lib/quiz/modular-quiz'
@@ -36,6 +36,26 @@ const popularBlocks = HOME_LAYOUT.filter(
   block => block.blockType === 'popularProjects',
 ).map(block => ({ ...block, muted: false }))
 
+/* Формы карточек программ: квиз принимает заявку здесь же, не уводя на
+   страницы программ. Заголовок и текст у каждой программы свои. */
+const SHOWCASE_LEAD_FORMS = {
+  family: {
+    heading: 'Рассчитать платёж по ипотеке под 3,9%',
+    body: 'Оставьте контакты: рассчитаем платёж и подскажем, какие документы понадобятся.',
+    formId: 'quiz-family-mortgage',
+  },
+  personalLoan: {
+    heading: 'Узнать условия потребительского кредита на строительство',
+    body: 'Оставьте контакты: подберём программу, рассчитаем платёж и подскажем, какие документы понадобятся.',
+    formId: 'quiz-personal-loan',
+  },
+  basic: {
+    heading: 'Рассчитать платёж по базовой ипотечной программе',
+    body: 'Оставьте контакты: рассчитаем платёж и подскажем, какие документы понадобятся.',
+    formId: 'quiz-basic-mortgage',
+  },
+}
+
 /* Заводской раздел остаётся блоком главной; заголовок и лид — из прототипа.
    Второй выход «Экскурсии» в прототипе не нужен: там одна запись на экскурсию. */
 const showcaseBlocks = HOME_LAYOUT.filter(
@@ -46,6 +66,9 @@ const showcaseBlocks = HOME_LAYOUT.filter(
   body: 'Семейная ипотека под 3,9% и другие кредитные продукты на строительство дома.',
   // IT-ипотеки на странице квиза нет: карточка живёт только на главной.
   hideIt: true,
+  // «Выбрать проект» на квизе нет: выбор проекта идёт через сам квиз.
+  hideChooseProject: true,
+  leadForms: SHOWCASE_LEAD_FORMS,
 }))
 const factoryBlocks = HOME_LAYOUT.filter(
   block => block.blockType === 'productionSection',

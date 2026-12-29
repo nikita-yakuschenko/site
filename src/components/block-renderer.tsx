@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import {
   IconArrowUpRight,
   IconHourglass,
@@ -49,6 +49,9 @@ type HeroAdvantage = {
 type MediaLike = { url?: string | null } | number | string | null | undefined;
 
 export type LayoutBlock = { blockType: string } & Record<string, unknown>;
+
+/** Форма заявки карточки программы: ею квиз подменяет переход на страницу. */
+type MortgageLeadForm = { heading: string; body?: string; formId: string };
 
 export type SiteContacts = {
   phone?: string | null;
@@ -144,11 +147,16 @@ function TextSection({ block }: { block: LayoutBlock }) {
   );
 }
 
-function MortgageShowcase({ block }: { block: LayoutBlock }) {
+function MortgageShowcase({ block, pageId }: { block: LayoutBlock; pageId?: string }) {
   const offer = copy.familyMortgage;
   /* Лендинг может показать свой заголовок и лид, не меняя общий блок главной. */
   const heading = block.heading ? String(block.heading) : null;
   const lead = block.body ? String(block.body) : null;
+  /* Квиз подменяет переходы карточек формой заявки: заголовок и текст у
+     каждой программы свои. Остальные страницы поле не передают. */
+  const leads = block.leadForms as
+    | Partial<Record<"family" | "personalLoan" | "basic", MortgageLeadForm>>
+    | undefined;
   const partners = [
     { name: "СберБанк", src: "/logos/banks/sber.svg" },
     { name: "ВТБ", src: "/logos/banks/vtb.svg" },
@@ -183,13 +191,25 @@ function MortgageShowcase({ block }: { block: LayoutBlock }) {
             </h2>
             <p data-cms-content-connected>{nbspText(lead || offer.lead)}</p>
             <div className="mortgage-family__actions">
-              <a className="btn btn-yellow" href="/family-mortgage" data-cms-content-connected>
-                {copy.mortgageCalcCta}
-                <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
-              </a>
-              <Link className="mortgage-family__more" href="/catalog" data-cms-content-connected>
-                {copy.mortgageChooseProject}
-              </Link>
+              {leads?.family ? (
+                <LeadDialogButton
+                  label={copy.mortgageCalcCta}
+                  heading={leads.family.heading}
+                  body={leads.family.body}
+                  formId={leads.family.formId}
+                  pageId={pageId}
+                />
+              ) : (
+                <a className="btn btn-yellow" href="/family-mortgage" data-cms-content-connected>
+                  {copy.mortgageCalcCta}
+                  <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
+                </a>
+              )}
+              {block.hideChooseProject === true ? null : (
+                <Link className="mortgage-family__more" href="/catalog" data-cms-content-connected>
+                  {copy.mortgageChooseProject}
+                </Link>
+              )}
             </div>
           </div>
         </div>
@@ -197,15 +217,15 @@ function MortgageShowcase({ block }: { block: LayoutBlock }) {
             неё (квиз) выключается флагом block.hideIt. */}
         <div className="mortgage-showcase__programs" data-cms-block="mortgageShowcase.programs">
           {block.hideIt === true ? null : (
-            <a className="mortgage-program mortgage-program--it" href="/it-mortgage">
+            <ProgramCard className="mortgage-program mortgage-program--it" href="/it-mortgage">
               <span>IT-ипотека</span><strong>{copy.itMortgage.headingRate}</strong><small>Для специалистов <span>IT-компаний</span></small>
               <Image className="mortgage-program__art" src={optimizedSrc('/persons/it.png')} unoptimized alt="" width={904} height={975} sizes="160px" quality={90} />
               <span className="series-bento__go" aria-hidden="true">
                 <IconArrowUpRight size={18} stroke={2} />
               </span>
-            </a>
+            </ProgramCard>
           )}
-          <a className="mortgage-program mortgage-program--personal-loan" href="/personal-loan">
+          <ProgramCard className="mortgage-program mortgage-program--personal-loan" href="/personal-loan" lead={leads?.personalLoan} pageId={pageId}>
             <span>Потребительский кредит</span>
             <strong>{nbspText("от 10%")}</strong>
             <small>{nbspText("До 5 млн ₽")}</small>
@@ -213,8 +233,8 @@ function MortgageShowcase({ block }: { block: LayoutBlock }) {
             <span className="series-bento__go" aria-hidden="true">
               <IconArrowUpRight size={18} stroke={2} />
             </span>
-          </a>
-          <a className="mortgage-program mortgage-program--bank" href="/basic-mortgage">
+          </ProgramCard>
+          <ProgramCard className="mortgage-program mortgage-program--bank" href="/basic-mortgage" lead={leads?.basic} pageId={pageId}>
             <span>Базовые программы</span><strong>от 16%</strong>
             <small>
               {nbspText("Лучшие условия")}
@@ -225,12 +245,37 @@ function MortgageShowcase({ block }: { block: LayoutBlock }) {
             <span className="series-bento__go" aria-hidden="true">
               <IconArrowUpRight size={18} stroke={2} />
             </span>
-          </a>
+          </ProgramCard>
         </div>
         <div data-cms-block="mortgageShowcase.banks" style={{ display: 'contents' }}><BankStrip partners={partners} /></div>
       </div>
     </section>
   );
+}
+
+/** Карточка программы: переход на страницу или кнопка формы заявки. */
+function ProgramCard({ className, href, lead, pageId, children }: {
+  className: string;
+  href: string;
+  lead?: MortgageLeadForm;
+  pageId?: string;
+  children: ReactNode;
+}) {
+  if (lead) {
+    return (
+      <LeadDialogButton
+        className={className}
+        heading={lead.heading}
+        body={lead.body}
+        formId={lead.formId}
+        pageId={pageId}
+        withArrow={false}
+      >
+        {children}
+      </LeadDialogButton>
+    );
+  }
+  return <a className={className} href={href}>{children}</a>;
 }
 
 function Cta({ block }: { block: LayoutBlock }) {
@@ -523,7 +568,7 @@ export function BlockRenderer({
         if (block.blockType === "seriesBento") {
           return <SeriesBento key={index} block={block} />;
         }
-        if (block.blockType === "mortgageShowcase") return <MortgageShowcase key={index} block={block} />;
+        if (block.blockType === "mortgageShowcase") return <MortgageShowcase key={index} block={block} pageId={pageId === undefined ? undefined : String(pageId)} />;
         if (block.blockType === "independentReview")
           return (
             <IndependentReview data-cms-content-connected

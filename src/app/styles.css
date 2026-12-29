@@ -9928,6 +9928,9 @@ html.is-dialog-open {
    и белых полос из прототипа. Правила ограничены маршрутом, другие страницы
    не меняются. */
 .quiz-modular .mortgage-showcase { background: var(--surface); }
+/* Карточки программ на квизе — кнопки формы. Браузерные стили кнопки
+   (свой шрифт и центрирование) перебили бы вид карточки. */
+.quiz-modular .mortgage-program { font: inherit; text-align: left; cursor: pointer; }
 .quiz-modular .section--factory { background: var(--surface-muted); }
 .quiz-modular .lead-card { background: var(--surface); }
 .quiz-modular .lead-card__title {
