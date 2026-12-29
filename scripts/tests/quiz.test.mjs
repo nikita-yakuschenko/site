@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { quizModel } from '../../src/lib/quiz/model.ts'
 import { MODULAR_QUIZ } from '../../src/lib/quiz/modular-quiz.ts'
 import { submitQuizResponse } from '../../src/lib/quiz/submit.ts'
+import { bindMetricaFormGoals } from '../../src/lib/metrica-form-goals.ts'
 
 const validQuiz = {
   slug: 'modulnye-doma',
@@ -114,6 +115,31 @@ test('quiz submission always sends the request id, even without contacts', async
   assert.deepEqual(receipt, { ok: true, stored: false, delivery: 'none' })
   assert.match(calls[0].body.requestId, /^[0-9a-f-]{36}$/)
   assert.equal('contact' in calls[0].body, false)
+})
+
+test('stored quiz lead sends the same metrica goals as other forms, once per lead', async () => {
+  const goals = []
+  // Отдельный пустой приёмник сбрасывает цели, накопленные прошлыми тестами.
+  bindMetricaFormGoals(() => {})
+  bindMetricaFormGoals((event, params) => goals.push({ event, params }))
+  const attempt = { current: null }
+  const { request } = recorder()
+
+  await submitQuizResponse(body, attempt, request)
+  assert.deepEqual(goals, [
+    { event: 'lead_success', params: { form_id: 'quiz:modulnye-doma' } },
+    { event: 'lead_other', params: { form_id: 'quiz:modulnye-doma' } },
+  ])
+
+  // Повтор того же ID сохранённой заявки событий не добавляет.
+  await submitQuizResponse({ ...body, durationMs: 5000 }, attempt, request)
+  assert.equal(goals.length, 2)
+
+  // Без контактов заявка не создаётся — и цели не отправляются.
+  const noContact = recorder({ ok: true, stored: false, delivery: 'none' })
+  const { contact: _contact, ...withoutContact } = body
+  await submitQuizResponse(withoutContact, { current: null }, noContact.request)
+  assert.equal(goals.length, 2)
 })
 
 test('failed quiz submission throws and a retry reuses the attempt', async () => {
