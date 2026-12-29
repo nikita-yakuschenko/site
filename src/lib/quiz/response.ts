@@ -27,6 +27,7 @@ export const quizResponseSchema = z.object({
     phone: z.string().trim().min(10).max(32).regex(phonePattern),
   }).optional(),
   page: z.string().trim().max(500).optional(),
+  region: z.enum(['nn', 'msk']).optional(),
   durationMs: z.number().int().min(0).max(2 * 60 * 60 * 1000).optional(),
   requestId: z.string().uuid().optional(),
 }).refine(value => !value.contact || value.contact.name.length >= 2, { path: ['contact', 'name'], message: 'Укажите имя' })
@@ -96,6 +97,7 @@ export function quizLeadPayload(input: QuizResponse, quiz: PublicQuiz, answers: 
     meta: {
       ...attribution,
       quiz: quiz.slug,
+      ...(input.region ? { region: input.region } : {}),
       quizTitle: quiz.title,
       quizResult: result.title,
       quizResultText: result.text,

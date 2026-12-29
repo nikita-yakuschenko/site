@@ -1,3 +1,5 @@
+import { trackMetricaFormSuccess } from '../metrica-form-goals'
+import { readRegionCode } from '../regions'
 import type { QuizDelivery } from './response'
 
 /** Ответ квиза: ключ вопроса и значение выбранного варианта. */
@@ -39,10 +41,15 @@ export async function submitQuizResponse(
   const response = await request('/api/quiz-response', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ ...body, requestId }),
+    body: JSON.stringify({ ...body, requestId, region: readRegionCode() }),
     signal: AbortSignal.timeout(20_000),
   })
   const receipt = await response.json().catch(() => null) as QuizReceipt | null
   if (!response.ok || receipt?.ok !== true) throw new Error(`quiz-response-${response.status}`)
+  // Цель Метрики — только после подтверждённой заявки, тем же ключом, что
+  // `submitLead`: квиз раньше не отправлял её вовсе. `formId` совпадает с
+  // полем заявки в CMS (`quizLeadPayload`), без карты целей такие формы
+  // попадают в `lead_other` вместе с общей `lead_success`.
+  if (receipt.stored) trackMetricaFormSuccess(requestId, `quiz:${body.quiz}`)
   return receipt
 }

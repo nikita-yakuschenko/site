@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quizModel } from '../../src/lib/quiz/model.ts'
 import { MODULAR_QUIZ } from '../../src/lib/quiz/modular-quiz.ts'
+import { quizLeadPayload, quizResponseSchema, validQuizAnswers } from '../../src/lib/quiz/response.ts'
 import { submitQuizResponse } from '../../src/lib/quiz/submit.ts'
+import { bindMetricaFormGoals } from '../../src/lib/metrica-form-goals.ts'
 
 const validQuiz = {
   slug: 'modulnye-doma',
@@ -93,6 +95,8 @@ test('quiz submission keeps one request id across retries and changes it with th
   assert.equal(calls[0].url, '/api/quiz-response')
   const first = calls[0].body.requestId
   assert.match(first, /^[0-9a-f-]{36}$/)
+  // Регион определяется на клиенте, как у остальных форм: без window — нижний.
+  assert.equal(calls[0].body.region, 'nn')
 
   // Повтор после 502/503 или обрыва: тот же ответ, другой durationMs.
   await submitQuizResponse({ ...body, durationMs: 9000 }, attempt, request)
@@ -114,6 +118,48 @@ test('quiz submission always sends the request id, even without contacts', async
   assert.deepEqual(receipt, { ok: true, stored: false, delivery: 'none' })
   assert.match(calls[0].body.requestId, /^[0-9a-f-]{36}$/)
   assert.equal('contact' in calls[0].body, false)
+})
+
+test('stored quiz lead sends the same metrica goals as other forms, once per lead', async () => {
+  const goals = []
+  // Отдельный пустой приёмник сбрасывает цели, накопленные прошлыми тестами.
+  bindMetricaFormGoals(() => {})
+  bindMetricaFormGoals((event, params) => goals.push({ event, params }))
+  const attempt = { current: null }
+  const { request } = recorder()
+
+  await submitQuizResponse(body, attempt, request)
+  assert.deepEqual(goals, [
+    { event: 'lead_success', params: { form_id: 'quiz:modulnye-doma' } },
+    { event: 'lead_other', params: { form_id: 'quiz:modulnye-doma' } },
+  ])
+
+  // Повтор того же ID сохранённой заявки событий не добавляет.
+  await submitQuizResponse({ ...body, durationMs: 5000 }, attempt, request)
+  assert.equal(goals.length, 2)
+
+  // Без контактов заявка не создаётся — и цели не отправляются.
+  const noContact = recorder({ ok: true, stored: false, delivery: 'none' })
+  const { contact: _contact, ...withoutContact } = body
+  await submitQuizResponse(withoutContact, { current: null }, noContact.request)
+  assert.equal(goals.length, 2)
+})
+
+test('quiz lead carries the page region like other forms, and rejects unknown regions', () => {
+  const answers = validQuizAnswers(MODULAR_QUIZ, [
+    { key: 'term', value: 'year' },
+    { key: 'area', value: 'middle' },
+  ])
+  const msk = quizResponseSchema.parse({ ...body, region: 'msk' })
+  const payload = quizLeadPayload(msk, MODULAR_QUIZ, answers, {}, 'https://avgst.ru/quiz/modular')
+  assert.equal(payload.meta.region, 'msk')
+  assert.equal(payload.formId, 'quiz:modulnye-doma')
+  assert.equal(payload.meta.answers.length, 2)
+
+  // Без региона мета его не выдумывает: заявка останется без префикса.
+  const withoutRegion = quizResponseSchema.parse(body)
+  assert.equal('region' in quizLeadPayload(withoutRegion, MODULAR_QUIZ, answers, {}, undefined).meta, false)
+  assert.equal(quizResponseSchema.safeParse({ ...body, region: 'spb' }).success, false)
 })
 
 test('failed quiz submission throws and a retry reuses the attempt', async () => {
