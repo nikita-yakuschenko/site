@@ -1,4 +1,5 @@
 import { trackMetricaFormSuccess } from '../metrica-form-goals'
+import { readRegionCode } from '../regions'
 import type { QuizDelivery } from './response'
 
 /** Ответ квиза: ключ вопроса и значение выбранного варианта. */
@@ -40,7 +41,7 @@ export async function submitQuizResponse(
   const response = await request('/api/quiz-response', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ ...body, requestId }),
+    body: JSON.stringify({ ...body, requestId, region: readRegionCode() }),
     signal: AbortSignal.timeout(20_000),
   })
   const receipt = await response.json().catch(() => null) as QuizReceipt | null

@@ -1,6 +1,7 @@
 ﻿import test from 'node:test'
 import assert from 'node:assert/strict'
 import { deliverLead, deliveryOverriddenByEnv } from '../src/config/lead-adapters'
+import { detectLeadType } from '../src/config/lead-classification'
 
 const baseUrl = 'https://portal.example/rest/1/test-token'
 const lead = {
@@ -104,6 +105,37 @@ test('пустые поля не отправляются, заявка без �
   assert.equal('EMAIL' in contact, false)
   const fields = calls[1].body.fields
   for (const key of ['NAME', 'ASSIGNED_BY_ID', 'UF_CRM_QUIZ_ANSWERS', 'UF_CRM_QUIZ_RESULT', 'UF_CRM_1792569073285', 'SOURCE_DESCRIPTION']) assert.equal(key in fields, false)
+}))
+
+test('заявка квиза с тестовой пометкой всё равно создаёт сделку в воронке', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined, LEAD_DELIVERY_CATEGORY: undefined }, async () => {
+  const quizLead = {
+    name: 'Тест',
+    phone: '+79049220541',
+    siteId: 'avgst',
+    consent: true as const,
+    formId: 'quiz:modulnye-doma',
+    sourceUrl: 'https://avgst.ru/quiz/modular',
+    message: 'Квиз «Модульные дома»: Посчитаем ипотеку под модульный дом\nКогда планируете начать строительство?: В течение года',
+    meta: {
+      region: 'msk',
+      quiz: 'modulnye-doma',
+      quizTitle: 'Модульные дома',
+      quizResult: 'Посчитаем ипотеку под модульный дом',
+      answers: [{ key: 'term', title: 'Когда планируете начать строительство?', value: 'year', label: 'В течение года' }],
+    },
+  }
+  // Тип «тестовая» только для отображения в CMS: передача в CRM не меняется.
+  assert.equal(detectLeadType(quizLead).leadType, 'test')
+  const { calls, request } = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
+  const result = await deliverLead(settings, quizLead, 'req-19', request)
+  assert.equal(result.status, 'sent')
+  assert.equal(result.externalId, '22')
+  const fields = calls[1].body.fields
+  assert.equal(fields.TITLE, '[MSK] Новая заявка с сайта: Квиз - Модульные дома - Посчитаем ипотеку под модульный дом')
+  assert.equal(fields.CATEGORY_ID, 87)
+  assert.equal(fields.STAGE_ID, 'C87:NEW')
+  assert.equal(fields.UF_CRM_QUIZ_ANSWERS, 'Когда планируете начать строительство?: В течение года')
+  assert.equal(fields.UF_CRM_QUIZ_RESULT, 'Посчитаем ипотеку под модульный дом')
 }))
 
 test('префикс [DEV] и SOURCE_DESCRIPTION отправляются только при LEAD_DELIVERY_FORCE_TEST', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined }, async () => {
