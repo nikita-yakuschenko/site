@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import type { LeadDialogProps } from "./lead-dialog-core";
 
@@ -22,11 +22,14 @@ export function LeadDialog(props: LeadDialogProps) {
  */
 export function LeadDialogButton({
   label,
+  children,
   className = "btn btn-yellow",
   withArrow = true,
   ...dialog
 }: {
-  label: string;
+  label?: string;
+  /** Содержимое кнопки вместо подписи: так карточка целиком становится кнопкой. */
+  children?: ReactNode;
   className?: string;
   withArrow?: boolean;
   heading?: string;
@@ -42,7 +45,7 @@ export function LeadDialogButton({
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
-        {label}
+        {children ?? label}
         {withArrow ? (
           <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
         ) : null}
