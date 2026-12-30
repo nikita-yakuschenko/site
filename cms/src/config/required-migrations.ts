@@ -46,5 +46,6 @@ export const requiredMigrations = [
   '20261221_120000_quiz_texts',
   '20261224_120000_lead_delivery_error',
   '20261230_120000_metrica_offline_conversions',
+  '20261230_130000_plan_cut3d',
   '20261230_180000_metrica_offline_status',
 ]

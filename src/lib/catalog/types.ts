@@ -86,6 +86,10 @@ export type PlanRoom = { name: string; area: string }
 export type PlanFloor = {
   image: string
   label: string
+  /** Необязательный 3D-разрез: показывается первым, пока главным не выбран план. */
+  cut3d?: string
+  /** Явный выбор главного изображения этажа, сделанный в CMS. */
+  primary?: 'plan' | 'cut3d'
   rooms: PlanRoom[]
 }
 

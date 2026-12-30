@@ -120,7 +120,7 @@ async function loadPublicMediaIds(req: PayloadRequest): Promise<number[]> {
     ...(project.heroContentSource === 'database' ? [project.desktopImage, project.mobileImage] : []),
     ...(project.exteriorsContentSource === 'database' ? (project.exteriors || []).map(row => row.photo) : []),
     ...(project.interiorsContentSource === 'database' ? (project.interiors || []).map(row => row.photo) : []),
-    ...(project.plansContentSource === 'database' ? (project.plans || []).flatMap(variant => (variant.floors || []).map(floor => floor.photo)) : []),
+    ...(project.plansContentSource === 'database' ? (project.plans || []).flatMap(variant => (variant.floors || []).flatMap(floor => [floor.photo, floor.cut3d])) : []),
     ...(project.builtContentSource === 'database' ? (project.built || []).map(row => row.photo) : []),
     ...(project.about || []).map(row => row.imageMedia),
     ...(project.floorPlans || []).map(row => row.imageMedia),
