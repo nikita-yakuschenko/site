@@ -142,6 +142,7 @@ export function ProjectPlans({ project, variants: savedVariants, connected = fal
                     : "project-plans__tab"
                 }
                 onClick={() => {
+                  if (index !== selectedVariant) trackMetricaAction('plan_tab_switch');
                   setActiveVariant(index);
                   setActiveFloor(0);
                   setOpen(null);

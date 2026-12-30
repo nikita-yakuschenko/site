@@ -5,6 +5,19 @@ type GoalSender = (event: string, params: GoalParams) => void
 const queued = new Map<string, { event: string; params: GoalParams }>()
 const sent = new Set<string>()
 let sendGoal: GoalSender | undefined
+let actionSeq = 0
+
+/** Одна уникальная цель на браузер; срок хранения — рабочее значение владельца. */
+export const LEAD_SUCCESS_UNIQUE_COOKIE = 'avgst_lead_success_unique'
+const LEAD_SUCCESS_UNIQUE_MAX_AGE = 90 * 24 * 60 * 60
+
+export function leadSuccessCookieValue(maxAge = LEAD_SUCCESS_UNIQUE_MAX_AGE): string {
+  return `${LEAD_SUCCESS_UNIQUE_COOKIE}=1; Max-Age=${maxAge}; Path=/; SameSite=Lax`
+}
+
+export function hasLeadSuccessCookie(cookie: string): boolean {
+  return cookie.split(';').some(part => part.trim().startsWith(`${LEAD_SUCCESS_UNIQUE_COOKIE}=`))
+}
 
 function flushGoals(): void {
   if (!sendGoal) return
@@ -51,12 +64,21 @@ export function trackMetricaFormSuccess(receiptId: string, formId: string, meta?
     const key = `${receiptId}:${event}`
     if (!sent.has(key) && !queued.has(key)) queued.set(key, { event, params })
   }
+  /* Заявка уже принята сервером: ставим cookie сразу, иначе две формы в
+     разных вкладках успели бы отправить вторую уникальную цель. */
+  if (typeof document !== 'undefined' && !hasLeadSuccessCookie(document.cookie)) {
+    document.cookie = leadSuccessCookieValue()
+    queued.set('unique:lead_success_unique', { event: 'lead_success_unique', params })
+  }
   flushGoals()
 }
 
 /** Клик или просмотр. Каждое действие отправляется отдельно, без дедупликации заявки. */
 export function trackMetricaAction(event: string, params: GoalParams = {}): void {
-  const key = `action:${event}:${crypto.randomUUID()}`
+  // crypto.randomUUID нет на http-стенде (не защищённый контекст), а падать
+  // аналитике нельзя: счётчика достаточно, чтобы действия не схлопнулись.
+  actionSeq += 1
+  const key = `action:${event}:${actionSeq}:${Date.now()}`
   queued.set(key, { event, params })
   flushGoals()
 }

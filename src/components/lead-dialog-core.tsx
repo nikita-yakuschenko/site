@@ -8,6 +8,7 @@ import { LeadForm } from "./lead-form";
 import { MessengerFormArtwork, type ContactFormTheme } from './messenger-form-artwork';
 import './messenger-form.css';
 import { SITE } from "../lib/site";
+import { trackMetricaAction } from "../lib/metrica-form-goals";
 
 export type LeadDialogProps = {
   onClose: () => void;
@@ -59,7 +60,12 @@ export function LeadDialog({
   meta,
 }: LeadDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const goalTracked = useRef(false);
   useEffect(() => {
+    if (!goalTracked.current) {
+      goalTracked.current = true;
+      trackMetricaAction("form_open");
+    }
     const previousFocus = document.activeElement instanceof HTMLElement
       ? document.activeElement : null;
     const focusable = () => Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(

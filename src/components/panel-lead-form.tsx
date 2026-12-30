@@ -6,6 +6,7 @@ import { LeadForm } from "./lead-form";
 import { SITE } from "../lib/site";
 import { copy } from "../lib/copy";
 import { isMobileFormViewport, useMobileFormReveal } from './use-mobile-form-reveal';
+import { trackMetricaAction } from '../lib/metrica-form-goals';
 
 const REVEAL_MS = 600;
 const REVEAL_MARGIN = 24;
@@ -77,6 +78,7 @@ export function PanelLeadForm({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(open);
+  const goalTracked = useRef(false);
   useMobileFormReveal(open, rootRef);
 
   useLayoutEffect(() => {
@@ -107,6 +109,10 @@ export function PanelLeadForm({
   }, [open]);
 
   const setState = (next: boolean) => {
+    if (next && !goalTracked.current) {
+      goalTracked.current = true;
+      trackMetricaAction('form_open');
+    }
     const focused = document.activeElement;
     if (focused instanceof HTMLElement && rootRef.current?.contains(focused)) focused.blur();
     setOpen(next);

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ComponentPropsWithRef } from 'react'
 import { caretAfterNationalDigits, maskPhone, nationalDigitsBeforeCaret, nationalPhoneDigits } from '../lib/phone'
+import { trackMetricaAction } from '../lib/metrica-form-goals'
 
 type Props = Omit<ComponentPropsWithRef<'input'>, 'value' | 'onChange' | 'onKeyDown' | 'onFocus'> & {
   value: string
@@ -15,6 +16,8 @@ type Props = Omit<ComponentPropsWithRef<'input'>, 'value' | 'onChange' | 'onKeyD
 export function PhoneInput({ value, onValueChange, onEdited, ref, ...props }: Props) {
   const feedback = useRef<{ node: HTMLElement; animations: Animation[]; input: HTMLInputElement; color: string; caretColor: string } | null>(null)
   const typedPlus = useRef(false)
+  /* Первое осмысленное нажатие в поле — одна цель на экземпляр формы. */
+  const phoneStarted = useRef(false)
 
   function clearFeedback() {
     const current = feedback.current
@@ -113,6 +116,10 @@ export function PhoneInput({ value, onValueChange, onEdited, ref, ...props }: Pr
       const prefix = starting && /^[+78]$/.test(inserted)
       const masked = !raw ? '' : raw === '+' || (prefix && inserted === '+') ? '+' : prefix ? '+7' : maskPhone(raw)
       const digits = prefix ? 0 : nationalDigitsBeforeCaret(raw, input.selectionStart ?? raw.length)
+      if (!phoneStarted.current && nationalPhoneDigits(masked)) {
+        phoneStarted.current = true
+        trackMetricaAction('form_phone_start')
+      }
       clearFeedback()
       onValueChange(masked)
       onEdited?.()

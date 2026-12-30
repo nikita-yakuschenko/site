@@ -18,6 +18,7 @@ import { FloatingField } from './floating-field'
 import { FormSuccessAnimation } from './form-success-animation'
 import { LeadSubmitFeedback } from './lead-submit-feedback'
 import { PhoneInput } from './phone-input'
+import { trackMetricaAction } from '../lib/metrica-form-goals'
 import './modular-quiz.css'
 
 type Answers = Record<string, string>
@@ -248,6 +249,7 @@ function QuizView({
       consent: !consent,
     }
     setErrors(invalid)
+    if (invalid.name || invalid.phone || invalid.consent) trackMetricaAction('form_error')
     if (invalid.name) return nameField.current?.focus()
     if (invalid.phone) return phoneField.current?.focus()
     if (invalid.consent) return
