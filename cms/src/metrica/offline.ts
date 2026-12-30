@@ -1,4 +1,5 @@
 import type { Payload } from 'payload'
+import type { MetricaOfflineConversion } from '../payload-types'
 import { b24Call } from '../b24/client'
 import {
   metricaDealField,
@@ -188,5 +189,136 @@ export function metricaOfflineSettings() {
   return {
     send: offlineConversionSendingEnabled(),
     token: offlineConversionToken(),
+  }
+}
+
+// Событие Битрикса приносит только ID сделки. Стадию, воронку и счётчик перечитываем
+// из портала: телу запроса верить нельзя, иначе можно прислать чужую сделку.
+export type EventDeal = OfflineDeal & { categoryId: string }
+
+export async function readOfflineDeal(payload: Payload, dealId: string): Promise<EventDeal | null> {
+  const row = await b24Call<Record<string, unknown> | null>(payload, 'crm.deal.get', { id: dealId })
+  if (!row || typeof row !== 'object') return null
+  return {
+    id: text(row.ID) || dealId,
+    dateModify: text(row.DATE_MODIFY),
+    stageId: text(row.STAGE_ID),
+    categoryId: text(row.CATEGORY_ID),
+    counterId: text(row[metricaDealField.counter]),
+    ymUid: text(row[metricaDealField.ymUid]),
+    clientId: text(row[metricaDealField.clientId]),
+    yclid: text(row[metricaDealField.yclid]),
+  }
+}
+
+export type OfflineConversionStatus = 'sending' | 'sent' | 'failed'
+
+export type DealConversionResult = {
+  status: 'sent' | 'duplicate' | 'skipped' | 'failed'
+  dealId: string
+  counterId?: string
+  reason?: string
+}
+
+export type DealConversionDeps = {
+  readDeal: (dealId: string) => Promise<EventDeal | null>
+  isSent: (dealId: string) => Promise<boolean>
+  claim: (row: PlanRow) => Promise<boolean>
+  finish: (dealId: string, status: 'sent' | 'failed', error?: string) => Promise<void>
+  upload: (counterId: string, rows: UploadRow[], token: string) => Promise<void>
+  send: boolean
+  token: string
+  now?: Date
+}
+
+// Одна сделка по событию: те же правила, что и в ежедневной выгрузке, плюс фиксация
+// «отправляется» в журнале, чтобы два события подряд не отправили конверсию дважды.
+export async function sendDealConversion(dealId: string, deps: DealConversionDeps): Promise<DealConversionResult> {
+  const deal = await deps.readDeal(dealId)
+  if (!deal) return { status: 'skipped', dealId, reason: 'сделка не найдена' }
+  const counterId = deal.counterId
+  if (!deps.send) return { status: 'skipped', dealId, counterId, reason: 'отправка выключена' }
+  if (deal.categoryId !== String(offlineConversionCategoryId)) return { status: 'skipped', dealId, counterId, reason: 'сделка в другой воронке' }
+  if (!isConversionStage(deal.stageId)) return { status: 'skipped', dealId, counterId, reason: 'стадия не входит в конверсии' }
+  if (await deps.isSent(dealId)) return { status: 'duplicate', dealId, counterId }
+  if (!deps.token) return { status: 'failed', dealId, counterId, reason: `не задан ${offlineConversionTokenEnv}` }
+  const { rows, report } = planOfflineConversions([deal], new Set(), deps.now)
+  const row = rows[0]
+  if (!row) return { status: 'skipped', dealId, counterId, reason: report.skipped[0]?.reason || 'нечего отправлять' }
+  if (!(await deps.claim(row))) return { status: 'duplicate', dealId, counterId, reason: 'отправка уже идёт' }
+  try {
+    await deps.upload(row.counterId, [row], deps.token)
+  } catch (error) {
+    const reason = (error instanceof Error ? error.message : 'ошибка выгрузки').slice(0, 400)
+    await deps.finish(dealId, 'failed', reason)
+    return { status: 'failed', dealId, counterId: row.counterId, reason }
+  }
+  await deps.finish(dealId, 'sent')
+  return { status: 'sent', dealId, counterId: row.counterId }
+}
+
+// Журнал: одна строка на сделку. «sent» — отправлено, «failed» — Метрика отказала
+// (причина в error, повторить можно), «sending» — отправка идёт прямо сейчас.
+export function conversionJournal(payload: Payload) {
+  const find = async (dealId: string) => {
+    const found = await payload.find({
+      collection: 'metrica-offline-conversions',
+      where: { dealId: { equals: dealId } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    return found.docs[0] || null
+  }
+  const save = async (dealId: string, data: Pick<MetricaOfflineConversion, 'counterId' | 'goal' | 'identifier' | 'sentAt' | 'status' | 'error'>) => {
+    const existing = await find(dealId)
+    if (existing) return payload.update({ collection: 'metrica-offline-conversions', id: existing.id, data, overrideAccess: true })
+    return payload.create({ collection: 'metrica-offline-conversions', data: { dealId, ...data }, overrideAccess: true })
+  }
+  return {
+    isSent: async (dealId: string) => (await find(dealId))?.status === 'sent',
+    sentDealIds: async () => new Set((await payload.find({
+      collection: 'metrica-offline-conversions',
+      where: { status: { equals: 'sent' } },
+      limit: 0,
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    })).docs.map(doc => String(doc.dealId))),
+    claim: async (row: PlanRow) => {
+      try {
+        const existing = await find(row.dealId)
+        // Повтор по уже отправленной или ещё идущей сделке не должен запускать вторую выгрузку.
+        if (existing && existing.status !== 'failed') return false
+        await save(row.dealId, {
+          counterId: row.counterId,
+          goal: row.goal,
+          identifier: row.value,
+          sentAt: new Date().toISOString(),
+          status: 'sending',
+          error: null,
+        })
+        return true
+      } catch {
+        // Уникальный индекс по сделке: строку уже занял параллельный запрос.
+        return false
+      }
+    },
+    finish: async (dealId: string, status: 'sent' | 'failed', error?: string) => {
+      const existing = await find(dealId)
+      if (!existing) return
+      await payload.update({ collection: 'metrica-offline-conversions', id: existing.id, data: { status, error: error || null }, overrideAccess: true })
+    },
+    // Ежедневная выгрузка отправляет пачками и помечает сделки только после ответа Метрики.
+    markSent: async (row: PlanRow) => {
+      await save(row.dealId, {
+        counterId: row.counterId,
+        goal: row.goal,
+        identifier: row.value,
+        sentAt: new Date().toISOString(),
+        status: 'sent',
+        error: null,
+      })
+    },
   }
 }

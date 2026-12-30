@@ -38,3 +38,7 @@
 
 # Standalone quiz collection, its versions and the nullable blocks_parts.quiz_id link. New tables and a new nullable column only.
 20261218_150000_quizzes
+
+# Офлайн-конверсии: статус и причина отказа в готовом журнале. Добавляются колонки со значением по умолчанию, старый CMS их игнорирует.
+# Standalone columns on the existing conversions journal; old images ignore them.
+20261230_180000_metrica_offline_status

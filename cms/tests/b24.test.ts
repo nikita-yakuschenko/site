@@ -136,9 +136,11 @@ test('installation callback stores sealed tokens and binds ONCRMDEALADD once', a
   assert.notEqual(store[0].accessToken, 'a1')
   assert.equal(unseal(store[0].accessToken || ''), 'a1')
   assert.equal(unseal(store[0].refreshToken || ''), 'r1')
-  assert.deepEqual(calls.map(call => call.method), ['event.get', 'event.bind', 'event.get'])
+  assert.deepEqual(calls.map(call => call.method), ['event.get', 'event.bind', 'event.bind', 'event.get'])
   assert.equal(calls[1].body.event, 'ONCRMDEALADD')
   assert.equal(calls[1].body.handler, 'https://cms.avgst.ru/api/b24/event')
+  assert.equal(calls[2].body.event, 'ONCRMDEALUPDATE')
+  assert.equal(calls[2].body.handler, 'https://cms.avgst.ru/api/metrica/deal')
 })
 
 test('installation callback with a foreign application token saves nothing', async () => {
@@ -173,10 +175,10 @@ test('manual bind is hidden without B24_SETUP_TOKEN and binds with it', async ()
       assert.equal(denied.status, 404)
       const allowed = await b24BindEndpoint.handler({ headers: new Headers({ 'x-b24-setup': 'setup-secret' }), payload } as unknown as PayloadRequest)
       assert.equal(allowed.status, 200)
-      const result = await allowed.json() as { bound: boolean, handler: string, events: unknown[] }
+      const result = await allowed.json() as { bound: boolean, boundEvents: string[], events: unknown[] }
       assert.equal(result.bound, true)
-      assert.equal(result.handler, 'https://cms.avgst.ru/api/b24/event')
-      assert.deepEqual(calls.map(call => call.method), ['event.get', 'event.bind', 'event.get'])
+      assert.deepEqual(result.boundEvents, ['ONCRMDEALADD', 'ONCRMDEALUPDATE'])
+      assert.deepEqual(calls.map(call => call.method), ['event.get', 'event.bind', 'event.bind', 'event.get'])
     } finally { restore() }
   } finally {
     if (previous === undefined) delete process.env.B24_SETUP_TOKEN

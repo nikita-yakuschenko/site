@@ -140,17 +140,6 @@ export interface JournalReaction {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "b24-auth".
- */
-export interface B24Auth {
-  id: number;
-  key: string;
-  accessToken?: string | null;
-  refreshToken?: string | null;
-  expiresAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "metrica-offline-conversions".
  */
 export interface MetricaOfflineConversion {
@@ -160,6 +149,19 @@ export interface MetricaOfflineConversion {
   goal: string;
   identifier: string;
   sentAt: string;
+  status: string;
+  error?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "b24-auth".
+ */
+export interface B24Auth {
+  id: number;
+  key: string;
+  accessToken?: string | null;
+  refreshToken?: string | null;
+  expiresAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1586,16 +1588,6 @@ export interface JournalReactionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "b24-auth_select".
- */
-export interface B24AuthSelect<T extends boolean = true> {
-  key?: T;
-  accessToken?: T;
-  refreshToken?: T;
-  expiresAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "metrica-offline-conversions_select".
  */
 export interface MetricaOfflineConversionsSelect<T extends boolean = true> {
@@ -1604,6 +1596,18 @@ export interface MetricaOfflineConversionsSelect<T extends boolean = true> {
   goal?: T;
   identifier?: T;
   sentAt?: T;
+  status?: T;
+  error?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "b24-auth_select".
+ */
+export interface B24AuthSelect<T extends boolean = true> {
+  key?: T;
+  accessToken?: T;
+  refreshToken?: T;
+  expiresAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

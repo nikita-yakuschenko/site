@@ -1,13 +1,22 @@
 import type { Payload } from 'payload'
 import { b24Call } from './client'
 
-// Битрикс присылает ONCRMDEALADD только тому обработчику, который привязан токеном
-// приложения. Вебхуком event.bind недоступен (403 WRONG_AUTH_TYPE).
+// Битрикс присылает события только тому обработчику, который привязан токеном приложения.
+// Вебхуком event.bind недоступен (403 WRONG_AUTH_TYPE).
 export const dealEvent = 'ONCRMDEALADD'
+// Смена стадии внутри воронки приходит обычным onCrmDealUpdate: отдельного события нет.
+export const dealUpdateEvent = 'ONCRMDEALUPDATE'
+
+function siteUrl() {
+  return (process.env.CMS_PUBLIC_URL || 'https://cms.avgst.ru').replace(/\/+$/, '')
+}
 
 export function dealEventHandler() {
-  const base = (process.env.CMS_PUBLIC_URL || 'https://cms.avgst.ru').replace(/\/+$/, '')
-  return `${base}/api/b24/event`
+  return `${siteUrl()}/api/b24/event`
+}
+
+export function dealUpdateHandler() {
+  return `${siteUrl()}/api/metrica/deal`
 }
 
 type Binding = { event?: string, handler?: string }
@@ -23,15 +32,25 @@ function bindings(result: unknown): Binding[] {
 }
 
 function pair(binding: Binding) {
-  return { event: String(binding.event || ''), handler: String(binding.handler || '') }
+  return { event: String(binding.event || '').toUpperCase(), handler: String(binding.handler || '') }
 }
 
-export async function bindDealEvent(payload: Payload) {
-  const handler = dealEventHandler()
-  const existing = bindings(await b24Call(payload, 'event.get'))
-  const already = existing.some(binding => String(binding.event || '').toUpperCase() === dealEvent && binding.handler === handler)
-  if (already) return { bound: false, handler, events: existing.map(pair) }
-  await b24Call(payload, 'event.bind', { event: dealEvent, handler })
-  const after = bindings(await b24Call(payload, 'event.get'))
-  return { bound: true, handler, events: after.map(pair) }
+function targets() {
+  return [
+    { event: dealEvent, handler: dealEventHandler() },
+    { event: dealUpdateEvent, handler: dealUpdateHandler() },
+  ]
+}
+
+// Привязка идемпотентна: уже привязанные пары не дублируются, недостающие добавляются.
+export async function bindDealEvents(payload: Payload) {
+  const existing = bindings(await b24Call(payload, 'event.get')).map(pair)
+  const bound: string[] = []
+  for (const target of targets()) {
+    if (existing.some(binding => binding.event === target.event && binding.handler === target.handler)) continue
+    await b24Call(payload, 'event.bind', target)
+    bound.push(target.event)
+  }
+  const after = bindings(await b24Call(payload, 'event.get')).map(pair)
+  return { bound: bound.length > 0, boundEvents: bound, events: after }
 }
