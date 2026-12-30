@@ -7,6 +7,7 @@ import { passportSkipsLead, planPassportDownload, notePassportDownload, type Pas
 import { leadAttribution } from '../../../lib/lead-attribution'
 import { clientIP, requestFailure } from '../../../lib/request-limits'
 import { readJsonLimited } from '../../../lib/request-security'
+import { regionFromSiteHost } from '../../../lib/region-traffic'
 
 const passportChannels = new Set(['max', 'telegram', 'whatsapp'])
 type PassportInput = { phone?: unknown; slug?: unknown; region?: unknown; requestId?: unknown; channel?: unknown; dwellMs?: unknown; leftFast?: unknown }
@@ -26,12 +27,16 @@ export async function POST(request: Request) {
   let input: PassportInput
   try { input = await readJsonLimited(request, 8192) as PassportInput } catch (error) { return requestFailure(error) }
   if (!input || typeof input.phone !== 'string' || !isValidRuMobile(input.phone) || typeof input.slug !== 'string' || !validSlug(input.slug) || typeof input.region !== 'string' || !validRegion(input.region) || !/^[a-f0-9-]{36}$/.test(String(input.requestId || '')) || (input.channel != null && !passportChannels.has(String(input.channel)))) return Response.json({ error: 'invalid-input' }, { status: 400 })
+  // Регион приходит от клиента: сверяем с доменом, иначе прямым POST можно
+  // получить паспорт с телефоном другого города. При расхождении главнее хост.
+  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim()
+  const region = regionFromSiteHost(forwardedHost || request.headers.get('host')) ?? input.region
   const address = clientIP(request)
   const { signal, freshDevice } = passportSignal(request, input)
   const plan = planPassportDownload(address, signal)
   if (plan === 'banned') return Response.json({ error: 'passport-banned' }, { status: 429 })
   try {
-    const document = await readyPassport(input.slug, input.region)
+    const document = await readyPassport(input.slug, region)
     if (!document.ready) return Response.json({ error: 'passport-preparing' }, { status: 503, headers: { 'Retry-After': '15' } })
     const local = process.env.NODE_ENV === 'development' && process.env.CMS_PUBLIC_URL === 'http://localhost:3001'
     let receiptId = ''
@@ -43,7 +48,7 @@ export async function POST(request: Request) {
         siteId: 'avgst', formId: 'project-passport', consent: true,
         sourceUrl, sourcePath: `/catalog/${input.slug}`,
         message: `Запрос на получение паспорта проекта: ${document.projectName}`,
-        meta: { ...leadAttribution(sourceUrl, request.headers.get('cookie') || ''), project: input.slug, projectName: document.projectName, region: input.region, action: 'project-passport', ...(passportChannels.has(String(input.channel)) ? { channel: input.channel } : {}) } }
+        meta: { ...leadAttribution(sourceUrl, request.headers.get('cookie') || ''), project: input.slug, projectName: document.projectName, region: region, action: 'project-passport', ...(passportChannels.has(String(input.channel)) ? { channel: input.channel } : {}) } }
       const result = await fetch(cms, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.CMS_SITE_API_KEY}` }, body: JSON.stringify(payload), signal: AbortSignal.timeout(20000) })
       if (!result.ok) return Response.json({ error: 'not-saved' }, { status: 502 })
       const receipt = await result.json()
@@ -54,7 +59,7 @@ export async function POST(request: Request) {
     const expires = String(Date.now() + 5 * 60_000)
     const grant = randomBytes(32).toString('hex')
     const mode = plan === 'joke' ? 'joke' : 'real'
-    const query = new URLSearchParams({ region: input.region, receipt: receiptId, expires, mode, token: passportToken(input.slug, input.region, receiptId, expires, grant, mode) })
+    const query = new URLSearchParams({ region: region, receipt: receiptId, expires, mode, token: passportToken(input.slug, region, receiptId, expires, grant, mode) })
     const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : ''
     notePassportDownload(address, signal)
     const headers = new Headers({ 'Cache-Control': 'no-store' })

@@ -14,6 +14,7 @@ import { applyPopularProjects } from '../../../lib/popular-content'
 import { MODULAR_QUIZ } from '../../../lib/quiz/modular-quiz'
 import { readQuizBlock } from '../../../lib/quiz/page-data'
 import { SITE } from '../../../lib/site'
+import { siteContacts } from '../../../server/site-contacts'
 
 /**
  * Тестовый маршрут квиза «Модульные дома».
@@ -106,6 +107,7 @@ const contactBlocks = HOME_LAYOUT.filter(
 })
 
 export default async function ModularQuizPage() {
+  const contacts = await siteContacts()
   const [{ blocks: [popularBlock], projects }, quiz] = await Promise.all([
     applyPopularProjects(popularBlocks, new CmsCatalogProvider(), SITE.code),
     readQuizBlock(),
@@ -114,7 +116,6 @@ export default async function ModularQuizPage() {
   return (
     <SiteChrome
       name={SITE.name}
-      phone={SITE.contacts.phone}
       email={SITE.contacts.email}
       address={SITE.contacts.address}
       navigation={[...SITE.navigation]}
@@ -162,7 +163,7 @@ export default async function ModularQuizPage() {
         <BlockRenderer
           blocks={contactBlocks}
           projects={projects}
-          contacts={SITE.contacts}
+          contacts={contacts}
           siteId={SITE.id}
         />
       </main>

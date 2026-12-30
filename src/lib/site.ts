@@ -1,5 +1,5 @@
 import { copy } from './copy'
-import type { RegionCode } from './regions'
+import { regionFromSiteHost } from './region-traffic'
 
 /**
  * Описание корпоративного сайта.
@@ -14,7 +14,6 @@ export const SITE = {
   name: 'Авангард Строй',
   code: 'corporate',
   contacts: {
-    phone: '+7 (831) 266-66-45',
     /** Базовые номера до подмены Roistat: НН и МСК (как на msk.avgst.ru в Тильде). */
     phones: {
       nn: '+7 (831) 266-66-45',
@@ -89,9 +88,13 @@ export function footerSocialHref(
   return item.href
 }
 
-/** Базовый телефон региона — его Roistat подменяет на номер коллтрекинга. */
-export function phoneForRegion(region: RegionCode | null | undefined): string {
-  return region === 'msk' ? SITE.contacts.phones.msk : SITE.contacts.phones.nn
+/**
+ * Телефон сайта по домену запроса: msk.avgst.ru — московский, любой другой
+ * хост (avgst.ru, www, dev01, localhost) — нижегородский. Сборка одна, номер
+ * не запекается: тот же принцип, что у счётчика Метрики (activeMetricaCounterId).
+ */
+export function phoneForHost(host: string | null | undefined): string {
+  return regionFromSiteHost(host ?? null) === 'msk' ? SITE.contacts.phones.msk : SITE.contacts.phones.nn
 }
 
 /** Год основания компании — нижняя граница копирайта в подвале. */

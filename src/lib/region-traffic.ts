@@ -8,9 +8,18 @@ export const PRIMARY_SITE_HOST = "avgst.ru";
 export const MOSCOW_SITE_HOST = "msk.avgst.ru";
 export const LEGACY_MOSCOW_SITE_HOST = "moscow.avgst.ru";
 
+/** Хост запроса без порта, точки в конце и с нижним регистром. */
+function normalizeSiteHost(host: string | null): string {
+  const value = host?.trim().toLowerCase() ?? "";
+  if (!value) return "";
+  const bare = value.includes("]") ? value.slice(0, value.indexOf("]") + 1) : value.split(":")[0] ?? "";
+  return bare.replace(/\.$/, "");
+}
+
 export function regionFromSiteHost(host: string | null): TrafficRegion | null {
-  const hostname = host?.toLowerCase().split(":")[0];
-  if (hostname === MOSCOW_SITE_HOST) return "msk";
+  const hostname = normalizeSiteHost(host);
+  if (hostname === MOSCOW_SITE_HOST || hostname === `www.${MOSCOW_SITE_HOST}`) return "msk";
+  if (hostname === LEGACY_MOSCOW_SITE_HOST || hostname === `www.${LEGACY_MOSCOW_SITE_HOST}`) return "msk";
   if (hostname === PRIMARY_SITE_HOST || hostname === `www.${PRIMARY_SITE_HOST}`) return "nn";
   return null;
 }

@@ -32,7 +32,6 @@ export default async function NotFound() {
   return (
     <SiteChrome
       name={SITE.name}
-      phone={SITE.contacts.phone}
       email={SITE.contacts.email}
       address={SITE.contacts.address}
       navigation={[...SITE.navigation]}

@@ -16,6 +16,7 @@ import { ManufactureMountingVideos } from "../../components/manufacture-mounting
 import { ManufactureFaq, ManufacturePreparationQuestions, ManufactureProjectQuestions } from "../../components/manufacture-faq";
 import { copy, footerAboutFor } from "../../lib/copy";
 import { SITE } from "../../lib/site";
+import { siteContacts } from "../../server/site-contacts";
 
 export const metadata: Metadata = {
   title: copy.productionTitle,
@@ -23,11 +24,11 @@ export const metadata: Metadata = {
   alternates: { canonical: '/manufacture' },
 };
 
-export default function ManufacturePage() {
+export default async function ManufacturePage() {
+  const contacts = await siteContacts();
   return (
     <SiteChrome
       name={SITE.name}
-      phone={SITE.contacts.phone}
       email={SITE.contacts.email}
       address={SITE.contacts.address}
       navigation={[...SITE.navigation]}
@@ -178,7 +179,7 @@ export default function ManufacturePage() {
         <ContactsSection data-cms-content-connected
           defaultPlace="factory"
           block={{ blockType: "contactsSection", showEyebrow: false, heading: "Остались вопросы?", body: "Приезжайте в\u00a0гости, мы покажем, как изготавливаем домокомплекты, и\u00a0ответим на\u00a0вопросы о\u00a0вашем будущем доме", useSiteContacts: true }}
-          contacts={SITE.contacts}
+          contacts={contacts}
           siteId={SITE.id}
           pageId="manufacture"
           form={{ blockType: "leadForm", heading: "Записаться на экскурсию", body: "Оставьте контакты, мы свяжемся с вами и согласуем удобное время.", submitLabel: "Записаться" }}

@@ -6,7 +6,7 @@ import { SITE } from '../lib/site'
 import { footerAboutFor } from '../lib/copy'
 
 export default function ErrorPage({ retry }: { retry: () => void }) {
-  return <SiteChrome name={SITE.name} phone={SITE.contacts.phone} email={SITE.contacts.email}
+  return <SiteChrome name={SITE.name} email={SITE.contacts.email}
     address={SITE.contacts.address} navigation={[...SITE.navigation]} overlay={false}
     footer={SITE.footer.legal} about={footerAboutFor(SITE.name)}>
     <main><section className="section"><div className="section__inner">

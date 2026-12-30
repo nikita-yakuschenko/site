@@ -22,6 +22,7 @@ import { ContactsSection } from "../../components/block-renderer";
 import { HOME_LAYOUT } from "../../lib/home-layout";
 import { BUSINESS } from "../../lib/business-content";
 import { SITE } from "../../lib/site";
+import { siteContacts } from "../../server/site-contacts";
 import { copy, footerAboutFor, nbspText } from "../../lib/copy";
 import "./business.css";
 import "./product-bento.css";
@@ -104,11 +105,11 @@ function Section({
   );
 }
 
-export default function BusinessPage() {
+export default async function BusinessPage() {
+  const contacts = await siteContacts();
   return (
     <SiteChrome
       name={SITE.name}
-      phone={SITE.contacts.phone}
       email={SITE.contacts.email}
       address={SITE.contacts.address}
       navigation={[...SITE.navigation]}
@@ -293,7 +294,7 @@ export default function BusinessPage() {
         <ContactsSection data-cms-content-connected
           block={{ ...HOME_LAYOUT.find((block) => block.blockType === "contactsSection")!, muted: false }}
           form={HOME_LAYOUT.find((block) => block.blockType === "leadForm")}
-          contacts={SITE.contacts}
+          contacts={contacts}
           siteId={SITE.id}
           pageId="business"
         />
