@@ -166,6 +166,8 @@ export const Projects: CollectionConfig = {
             { name: 'photo', label: 'Планировка этажа', type: 'upload', relationTo: 'media', validate: (value: unknown, { siblingData }: { siblingData?: { image?: string } }) => value || siblingData?.image ? true : 'Загрузите планировку этажа', admin: { components: { Field: { path: './components/admin/ProjectImageUpload#ProjectImageUpload', clientProps: { imageKind: 'plan' } } } } },
             { name: 'image', type: 'text', admin: { hidden: true } },
             { name: 'thumbnail', type: 'ui', admin: { components: { Field: './components/admin/ProjectImageField#ProjectExteriorImage' } } },
+            { name: 'cut3d', label: '3D-разрез', type: 'upload', relationTo: 'media', admin: { description: 'Необязательно. Показывается первым, пока главным не выбрано другое изображение этажа.', components: { Field: { path: './components/admin/ProjectImageUpload#ProjectImageUpload', clientProps: { imageKind: 'cut3d' } } } } },
+            { name: 'primaryImage', type: 'text', admin: { hidden: true }, validate: (value: unknown) => value == null || value === '' || value === 'plan' || value === 'cut3d' ? true : 'Недопустимое главное изображение этажа' },
             rooms,
           ],
         },

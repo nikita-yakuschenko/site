@@ -907,6 +907,11 @@ export interface Project {
           label?: string | null;
           photo?: (number | null) | Media;
           image?: string | null;
+          /**
+           * Необязательно. Показывается первым, пока главным не выбрано другое изображение этажа.
+           */
+          cut3d?: (number | null) | Media;
+          primaryImage?: string | null;
           rooms: {
             name?: string | null;
             area?: string | null;
@@ -2170,6 +2175,8 @@ export interface ProjectsSelect<T extends boolean = true> {
               label?: T;
               photo?: T;
               image?: T;
+              cut3d?: T;
+              primaryImage?: T;
               rooms?:
                 | T
                 | {

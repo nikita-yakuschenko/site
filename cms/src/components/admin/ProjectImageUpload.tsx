@@ -485,12 +485,20 @@ function BuiltVideoDialog({ state, busy, onClose, onSave }: { state: VideoDraft 
   </Dialog>
 }
 
-export function ProjectImageUpload(props: UploadFieldClientProps & { imageKind?: 'plan'; fallbackImageUrl?: string; batchPaths?: string[]; galleryPrefix?: string }) {
+export function ProjectImageUpload(props: UploadFieldClientProps & { imageKind?: 'plan' | 'cut3d'; fallbackImageUrl?: string; batchPaths?: string[]; galleryPrefix?: string }) {
   const { addFieldRow, dispatchFields, getDataByPath, removeFieldRow, setModified } = useForm()
   const plan = props.imageKind === 'plan'
   const slot = photoSlot(props.path)
   const listedGallery = Boolean(slot && /^(exteriors|interiors|built)$/.test(slot.arrayPath))
   const rowType = useFormFields(([fields]) => slot ? fields[`${slot.arrayPath}.${slot.index}.type`]?.value : null)
+  // The floor keeps one explicit choice between its plan and its 3D cut: the star writes it, an empty value means the default order.
+  const floorKind = props.imageKind === 'plan' || props.imageKind === 'cut3d' ? props.imageKind : null
+  const floorPath = floorKind ? props.path.replace(/\.(photo|cut3d)$/, '') : ''
+  const primaryPath = floorPath ? `${floorPath}.primaryImage` : ''
+  const siblingPath = floorPath ? `${floorPath}.${floorKind === 'cut3d' ? 'photo' : 'cut3d'}` : ''
+  const primary = useFormFields(([fields]) => primaryPath ? fields[primaryPath]?.value : null) as string | null | undefined
+  const siblingImage = useFormFields(([fields]) => siblingPath ? photoId(fields[siblingPath]?.value) : null)
+  const starred = Boolean(floorKind && primary === floorKind)
   const place = usePhotoPlacer()
   const { setValue, value } = useField<string | number | null>({ path: props.path })
   const id = photoId(value)
@@ -562,7 +570,9 @@ export function ProjectImageUpload(props: UploadFieldClientProps & { imageKind?:
       event.target.value = ''
       void run(files)
     }} />
-    {id || url ? <FileAttachment name={name} description={fileSummary(doc?.mimeType || local?.type, name, doc?.filesize || local?.size)} state="done" drop={fileDrag} imageUrl={doc?.thumbnailURL || url || undefined} onRemove={props.galleryPrefix ? () => removeFieldRow({ path: 'parts', rowIndex: Number(props.path.split('.')[1]) }) : id ? () => setValue(null) : undefined} onOpen={url ? () => openAssetPreview({ src: url, title: name }) : undefined} /> : null}
+    {id || url ? <FileAttachment name={name} description={fileSummary(doc?.mimeType || local?.type, name, doc?.filesize || local?.size)} state="done" drop={fileDrag} imageUrl={doc?.thumbnailURL || url || undefined} primary={starred}
+      onPrimary={floorKind && (siblingImage || starred) ? () => { dispatchFields({ type: 'UPDATE', path: primaryPath, value: starred ? null : floorKind }); setModified(true) } : undefined}
+      onRemove={props.galleryPrefix ? () => removeFieldRow({ path: 'parts', rowIndex: Number(props.path.split('.')[1]) }) : id ? () => setValue(null) : undefined} onOpen={url ? () => openAssetPreview({ src: url, title: name }) : undefined} /> : null}
     {pending.map(item => <FileAttachment key={item.key} name={item.name} description={item.error || `Загрузка · ${item.progress}%`} state={item.error ? 'error' : 'uploading'} onRemove={() => setPending(current => current.filter(entry => entry.key !== item.key))} />)}
     {!id && !pending.length ? <FileAttachment name={idleName} description="JPG, PNG, WebP или AVIF" state="idle" drop={fileDrag} onOpen={() => fileInput.current?.click()} /> : null}
     {hint ? <p className="field-description">{hint}</p> : null}

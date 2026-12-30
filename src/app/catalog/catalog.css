@@ -1811,7 +1811,14 @@ html:has(.catalog__mortgage-dialog[open]) { overflow: hidden; }
     align-items: stretch;
   }
 }
+.project-plans__view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
 .project-plans__sheet {
+  flex: 1 1 auto;
   display: block;
   width: 100%;
   margin: 0;
@@ -2382,7 +2389,8 @@ html:has(.catalog__mortgage-dialog[open]) { overflow: hidden; }
   color: var(--ink-3);
 }
 
-.project-plans__floor-tabs {
+.project-plans__floor-tabs,
+.project-plans__image-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 3px;
@@ -2392,7 +2400,15 @@ html:has(.catalog__mortgage-dialog[open]) { overflow: hidden; }
   background: var(--page);
 }
 
-.project-plans__floor-tabs button {
+/* Переключатель изображения лежит над листом на фоне секции: своя подложка и без отступов легенды. */
+.project-plans__image-tabs {
+  max-width: 320px;
+  margin: 0;
+  background: #fff;
+}
+
+.project-plans__floor-tabs button,
+.project-plans__image-tabs button {
   min-height: 30px;
   padding: 0 10px;
   border: 0;
@@ -2409,11 +2425,14 @@ html:has(.catalog__mortgage-dialog[open]) { overflow: hidden; }
 }
 
 .project-plans__floor-tabs button:hover,
-.project-plans__floor-tabs button:focus-visible {
+.project-plans__floor-tabs button:focus-visible,
+.project-plans__image-tabs button:hover,
+.project-plans__image-tabs button:focus-visible {
   color: var(--avgst-ink);
 }
 
-.project-plans__floor-tabs button.is-active {
+.project-plans__floor-tabs button.is-active,
+.project-plans__image-tabs button.is-active {
   background: var(--avgst-ink);
   color: #fff;
 }

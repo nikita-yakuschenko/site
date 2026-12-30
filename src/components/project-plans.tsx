@@ -7,8 +7,8 @@ import { PhotoLightbox } from "./photo-lightbox";
 import { trackMetricaAction } from "../lib/metrica-form-goals";
 import { PlanChangePrompt } from "./plan-change-prompt";
 import { copy } from "../lib/copy";
-import { isPlanVariants } from '../lib/catalog/project-plans-data';
-import type { CatalogProject, PlanVariant } from "../lib/catalog/types";
+import { isPlanVariants, planFloorImages } from '../lib/catalog/project-plans-data';
+import type { CatalogProject, PlanFloor, PlanVariant } from "../lib/catalog/types";
 
 /**
  * Планировка.
@@ -44,6 +44,8 @@ export function ProjectPlans({ project, variants: savedVariants, connected = fal
   }, []);
   const [activeVariant, setActiveVariant] = useState(0);
   const [activeFloor, setActiveFloor] = useState(0);
+  // Выбранное изображение этажа; null — порядок по умолчанию из CMS.
+  const [sheetKind, setSheetKind] = useState<'plan' | 'cut3d' | null>(null);
   const [open, setOpen] = useState<number | null>(null);
 
   if (!variants.length) {
@@ -105,15 +107,22 @@ export function ProjectPlans({ project, variants: savedVariants, connected = fal
 
   if (!current) return null;
 
+  const floorImages = planFloorImages(current);
+  // Переключатель меняет картинку этажа; без выбора в CMS показываем первую по порядку.
+  const shownImage = floorImages.find((item) => item.kind === sheetKind) ?? floorImages[0]!;
+  const shownFor = (floor: PlanFloor) => {
+    const images = planFloorImages(floor);
+    return (images.find((item) => item.kind === sheetKind) ?? images[0]!).image;
+  };
   const lightboxShowsFloors = currentFloors.length > 1;
   const lightboxItems = lightboxShowsFloors
-    ? currentFloors
+    ? currentFloors.map((floor) => ({ label: floor.label, image: shownFor(floor), rooms: floor.rooms }))
     : variants.flatMap((variant) => {
         if (variant.image && variant.rooms) {
           return [{ label: variant.label, image: variant.image, rooms: variant.rooms }];
         }
       const firstFloor = variant.floors?.[0];
-      return firstFloor ? [{ label: variant.label, image: firstFloor.image, rooms: firstFloor.rooms }] : [];
+      return firstFloor ? [{ label: variant.label, image: shownFor(firstFloor), rooms: firstFloor.rooms }] : [];
       });
 
   return (
@@ -145,6 +154,7 @@ export function ProjectPlans({ project, variants: savedVariants, connected = fal
                   if (index !== selectedVariant) trackMetricaAction('plan_tab_switch');
                   setActiveVariant(index);
                   setActiveFloor(0);
+                  setSheetKind(null);
                   setOpen(null);
                 }}
               >
@@ -155,22 +165,44 @@ export function ProjectPlans({ project, variants: savedVariants, connected = fal
         ) : null}
 
         <div className="project-plans__body">
-          <button
-            type="button"
-            className="project-plans__sheet"
-            aria-label={copy.galleryOpen}
-            onClick={() => { trackMetricaAction('plan_open'); setOpen(lightboxShowsFloors ? selectedFloor : selectedVariant); }}
-          >
-            <Image
-              key={current.image}
-              src={current.image}
-              unoptimized
-              alt={`${copy.plansHeading}: ${currentVariant.label}, ${current.label}`}
-              width={1680}
-              height={1188}
-              sizes="(min-width: 900px) 62vw, 100vw"
-            />
-          </button>
+          <div className="project-plans__view">
+            {current.cut3d ? (
+              <div className="project-plans__image-tabs" role="tablist" aria-label="Изображение этажа">
+                {floorImages.map((item) => (
+                  <button
+                    key={item.kind}
+                    type="button"
+                    role="tab"
+                    aria-selected={item === shownImage}
+                    className={item === shownImage ? "is-active" : undefined}
+                    onClick={() => {
+                      if (item !== shownImage) trackMetricaAction('plan_tab_switch');
+                      setSheetKind(item.kind);
+                      setOpen(null);
+                    }}
+                  >
+                    {item.kind === "cut3d" ? "3D-разрез" : "План"}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <button
+              type="button"
+              className="project-plans__sheet"
+              aria-label={copy.galleryOpen}
+              onClick={() => { trackMetricaAction('plan_open'); setOpen(lightboxShowsFloors ? selectedFloor : selectedVariant); }}
+            >
+              <Image
+                key={shownImage.image}
+                src={shownImage.image}
+                unoptimized
+                alt={`${shownImage.kind === "cut3d" ? "3D-разрез" : copy.plansHeading}: ${currentVariant.label}, ${current.label}`}
+                width={1680}
+                height={1188}
+                sizes="(min-width: 900px) 62vw, 100vw"
+              />
+            </button>
+          </div>
 
           <div className="project-plans__side">
             <div className="project-plans__legend">
@@ -188,6 +220,7 @@ export function ProjectPlans({ project, variants: savedVariants, connected = fal
                       className={index === selectedFloor ? "is-active" : undefined}
                       onClick={() => {
                         setActiveFloor(index);
+                        setSheetKind(null);
                         setOpen(null);
                       }}
                     >

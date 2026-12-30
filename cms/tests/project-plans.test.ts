@@ -1,7 +1,7 @@
 ﻿import test from 'node:test'
 import assert from 'node:assert/strict'
 import { blankRoom, floorName, normalizePlans, validRoomArea, variantName } from '../src/config/project-plans'
-import { isPlanVariants } from '../../src/lib/catalog/project-plans-data'
+import { isPlanVariants, planFloorImages } from '../../src/lib/catalog/project-plans-data'
 
 test('one storey plans migrate with their own explication', () => {
   const rooms = [{ name: 'Кухня', area: '12,5' }]
@@ -51,4 +51,14 @@ test('public plans cannot contain an image without explication', () => {
   assert.equal(validRoomArea('0'), false)
   assert.equal(validRoomArea('-3'), false)
   assert.equal(validRoomArea('12,5 м²'), true)
+})
+test('a floor shows its 3D cut first until the editor picks the plan', () => {
+  const rooms = [{ name: 'Кухня', area: '12,5' }]
+  const floor = { label: '1 этаж', image: '/plan.jpg', rooms }
+  assert.deepEqual(planFloorImages(floor), [{ kind: 'plan', image: '/plan.jpg' }])
+  assert.deepEqual(planFloorImages({ ...floor, cut3d: '/cut.jpg' }), [{ kind: 'cut3d', image: '/cut.jpg' }, { kind: 'plan', image: '/plan.jpg' }])
+  assert.deepEqual(planFloorImages({ ...floor, cut3d: '/cut.jpg', primary: 'cut3d' }), [{ kind: 'cut3d', image: '/cut.jpg' }, { kind: 'plan', image: '/plan.jpg' }])
+  assert.deepEqual(planFloorImages({ ...floor, cut3d: '/cut.jpg', primary: 'plan' }), [{ kind: 'plan', image: '/plan.jpg' }, { kind: 'cut3d', image: '/cut.jpg' }])
+  assert.equal(isPlanVariants([{ label: 'Вариант 1', floors: [{ ...floor, cut3d: 'https://cms.avgst.ru/3d.jpg', primary: 'cut3d' }] }]), true)
+  assert.equal(isPlanVariants([{ label: 'Вариант 1', floors: [{ ...floor, cut3d: 'javascript:alert(1)' }] }]), false)
 })
