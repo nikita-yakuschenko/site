@@ -174,7 +174,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`https://top-fwz1.mail.ru/counter?id=${VK_PIXEL_ID};js=na`} style={{ position: 'absolute', left: '-9999px' }} alt="Top.Mail.Ru" />
         </div></noscript></div>
-        {roistatProjectId ? <RoistatCounter projectId={roistatProjectId} /> : null}
+        {roistatProjectId ? <RoistatCounter projectId={roistatProjectId} region={siteRegion === 'msk' ? 'msk' : 'nn'} /> : null}
         <CMSContentProvider records={content}><RoistatPhoneProvider initialData={jar.get('roistat_visit') && jar.get('roistat_call_tracking')?.value !== '0' ? jar.get('roistat_phone_script_data')?.value || '' : ''}><CatalogAvailabilityProvider readyHouses={readyHouses} collections={collections}><ConsentShell initialState={initialState}><SitePhoneProvider phone={sitePhone}><RegionBootstrap region={region}>{children}<ContactRail links={messengerLinks} /><PassportPaceNotice /></RegionBootstrap></SitePhoneProvider></ConsentShell></CatalogAvailabilityProvider></RoistatPhoneProvider></CMSContentProvider>
         <CMSPreviewBridge />
       </body>

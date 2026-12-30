@@ -135,7 +135,7 @@ export function SiteChrome({
   const regionCode = useRegionCode();
   // Номер один на домен: тот же для шапки, меню и подвала, независимо от
   // выбранного региона и подмены Roistat (она ищет базовый номер по tel:).
-  const displayPhone = useSitePhone() || null;
+  const displayPhone = useSitePhone();
 
   const src = mediaUrl(logo) || "/logo_lg.svg";
   // Пункты меню для остальных страниц; на странице квиза меню не рендерится.
@@ -245,11 +245,9 @@ export function SiteChrome({
             )}
 
             <div className="site-header__aside" data-cms-block="mainHeader.contacts">
-              {displayPhone ? (
-                <TrackedPhone key={regionCode} className="site-header__phone" href={telHref(displayPhone)}>
-                  {displayPhone}
-                </TrackedPhone>
-              ) : null}
+              <TrackedPhone key={displayPhone} className="site-header__phone" href={telHref(displayPhone)}>
+                {displayPhone}
+              </TrackedPhone>
               <button
                 type="button"
                 className="btn btn-yellow site-header__cta"
@@ -337,16 +335,14 @@ export function SiteChrome({
                 </Fragment>
               ))}
             </nav>
-            {displayPhone ? (
-              <TrackedPhone
-                key={`menu-${regionCode}`}
-                className="site-menu__phone"
-                href={telHref(displayPhone)} suppressHydrationWarning
-                onClick={() => setMenuOpen(false)}
-              >
-                {displayPhone}
-              </TrackedPhone>
-            ) : null}
+            <TrackedPhone
+              key={`menu-${displayPhone}`}
+              className="site-menu__phone"
+              href={telHref(displayPhone)} suppressHydrationWarning
+              onClick={() => setMenuOpen(false)}
+            >
+              {displayPhone}
+            </TrackedPhone>
             <button
               type="button"
               className="btn btn-yellow site-menu__ask"
@@ -493,16 +489,14 @@ export function SiteChrome({
                   </span>
                 </p>
               </div>
-              {displayPhone ? (
-                <TrackedPhone
-                  key={`footer-${regionCode}`}
-                  className="footer-contacts__row footer-contacts__row--link"
-                  href={telHref(displayPhone)} suppressHydrationWarning
-                >
-                  <IconPhone size={18} stroke={1.75} aria-hidden="true" />
-                  <span suppressHydrationWarning>{displayPhone}</span>
-                </TrackedPhone>
-              ) : null}
+              <TrackedPhone
+                key={`footer-${displayPhone}`}
+                className="footer-contacts__row footer-contacts__row--link"
+                href={telHref(displayPhone)} suppressHydrationWarning
+              >
+                <IconPhone size={18} stroke={1.75} aria-hidden="true" />
+                <span suppressHydrationWarning>{displayPhone}</span>
+              </TrackedPhone>
               {email ? (
                 <a
                   className="footer-contacts__row footer-contacts__row--link"

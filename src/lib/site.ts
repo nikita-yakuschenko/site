@@ -14,8 +14,6 @@ export const SITE = {
   name: 'Авангард Строй',
   code: 'corporate',
   contacts: {
-    /** Номер Нижнего Новгорода. Выводить нельзя: на msk.avgst.ru нужен телефон по хосту — см. phoneForHost. */
-    phone: '+7 (831) 266-66-45',
     /** Базовые номера до подмены Roistat: НН и МСК (как на msk.avgst.ru в Тильде). */
     phones: {
       nn: '+7 (831) 266-66-45',
