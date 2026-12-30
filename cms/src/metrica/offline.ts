@@ -287,6 +287,9 @@ export function conversionJournal(payload: Payload) {
     })).docs.map(doc => String(doc.dealId))),
     claim: async (row: PlanRow) => {
       try {
+        const existing = await find(row.dealId)
+        // Повтор по уже отправленной или ещё идущей сделке не должен запускать вторую выгрузку.
+        if (existing && existing.status !== 'failed') return false
         await save(row.dealId, {
           counterId: row.counterId,
           goal: row.goal,

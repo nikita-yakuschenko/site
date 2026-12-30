@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   apiTimestamp,
   buildOfflineCsv,
+  conversionJournal,
   dealIdentifier,
   isConversionStage,
   planOfflineConversions,
@@ -228,4 +229,57 @@ test('событие по сделке: без токена Метрики от�
   assert.equal(result.status, 'failed')
   assert.match(String(result.reason), /METRIKA_ACCESS_TOKEN/)
   assert.equal(calls.claims, 0)
+})
+
+// Журнал: строка на сделку, повторный захват идёт только после отказа Метрики.
+const journalPayload = (rows: Record<string, { id: number, dealId: string, status: string }>) => {
+  const docs = Object.values(rows).map(row => ({ ...row }))
+  const calls = { created: 0, updated: 0 }
+  const payload = {
+    find: async (args?: { where?: { dealId?: { equals?: string }, status?: { equals?: string } } }) => {
+      const dealId = args?.where?.dealId?.equals
+      const status = args?.where?.status?.equals
+      return { docs: docs.filter(doc => (!dealId || doc.dealId === dealId) && (!status || doc.status === status)) }
+    },
+    create: async ({ data }: { data: Record<string, string> }) => {
+      calls.created++
+      const doc = { id: 100 + docs.length, ...data }
+      docs.push(doc as never)
+      return doc
+    },
+    update: async ({ id, data }: { id: number, data: Record<string, string> }) => {
+      calls.updated++
+      const doc = docs.find(item => item.id === id)!
+      Object.assign(doc, data)
+      return doc
+    },
+  }
+  return { payload, calls, docs }
+}
+const planRow = { dealId: '500', counterId: '96524478', goal: 'dsp_signed', value: 'uid-500', kind: 'ClientId', date: 1700000000 } as unknown as PlanRow
+
+test('журнал: строку можно занять только новую или после отказа', async () => {
+  for (const status of ['sent', 'sending']) {
+    const { payload, calls } = journalPayload({ 500: { id: 1, dealId: '500', status } })
+    assert.equal(await conversionJournal(payload as never).claim(planRow), false, status)
+    assert.deepEqual(calls, { created: 0, updated: 0 })
+  }
+  const failed = journalPayload({ 500: { id: 1, dealId: '500', status: 'failed' } })
+  assert.equal(await conversionJournal(failed.payload as never).claim(planRow), true)
+  assert.deepEqual(failed.calls, { created: 0, updated: 1 })
+  const fresh = journalPayload({})
+  assert.equal(await conversionJournal(fresh.payload as never).claim(planRow), true)
+  assert.deepEqual(fresh.calls, { created: 1, updated: 0 })
+})
+
+test('журнал: отметка об отправке ставится по строке сделки, в отправленные сделки попадают только sent', async () => {
+  const { payload, docs } = journalPayload({
+    500: { id: 1, dealId: '500', status: 'sending' },
+    501: { id: 2, dealId: '501', status: 'sent' },
+    502: { id: 3, dealId: '502', status: 'failed' },
+  })
+  const journal = conversionJournal(payload as never)
+  await journal.finish('500', 'sent')
+  assert.equal(docs.find(doc => doc.dealId === '500')!.status, 'sent')
+  assert.deepEqual(await journal.sentDealIds(), new Set(['501', '500']))
 })
