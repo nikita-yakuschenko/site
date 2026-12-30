@@ -11,6 +11,7 @@ import Link from "next/link";
 import { isRegisteredBlock } from "../blocks/registry";
 import { copy, nbspText } from "../lib/copy";
 import { mediaUrl, optimizedSrc } from "../lib/media";
+import { isMortgageProgramHidden } from "../lib/mortgage";
 import { telHref } from "../lib/phone";
 import type { CatalogProject } from "../lib/catalog/types";
 import type { PublicStory } from "../lib/stories";
@@ -214,9 +215,11 @@ function MortgageShowcase({ block, pageId }: { block: LayoutBlock; pageId?: stri
           </div>
         </div>
         {/* Семейной в ряду нет: ей посвящён баннер выше. IT на страницах без
-            неё (квиз) выключается флагом block.hideIt. */}
+            неё (квиз) выключается флагом block.hideIt, на остальных — тем же
+            списком скрытых программ, что и карточки остальных страниц. Вернуть
+            — убрать id из HIDDEN_MORTGAGE_PROGRAMS. */}
         <div className="mortgage-showcase__programs" data-cms-block="mortgageShowcase.programs">
-          {block.hideIt === true ? null : (
+          {block.hideIt === true || isMortgageProgramHidden("it") ? null : (
             <ProgramCard className="mortgage-program mortgage-program--it" href="/it-mortgage">
               <span>IT-ипотека</span><strong>{copy.itMortgage.headingRate}</strong><small>Для специалистов <span>IT-компаний</span></small>
               <Image className="mortgage-program__art" src={optimizedSrc('/persons/it.png')} unoptimized alt="" width={904} height={975} sizes="160px" quality={90} />
