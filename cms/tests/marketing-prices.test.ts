@@ -87,6 +87,59 @@ test('dealer options survive the import from the selected layout only', () => {
   assert.throws(() => parsePriceRows([{ ...row, region: 'cashless-nn' }]), /дилерской цены/)
 })
 
+test('a modular cash row «Стоимость дома за наличный расчёт» is read as the cash price', () => {
+  const parsed = parseMarketingGrid([
+    ['Название проекта', null, null, null, null, 'Барн 46 (2К)', 'Барн 46 (2К)', 'Барн 46 (2К)', 'Барн 46 (2К)'],
+    kits,
+    ['Стоимость дома', null, null, null, null, 2195000, 2900000, 3455000, 4469000],
+    ['Стоимость дома за наличный расчёт', null, null, null, null, 1975500, 2610000, 3109500, 4022100],
+  ], '34. МСК. МД. Маркетинг. Ноябрь 2026.xlsx', 'Маркетинг МСК МД 34')
+  const price = (configuration: string, region: string) => parsed.rows.find(row => row.configuration === configuration && row.region === region)?.price
+  assert.equal(price('low', 'cashless-msk'), 2900000)
+  assert.equal(price('kit', 'cash-msk'), 1975500)
+  assert.equal(price('low', 'cash-msk'), 2610000)
+  assert.equal(price('middle', 'cash-msk'), 3109500)
+  assert.equal(price('high', 'cash-msk'), 4022100)
+})
+
+test('an unknown «стоимость дома» row stops the import with sheet and row', () => {
+  assert.throws(() => parseMarketingGrid([
+    ['Название проекта', null, null, null, null, 'Барн 46', 'Барн 46', 'Барн 46'],
+    kits.slice(0, 8),
+    ['Стоимость дома', null, null, null, null, 1000000, 2000000, 3000000],
+    ['Стоимость дома за наличные', null, null, null, null, 900000, 1800000, 2700000],
+  ], '34. МСК. МД. Маркетинг. Ноябрь 2026.xlsx', 'Маркетинг МСК МД 34'), /Лист «Маркетинг МСК МД 34», строка 4: неизвестная строка цены «Стоимость дома за наличные»/)
+})
+
+test('kits are matched by name, not by column order', () => {
+  const parsed = parseMarketingGrid([
+    ['Название проекта', null, null, null, null, 'Барн 71', 'Барн 71', 'Барн 71'],
+    [null, null, null, null, null, 'Под ключ', 'Стандартная', 'Проектная'],
+    ['Стоимость дома', null, null, null, null, 5000000, 3000000, 4000000],
+  ], '34. МСК. МД. Маркетинг. Ноябрь 2026.xlsx')
+  const price = (configuration: string) => parsed.rows.find(row => row.configuration === configuration && row.region === 'cashless-msk')?.price
+  assert.equal(price('low'), 3000000)
+  assert.equal(price('middle'), 4000000)
+  assert.equal(price('high'), 5000000)
+})
+
+test('an extra kit column between the known ones is an explicit error', () => {
+  assert.throws(() => parseMarketingGrid([
+    ['Название проекта', null, null, null, null, 'Барн 46', 'Барн 46', 'Барн 46', 'Барн 46'],
+    [null, null, null, null, null, 'Стандартная', 'Комфорт', 'Проектная', 'Под ключ'],
+    ['Стоимость дома', null, null, null, null, 1000000, 1500000, 2000000, 3000000],
+  ], '34. МСК. МД. Маркетинг. Ноябрь 2026.xlsx', 'Маркетинг МСК МД 34'), /Лист «Маркетинг МСК МД 34», строка 2: «Барн 46»: столбец 7 «Комфорт» стоит между комплектациями, но не распознан/)
+})
+
+test('the file name decides the region and an unclear name is refused', () => {
+  assert.equal(marketingFileKind('44. Нн. МД. Маркетинг. Ноябрь 2026.xlsx').cash, 'cash-nn')
+  assert.equal(marketingFileKind('44. Нн. МД. Маркетинг. Ноябрь 2026.xlsx').cashless, 'cashless-nn')
+  assert.equal(marketingFileKind('34. мск. МД. Маркетинг. Ноябрь 2026.xlsx').cash, 'cash-msk')
+  assert.equal(marketingFileKind('4.1. Цены Маркетинг Декабрь мск КД (Каркасные дома).xlsx').cash, 'cash-msk')
+  assert.throws(() => marketingFileKind('34. Маркетинг. МД. Ноябрь 2026.xlsx'), /НН или МСК/)
+  assert.throws(() => marketingFileKind('34. МСК-НН. МД. Маркетинг. Ноябрь 2026.xlsx'), /НН или МСК/)
+})
+
 test('later price file replaces the same project price', () => {
   const first: PriceInput[] = [{ projectSlug: 'barn-46', configuration: 'middle', region: 'cashless-nn', price: 100 }]
   const second: PriceInput[] = [{ projectSlug: 'barn-46', configuration: 'middle', region: 'cashless-nn', price: 200 }, { projectSlug: 'barn-46', configuration: 'middle', region: 'cashless-msk', price: 300 }]
