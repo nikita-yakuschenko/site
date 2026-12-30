@@ -58,6 +58,24 @@ METRICA_OFFLINE_SEND=1 npm run metrica:offline   # отправить
 - формат запроса: `POST https://api-metrika.yandex.net/management/v1/counter/{id}/offline_conversions/upload`, multipart-поле `file`, CSV `ClientId,Yclid,Target,DateTime`, `DateTime` — Unix Time Stamp в секундах (UTC);
 - отчёт печатается в JSON: сколько сделок просмотрено, уже отправлено, без счётчика, без идентификатора, старше 21 дня, готово к отправке, отправлено, по счётчикам и список пропусков.
 
+## Запуск в проде
+
+Одна команда на сервере, контейнер ищется по имени службы:
+
+```
+docker exec $(docker ps -q -f name=avgst-cms-worker) /opt/release/cms/docker/entrypoint.sh metrica
+```
+
+Режим `metrica` у `docker/entrypoint.sh` переходит в `/opt/release/cms` и запускает `scripts/metrica-offline.ts` тем же кодом, что и локально. Каталог именно `/opt/release/cms`, а не `/app`: в `/app` лежит только standalone-сборка Next без `scripts` и без зависимостей, а полное дерево с исходниками и модулями (там же запускаются `migrate` и `bootstrap`) живёт в `/opt/release/cms`. Без флага отправки команда только читает Битрикс24 и печатает отчёт, `sent` остаётся `0`.
+
+По расписанию: одна и та же команда годится для cron на сервере, отдельного демона не нужно. Пример — ежедневно в 06:17 по Москве, с журналом в файле:
+
+```
+17 6 * * * docker exec $(docker ps -q -f name=avgst-cms-worker) /opt/release/cms/docker/entrypoint.sh metrica >> /var/log/avgst-metrica-offline.log 2>&1
+```
+
+Контейнер ищется по имени каждый раз, поэтому пересборка и переезд задачи не ломают cron. Отправка включается только переменной `METRICA_OFFLINE_SEND` в окружении службы: пока её нет, cron печатает отчёт и ничего не отправляет.
+
 ## Цель в Метрике
 
 `Target` в CSV — идентификатор цели, а не её номер и не название. Официальная документация (`https://yandex.ru/dev/metrika/ru/management/offline-conv.md`, шаг 1) требует создать в счётчике цель типа «JavaScript-событие» с условием «совпадает», а её идентификатор передавать в `Target`. Поэтому `dsp_signed` — корректное значение: это идентификатор цели, и он должен совпадать в счётчике и в CSV.
