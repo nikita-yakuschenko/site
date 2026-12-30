@@ -25,7 +25,7 @@ import {
   writeTier,
 } from "../lib/catalog/tier-selection";
 import { MortgageRegionPicker } from "./mortgage-region-picker";
-import { mortgageRegionGroup } from "./mortgage-regions";
+import { isItMortgageRegionEligible, mortgageRegionGroup } from "./mortgage-regions";
 import { RangeSlider } from "./range-slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { formatRub } from "../lib/locale";
@@ -158,6 +158,7 @@ export function MortgageCalculator({
   const [programId, setProgramId] =
     useState<MortgageProgramId>(initialProgramId);
   const program = getMortgageProgram(programId);
+  const itRegionUnavailable = programId === "it" && !isItMortgageRegionEligible(constructionRegionName);
   /* Семейная страница: и 3,9%, и государственная 6% — один контекст UI. */
   const showFamilyDetails = isFamilyProgram(initialProgramId);
   const isFamily39 = programId === "family39";
@@ -360,8 +361,9 @@ export function MortgageCalculator({
     });
   };
 
-  function scheduleAnalytics() {
+  function scheduleAnalytics(nextProgram = programId, nextRegion = constructionRegionName) {
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (itRegionUnavailable || (nextProgram === "it" && !isItMortgageRegionEligible(nextRegion))) return;
     debounceRef.current = setTimeout(() => {
       trackParamsChanged();
       trackCompleted();
@@ -373,7 +375,7 @@ export function MortgageCalculator({
     /* Субсидированная 3,9% считается на полный срок — сразу ставим 30 лет. */
     if (id === "family39") setTermYears(30);
     trackEvent({ type: "mortgage_program_selected", program: id });
-    scheduleAnalytics();
+    scheduleAnalytics(id);
   }
 
   const downPercent =
@@ -502,7 +504,7 @@ export function MortgageCalculator({
                 </Select>
               </span>
               <span className={`mortgage-calc__select-slot mortgage-calc__select-slot--region${programId === "market" || programId === "rural" ? " is-hidden" : ""}`}>
-                <MortgageRegionPicker value={constructionRegionName} onChange={value => { setConstructionRegion(value); scheduleAnalytics(); }} />
+                <MortgageRegionPicker value={constructionRegionName} onChange={value => { setConstructionRegion(value); scheduleAnalytics(programId, value); }} />
               </span>
             </div> : null}
             </div>
@@ -615,7 +617,11 @@ export function MortgageCalculator({
                 : "mortgage-calc__result"
             }
           >
-            {isProjectCalculator ? (
+            {itRegionUnavailable ? (
+              <p className="mortgage-calc__disclaimer" role="status">
+                ИТ-ипотека недоступна для строительства в Москве и Санкт-Петербурге. Если участок в Московской или Ленинградской области, выберите область.
+              </p>
+            ) : isProjectCalculator ? (
               <LeadReveal variant="panel" data-cms-content-connected formId="mortgage-calculator" siteId={SITE.id}
                 label={resultCtaLabel} heading={resultCtaLabel} submitLabel={resultCtaLabel}
                 projectExternalId={project?.id}
@@ -797,7 +803,7 @@ export function MortgageCalculator({
 
           {/* На ипотечной странице подбор проектов — часть калькулятора. На
               карточке конкретного дома он выключен: цену уже задал проект. */}
-          {showMatches ? (
+          {showMatches && !itRegionUnavailable ? (
             <section
               className="mortgage-calc__matches"
               id="mortgage-calc-projects"
