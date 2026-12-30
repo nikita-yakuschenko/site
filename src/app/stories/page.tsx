@@ -8,6 +8,7 @@ import { YandexRating } from '../../components/yandex-rating'
 import styles from '../../components/stories-page.module.css'
 import { HOME_LAYOUT } from '../../lib/home-layout'
 import { SITE } from '../../lib/site'
+import { siteContacts } from '../../server/site-contacts'
 import { footerAboutFor } from '../../lib/copy'
 import { listStories } from '../../lib/stories'
 
@@ -15,14 +16,15 @@ export const metadata: Metadata = { title: 'Отзывы о нас и о дом�
 
 export default async function StoriesPage() {
   const stories = await listStories()
-  return <SiteChrome name={SITE.name} phone={SITE.contacts.phone} email={SITE.contacts.email} address={SITE.contacts.address} navigation={[...SITE.navigation]} footer={SITE.footer.legal} about={footerAboutFor(SITE.name)} subrow={<><nav className="project-hero__crumbs" aria-label="Хлебные крошки"><Link href="/">Главная</Link><IconChevronRight size={14} aria-hidden="true" /><span aria-current="page">Отзывы</span></nav><aside className={styles.headerRating}><YandexRating /></aside></>}>
+  const contacts = await siteContacts()
+  return <SiteChrome name={SITE.name} email={SITE.contacts.email} address={SITE.contacts.address} navigation={[...SITE.navigation]} footer={SITE.footer.legal} about={footerAboutFor(SITE.name)} subrow={<><nav className="project-hero__crumbs" aria-label="Хлебные крошки"><Link href="/">Главная</Link><IconChevronRight size={14} aria-hidden="true" /><span aria-current="page">Отзывы</span></nav><aside className={styles.headerRating}><YandexRating /></aside></>}>
     <main>
       <StoriesContent stories={stories} />
       <ContactsSection
         data-cms-content-connected
         block={{ ...HOME_LAYOUT.find(block => block.blockType === 'contactsSection')! }}
         form={HOME_LAYOUT.find(block => block.blockType === 'leadForm')}
-        contacts={SITE.contacts}
+        contacts={contacts}
         siteId={SITE.id}
         pageId="stories"
       />

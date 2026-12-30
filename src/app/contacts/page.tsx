@@ -3,6 +3,7 @@ import { ContactsSection } from '../../components/block-renderer'
 import { SiteChrome } from '../../components/site-chrome'
 import { copy, footerAboutFor } from '../../lib/copy'
 import { SITE } from '../../lib/site'
+import { siteContacts } from '../../server/site-contacts'
 
 export const metadata: Metadata = {
   title: copy.contacts,
@@ -14,11 +15,11 @@ export const metadata: Metadata = {
 /* Отдельной страницы контактов в навигации нет, но адрес /contacts ищут
    старые ссылки и поисковые роботы. Поэтому здесь тот же блок контактов,
    что на главной, без нового текста. */
-export default function ContactsPage() {
+export default async function ContactsPage() {
+  const contacts = await siteContacts()
   return (
     <SiteChrome
       name={SITE.name}
-      phone={SITE.contacts.phone}
       email={SITE.contacts.email}
       address={SITE.contacts.address}
       navigation={[...SITE.navigation]}
@@ -29,7 +30,7 @@ export default function ContactsPage() {
       <main>
         <ContactsSection
           block={{ blockType: 'contactsSection', showEyebrow: false, heading: copy.contacts, body: copy.contactsBody, useSiteContacts: true }}
-          contacts={SITE.contacts}
+          contacts={contacts}
           siteId={SITE.id}
           headingTag="h1"
         />

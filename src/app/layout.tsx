@@ -14,7 +14,7 @@ import { CMSPreviewBridge } from '../components/cms-preview-bridge'
 import { CMSContentProvider } from '../components/cms-content'
 import { CatalogAvailabilityProvider } from '../components/catalog-availability'
 import { CmsCatalogProvider } from '../lib/catalog/cms-provider'
-import { SITE } from '../lib/site'
+import { SITE, phoneForHost } from '../lib/site'
 import { readCMSContent } from '../lib/cms/content'
 import { parseConsent } from '../consent/storage'
 import {
@@ -23,6 +23,7 @@ import {
   isConsentDecided,
 } from '../consent/types'
 import { RegionBootstrap } from '../components/region-bootstrap'
+import { SitePhoneProvider } from '../components/site-phone'
 import { ContactRail } from '../components/contact-rail'
 import { PassportPaceNotice } from '../components/passport-pace-notice'
 import { activeMessengerLinks } from '../lib/active-messengers'
@@ -63,19 +64,21 @@ export async function generateMetadata(): Promise<Metadata> {
   return { ...metadata, metadataBase: new URL(origin) }
 }
 
-const organization = {
-  '@context': 'https://schema.org',
-  '@type': 'Organization',
-  name: SITE.name,
-  url: 'https://avgst.ru',
-  telephone: SITE.contacts.phone,
-  email: SITE.contacts.email,
-  address: {
-    '@type': 'PostalAddress',
-    streetAddress: SITE.contacts.address,
-    addressLocality: copy.regionNn,
-    addressCountry: 'RU',
-  },
+function organization(telephone: string) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: SITE.name,
+    url: 'https://avgst.ru',
+    telephone,
+    email: SITE.contacts.email,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: SITE.contacts.address,
+      addressLocality: copy.regionNn,
+      addressCountry: 'RU',
+    },
+  }
 }
 
 export const viewport: Viewport = {
@@ -87,6 +90,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const jar = await cookies()
   const requestHeaders = await headers()
   const siteRegion = regionFromSiteHost(requestHeaders.get('host'))
+  // Телефон — по домену запроса, не по региону из cookie: одна сборка, два хоста.
+  const sitePhone = phoneForHost(requestHeaders.get('host'))
   const region = regionByCode(requestHeaders.get('x-avgst-region') ?? jar.get(REGION_COOKIE)?.value).code
   const raw = jar.get(CONSENT_COOKIE)?.value
   const parsed = parseConsent(raw)
@@ -132,7 +137,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         ) : null}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organization).replace(/</g, '\\u003c') }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organization(sitePhone)).replace(/</g, '\\u003c') }}
         />
       </head>
       <body suppressHydrationWarning>
@@ -170,7 +175,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <img src={`https://top-fwz1.mail.ru/counter?id=${VK_PIXEL_ID};js=na`} style={{ position: 'absolute', left: '-9999px' }} alt="Top.Mail.Ru" />
         </div></noscript></div>
         {roistatProjectId ? <RoistatCounter projectId={roistatProjectId} /> : null}
-        <CMSContentProvider records={content}><RoistatPhoneProvider initialData={jar.get('roistat_visit') && jar.get('roistat_call_tracking')?.value !== '0' ? jar.get('roistat_phone_script_data')?.value || '' : ''}><CatalogAvailabilityProvider readyHouses={readyHouses} collections={collections}><ConsentShell initialState={initialState}><RegionBootstrap region={region}>{children}<ContactRail links={messengerLinks} /><PassportPaceNotice /></RegionBootstrap></ConsentShell></CatalogAvailabilityProvider></RoistatPhoneProvider></CMSContentProvider>
+        <CMSContentProvider records={content}><RoistatPhoneProvider initialData={jar.get('roistat_visit') && jar.get('roistat_call_tracking')?.value !== '0' ? jar.get('roistat_phone_script_data')?.value || '' : ''}><CatalogAvailabilityProvider readyHouses={readyHouses} collections={collections}><ConsentShell initialState={initialState}><SitePhoneProvider phone={sitePhone}><RegionBootstrap region={region}>{children}<ContactRail links={messengerLinks} /><PassportPaceNotice /></RegionBootstrap></SitePhoneProvider></ConsentShell></CatalogAvailabilityProvider></RoistatPhoneProvider></CMSContentProvider>
         <CMSPreviewBridge />
       </body>
     </html>

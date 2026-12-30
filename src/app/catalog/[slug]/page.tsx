@@ -38,6 +38,7 @@ import { DraftPreviewGate } from '../../../components/draft-preview-gate'
 import { SITE } from '../../../lib/site'
 import { getProjectPageOrder } from '../../../lib/catalog/page-order'
 import { searchOrigin } from '../../../server/search-origin'
+import { siteContacts } from '../../../server/site-contacts'
 import { failProjectCard } from '../../../lib/catalog/project-card-error'
 import { catalogFromConfiguration } from '../../../lib/catalog/configuration-rules'
 
@@ -98,6 +99,7 @@ export async function generateMetadata({
 export default async function ProjectPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ cmsPreview?: string }> }) {
   const { slug } = await params
   const query = await searchParams
+  const contacts = await siteContacts()
   // CMS preview of an unpublished project: empty page filled by form drafts
   const draft = slug === DRAFT_SLUG
   if (draft && query.cmsPreview !== '1') notFound()
@@ -161,7 +163,6 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     <DraftPreviewGate enabled={draft}>
     <SiteChrome
       name={SITE.name}
-      phone={SITE.contacts.phone}
       email={SITE.contacts.email}
       address={SITE.contacts.address}
       navigation={[...SITE.navigation]}
@@ -216,7 +217,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             ProjectConfig: !readyHome ? <ProjectConfig project={heroProject} configurations={configurations ?? []} /> : null,
             ProjectNextSteps: <ProjectNextSteps readyHome={Boolean(readyHome)} reviewImage={project.imageUrl} visitImage={readyHome?.visitImage} settings={nextSteps} />,
             ProjectSimilar: <ProjectSimilar projects={similarProjects} />,
-            contactsSection: <ContactsSection data-cms-content-connected block={{ blockType: 'contactsSection', showEyebrow: false, muted: false }} contacts={SITE.contacts} siteId={SITE.id} pageId={project.id} project={{ id: project.id, cmsId: hero.projectId, slug: hero.slug, name: hero.name }} />,
+            contactsSection: <ContactsSection data-cms-content-connected block={{ blockType: 'contactsSection', showEyebrow: false, muted: false }} contacts={contacts} siteId={SITE.id} pageId={project.id} project={{ id: project.id, cmsId: hero.projectId, slug: hero.slug, name: hero.name }} />,
           }
           const emptyHeading = draft ? draftHeadings[key] : undefined
           return blocks[key] || emptyHeading ? <div key={key} data-cms-block={key} style={blockStyle(key)}>{blocks[key]}{emptyHeading && <section className="section project-preview-empty"><div className="section__inner"><h2>{emptyHeading}</h2></div></section>}</div> : null

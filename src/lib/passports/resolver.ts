@@ -143,7 +143,7 @@ export async function resolvePassportData(slug: string, region: RegionCode, opti
       if (entry.enabled !== false) socials.push({ label, href: webURL(entry.href, `${key} URL`) })
     }
   }
-  const phone = text(SITE.contacts.phone, 'phone')
+  const phone = text(region === 'msk' ? SITE.contacts.phones.msk : SITE.contacts.phones.nn, 'phone')
   const digits = phone.replace(/\D/g, '')
   if (!/^\d{10,15}$/.test(digits)) return fail('contacts', 'Invalid contact phone')
   const email = text(SITE.contacts.email, 'email')

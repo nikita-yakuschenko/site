@@ -88,7 +88,6 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
   return (
     <SiteChrome
       name={SITE.name}
-      phone={SITE.contacts.phone}
       email={SITE.contacts.email}
       address={SITE.contacts.address}
       navigation={[...SITE.navigation]}

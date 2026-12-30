@@ -12,6 +12,7 @@ import { BlockRenderer } from '../../components/block-renderer'
 import { HOME_LAYOUT } from '../../lib/home-layout'
 import { footerAboutFor } from '../../lib/copy'
 import { SITE } from '../../lib/site'
+import { siteContacts } from '../../server/site-contacts'
 import { listStories } from '../../lib/stories'
 import paintShop2020 from '../../../public/generated/imports/img/about/paint-shop-2020.png.webp'
 
@@ -22,6 +23,7 @@ export const metadata: Metadata = {
 }
 
 export default async function AboutPage() {
+  const contacts = await siteContacts()
   const stories = await listStories()
   const history: HistoryEntry[] = [
     { year: '2014', events: [['Начало пути', 'Создали компанию «Авангард Строй»,\nзапустили свои первые проекты каркасных дач и бань']], logo: true },
@@ -39,7 +41,7 @@ export default async function AboutPage() {
     { year: '2026', images: ['/img/pages/uzor128..jpg'], imageAlt: 'Дом серии Узорье', eventLogos: [{ src: '/img/about/dk-compact.svg', alt: 'Домклик', width: 360, height: 92 }], linkWords: ['', 'Узорье'], links: ['', '/catalog?q=%D0%A3%D0%B7%D0%BE%D1%80%D1%8C%D0%B5'], events: [['', 'Вошли в престижный рейтинг сервиса «Домклик» от Сбербанка «топ-50 среди лучших ИЖС застройщиков в России»'], ['', 'Разработали и презентовали серию домов Узорье']] },
   ]
   return (
-    <SiteChrome name={SITE.name} phone={SITE.contacts.phone} email={SITE.contacts.email}
+    <SiteChrome name={SITE.name} email={SITE.contacts.email}
       address={SITE.contacts.address} navigation={[...SITE.navigation]} overlay
       footer={SITE.footer.legal} about={footerAboutFor(SITE.name)}
       subrow={<nav className="project-hero__crumbs" aria-label="Хлебные крошки"><Link href="/">Главная</Link><IconChevronRight size={14} stroke={2} aria-hidden /><span aria-current="page">О компании</span></nav>}>
@@ -58,9 +60,9 @@ export default async function AboutPage() {
         </section></CMSStaticBlock>
         <AboutCompanyBento data-cms-content-connected />
         <CMSStaticBlock cmsBlockKey="PageaboutSection1" scope={"/about"}><section className="section about-tinted" aria-labelledby="about-history"><div className="section__inner"><AboutTimeline data-cms-content-connected entries={history} /></div></section></CMSStaticBlock>
-        <BlockRenderer blocks={HOME_LAYOUT.filter(block => block.blockType === 'productionSection')} projects={[]} contacts={SITE.contacts} siteId={SITE.id} pageId="about" />
+        <BlockRenderer blocks={HOME_LAYOUT.filter(block => block.blockType === 'productionSection')} projects={[]} contacts={contacts} siteId={SITE.id} pageId="about" />
         <VideoTestimonials data-cms-content-connected stories={stories} showEyebrow={false} />
-        <BlockRenderer blocks={HOME_LAYOUT.filter(block => block.blockType === 'contactsSection' || block.blockType === 'leadForm')} projects={[]} contacts={SITE.contacts} siteId={SITE.id} pageId="about" />
+        <BlockRenderer blocks={HOME_LAYOUT.filter(block => block.blockType === 'contactsSection' || block.blockType === 'leadForm')} projects={[]} contacts={contacts} siteId={SITE.id} pageId="about" />
       </main>
     </SiteChrome>
   )
