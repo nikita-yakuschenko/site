@@ -13,12 +13,15 @@ export const offlineConversionStages = [
 
 export const offlineConversionCategoryId = 0
 
-// Цель в Метрике. Имя согласовано как идентификатор цели; её нужно создать в обоих счётчиках.
+// Цель в Метрике — идентификатор цели «JavaScript-событие» с условием «совпадает»
+// (docs: offline-conv, шаг 1). Одно имя работает в обоих счётчиках, цель заводится в каждом.
 export const offlineConversionGoalDefault = 'dsp_signed'
 export const offlineConversionGoalEnv = 'METRICA_OFFLINE_GOAL'
 // Реальная отправка только по флагу: без него выгрузка считает и печатает отчёт.
 export const offlineConversionSendEnv = 'METRICA_OFFLINE_SEND'
-export const offlineConversionTokenEnv = 'METRICA_OFFLINE_TOKEN'
+// Основное имя токена уже заведено в прод-окружении CMS; старое имя читается как запасное.
+export const offlineConversionTokenEnv = 'METRIKA_ACCESS_TOKEN'
+export const offlineConversionTokenFallbackEnv = 'METRICA_OFFLINE_TOKEN'
 
 // Поля сделки, которые портал уже ведёт: сюда пишет сайт (счётчик) и amoCRM (идентификаторы).
 export const metricaDealField = {
@@ -31,6 +34,10 @@ export const metricaDealField = {
 export function offlineConversionGoal() {
   const value = (process.env[offlineConversionGoalEnv] || '').trim()
   return value || offlineConversionGoalDefault
+}
+
+export function offlineConversionToken() {
+  return (process.env[offlineConversionTokenEnv] || process.env[offlineConversionTokenFallbackEnv] || '').trim()
 }
 
 export function offlineConversionSendingEnabled() {

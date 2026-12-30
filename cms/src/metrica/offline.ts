@@ -6,6 +6,7 @@ import {
   offlineConversionGoal,
   offlineConversionSendingEnabled,
   offlineConversionStages,
+  offlineConversionToken,
   offlineConversionTokenEnv,
 } from '../config/metrica-offline'
 
@@ -56,12 +57,11 @@ export function dealIdentifier(deal: OfflineDeal): OfflineIdentifier | null {
   return null
 }
 
-// DateTime Метрики — местное время счётчика (все счётчики московские), формат YYYY-MM-DD HH:MM:SS.
-export function apiDateTime(value: string | Date) {
+// DateTime Метрики — Unix Time Stamp в секундах, время UTC (docs: offline-conv, шаг 2).
+export function apiTimestamp(value: string | Date) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  const local = new Date(date.getTime() + 3 * 60 * 60 * 1000)
-  return local.toISOString().slice(0, 19).replace('T', ' ')
+  return String(Math.floor(date.getTime() / 1000))
 }
 
 function csvCell(value: string) {
@@ -113,7 +113,7 @@ export function planOfflineConversions(deals: OfflineDeal[], sentDealIds: Set<st
       report.skipped.push({ dealId: deal.id, reason: 'нет ym_uid, client_id или yclid' })
       continue
     }
-    rows.push({ ...identifier, dealId: deal.id, counterId: deal.counterId, goal, dateTime: apiDateTime(deal.dateModify) })
+    rows.push({ ...identifier, dealId: deal.id, counterId: deal.counterId, goal, dateTime: apiTimestamp(deal.dateModify) })
     report.ready++
     report.byCounter[deal.counterId] = (report.byCounter[deal.counterId] || 0) + 1
   }
@@ -124,7 +124,7 @@ export type OfflineConversionsDeps = {
   readDeals: () => Promise<OfflineDeal[]>
   sentDealIds: () => Promise<Set<string>>
   markSent: (row: PlanRow) => Promise<void>
-  upload: (counterId: string, identifierType: OfflineIdentifier['type'], rows: UploadRow[], token: string) => Promise<void>
+  upload: (counterId: string, rows: UploadRow[], token: string) => Promise<void>
   send: boolean
   token: string
   now?: Date
@@ -135,14 +135,13 @@ export async function runOfflineConversions(deps: OfflineConversionsDeps): Promi
   const full: OfflineReport = { sendEnabled: deps.send, ...report, sent: 0 }
   if (!deps.send) return full
   if (!deps.token) throw new Error(`Для отправки задайте ${offlineConversionTokenEnv}`)
-  // client_id и yclid уходят разными выгрузками: тип идентификатора задаётся параметром запроса.
+  // В одном CSV допустимы обе колонки (ClientId и Yclid), поэтому выгрузка одна на счётчик.
   const batches = new Map<string, PlanRow[]>()
   for (const row of rows) {
-    const key = `${row.counterId}:${row.type}`
-    batches.set(key, [...(batches.get(key) || []), row])
+    batches.set(row.counterId, [...(batches.get(row.counterId) || []), row])
   }
   for (const batch of batches.values()) {
-    await deps.upload(batch[0].counterId, batch[0].type, batch, deps.token)
+    await deps.upload(batch[0].counterId, batch, deps.token)
     for (const row of batch) await deps.markSent(row)
     full.sent += batch.length
   }
@@ -172,11 +171,10 @@ export async function readOfflineDeals(payload: Payload): Promise<OfflineDeal[]>
   return deals
 }
 
-export async function uploadOfflineConversions(counterId: string, identifierType: OfflineIdentifier['type'], rows: UploadRow[], token: string) {
+export async function uploadOfflineConversions(counterId: string, rows: UploadRow[], token: string) {
   const form = new FormData()
   form.set('file', new Blob([buildOfflineCsv(rows)], { type: 'text/csv' }), 'offline-conversions.csv')
-  const query = identifierType === 'yclid' ? 'YCLID' : 'CLIENT_ID'
-  const response = await fetch(`https://api-metrika.yandex.net/management/v1/counter/${encodeURIComponent(counterId)}/offline_conversions/upload?client_id_type=${query}`, {
+  const response = await fetch(`https://api-metrika.yandex.net/management/v1/counter/${encodeURIComponent(counterId)}/offline_conversions/upload`, {
     method: 'POST',
     headers: { Authorization: `OAuth ${token}` },
     body: form,
@@ -189,6 +187,6 @@ export async function uploadOfflineConversions(counterId: string, identifierType
 export function metricaOfflineSettings() {
   return {
     send: offlineConversionSendingEnabled(),
-    token: (process.env[offlineConversionTokenEnv] || '').trim(),
+    token: offlineConversionToken(),
   }
 }

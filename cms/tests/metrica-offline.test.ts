@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  apiDateTime,
+  apiTimestamp,
   buildOfflineCsv,
   dealIdentifier,
   isConversionStage,
@@ -9,6 +9,7 @@ import {
   runOfflineConversions,
   type OfflineDeal,
 } from '../src/metrica/offline'
+import { offlineConversionGoal } from '../src/config/metrica-offline'
 
 const now = new Date('2026-12-30T12:00:00Z')
 const deal = (id: string, overrides: Partial<OfflineDeal> = {}): OfflineDeal => ({
@@ -57,25 +58,40 @@ test('план пропускает уже отправленные, без сч
     ['cid', 'client_id', 'cid-1'],
   ])
   assert.equal(rows[0].goal, 'dsp_signed')
-  assert.equal(rows[0].dateTime, '2026-12-29 18:30:00')
+  assert.equal(rows[0].dateTime, '1798558200')
   assert.equal(report.skipped.length, 3)
 })
 
 test('CSV офлайн-конверсий: заголовок Метрики, client_id и yclid в своих колонках', () => {
   const csv = buildOfflineCsv([
-    { dealId: '1', goal: 'dsp_signed', type: 'client_id', value: 'uid-1', dateTime: '2026-12-29 18:30:00' },
-    { dealId: '2', goal: 'dsp_signed', type: 'yclid', value: 'ycl-1', dateTime: '2026-12-29 18:30:00' },
+    { dealId: '1', goal: 'dsp_signed', type: 'client_id', value: 'uid-1', dateTime: '1798558200' },
+    { dealId: '2', goal: 'dsp_signed', type: 'yclid', value: 'ycl-1', dateTime: '1798558200' },
   ])
   assert.equal(csv, [
     'ClientId,Yclid,Target,DateTime',
-    'uid-1,,dsp_signed,2026-12-29 18:30:00',
-    ',ycl-1,dsp_signed,2026-12-29 18:30:00',
+    'uid-1,,dsp_signed,1798558200',
+    ',ycl-1,dsp_signed,1798558200',
   ].join('\n'))
 })
 
-test('DateTime считается по московскому времени счётчика', () => {
-  assert.equal(apiDateTime('2026-12-29T15:30:00Z'), '2026-12-29 18:30:00')
-  assert.equal(apiDateTime('2026-12-29T23:30:00+03:00'), '2026-12-29 23:30:00')
+test('DateTime — Unix Time Stamp в секундах, часовой пояс не влияет', () => {
+  assert.equal(apiTimestamp('2026-12-29T15:30:00Z'), '1798558200')
+  assert.equal(apiTimestamp('2026-12-29T18:30:00+03:00'), '1798558200')
+  assert.equal(apiTimestamp('2026-12-29T23:30:00+03:00'), '1798576200')
+  assert.equal(apiTimestamp('не дата'), '')
+})
+
+test('цель задаётся одной переменной METRICA_OFFLINE_GOAL, по умолчанию dsp_signed', () => {
+  const saved = process.env.METRICA_OFFLINE_GOAL
+  try {
+    delete process.env.METRICA_OFFLINE_GOAL
+    assert.equal(offlineConversionGoal(), 'dsp_signed')
+    process.env.METRICA_OFFLINE_GOAL = 'other_goal'
+    assert.equal(offlineConversionGoal(), 'other_goal')
+  } finally {
+    if (saved === undefined) delete process.env.METRICA_OFFLINE_GOAL
+    else process.env.METRICA_OFFLINE_GOAL = saved
+  }
 })
 
 test('выключенная отправка считает и не трогает Метрику и журнал', async () => {
@@ -93,8 +109,8 @@ test('выключенная отправка считает и не трога�
   assert.equal(report.sent, 0)
 })
 
-test('отправка группирует client_id и yclid отдельными выгрузками и помечает сделки', async () => {
-  const uploads: { counterId: string, type: string, rows: number }[] = []
+test('отправка одной выгрузкой на счётчик и помечает сделки', async () => {
+  const uploads: { counterId: string, rows: number }[] = []
   const marked: string[] = []
   const report = await runOfflineConversions({
     readDeals: async () => [
@@ -104,17 +120,14 @@ test('отправка группирует client_id и yclid отдельны�
     ],
     sentDealIds: async () => new Set(),
     markSent: async row => { marked.push(row.dealId) },
-    upload: async (counterId, type, rows) => { uploads.push({ counterId, type, rows: rows.length }) },
+    upload: async (counterId, rows) => { uploads.push({ counterId, rows: rows.length }) },
     send: true,
     token: 'test-token',
     now,
   })
   assert.equal(report.sent, 3)
   assert.deepEqual(marked.sort(), ['1', '2', '3'])
-  assert.deepEqual(uploads.sort((a, b) => a.type.localeCompare(b.type)), [
-    { counterId: '96524478', type: 'client_id', rows: 2 },
-    { counterId: '96524478', type: 'yclid', rows: 1 },
-  ])
+  assert.deepEqual(uploads, [{ counterId: '96524478', rows: 3 }])
 })
 
 test('повторный запуск не отправляет уже помеченную сделку', async () => {
