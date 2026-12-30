@@ -10,6 +10,8 @@ export {
   getMortgageProgram,
   isClassicFamily,
   isFamilyProgram,
+  isMortgageProgramHidden,
+  visibleMortgageProgramId,
   maxLoanAmount,
   subsidizedLimit,
   type MortgageProgram,

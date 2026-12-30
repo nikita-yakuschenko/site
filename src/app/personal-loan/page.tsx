@@ -95,7 +95,6 @@ export default async function PersonalLoanPage() {
         </MortgageBanner>
         <BlockRenderer blocks={homeBlocks} projects={projects} siteId={SITE.id} />
         <MortgageOtherPrograms
-          familyRate="3,9%"
           heading="Другие кредитные продукты"
           lead="Посмотрите другие банковские, кредитные и ипотечные программы"
         />
