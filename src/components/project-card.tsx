@@ -140,7 +140,7 @@ export function ProjectCard({ project, showPrice = true, locationLabel, priority
           Space открывают форму. Кнопки «поделиться» и «избранное» лежат выше
           по z-index и работают как раньше. */}
       {onOpen ? (
-        <button type="button" className="card__overlay" aria-label="Рассчитать стоимость проекта" onClick={onOpen} />
+        <button type="button" className="card__overlay" aria-label="Рассчитать стоимость проекта" onClick={() => { trackMetricaAction('price_calculation_click'); onOpen() }} />
       ) : null}
     </article>
   )
