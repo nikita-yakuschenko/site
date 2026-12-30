@@ -2,7 +2,7 @@ import type { Endpoint, Payload } from 'payload'
 import { readTextLimited } from '../../../src/lib/request-security'
 import { equalSecret } from '../automation/crypto'
 import { settings } from '../automation/store'
-import { bitrixAuth, portalDomain } from '../messengers/bitrix-connector'
+import { parseBitrixBody, bitrixAuth, portalDomain } from '../messengers/bitrix-connector'
 import {
   offlineConversionSendingEnabled,
 } from '../config/metrica-offline'
@@ -20,11 +20,6 @@ export const offlineConversionSecretEnv = 'METRICA_OFFLINE_WEBHOOK_SECRET'
 const secretHeader = 'x-metrica-secret'
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
-
-function parseBody(contentType: string, text: string) {
-  if (contentType.includes('application/json')) return JSON.parse(text) as Record<string, unknown>
-  return Object.fromEntries(new URLSearchParams(text))
-}
 
 function dealIdOf(raw: Record<string, unknown>) {
   const fields = (raw.data as { FIELDS?: { ID?: unknown } } | undefined)?.FIELDS
@@ -49,7 +44,7 @@ export const metricaDealEndpoint: Endpoint = {
   handler: async req => {
     let raw: Record<string, unknown>
     try {
-      raw = parseBody(req.headers.get('content-type') || '', await readTextLimited(req, 64 * 1024))
+      raw = parseBitrixBody(req.headers.get('content-type'), await readTextLimited(req, 64 * 1024))
     } catch {
       return json({ error: 'Не удалось разобрать тело запроса' }, 400)
     }
