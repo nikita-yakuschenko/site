@@ -3,6 +3,8 @@ import { readJsonLimited } from '../../../lib/request-security'
 import { NextResponse } from 'next/server'
 import { leadInputSchema } from '../../../lib/leads'
 import { leadAttribution } from '../../../lib/lead-attribution'
+import { regionFromSiteHost } from '../../../lib/region-traffic'
+import { activeMetricaCounterId } from '../../../lib/yandex'
 import { verifySmartCaptcha } from '../../../server/smartcaptcha'
 export const dynamic = 'force-dynamic'
 
@@ -21,6 +23,10 @@ export async function POST(request: Request) {
   const { captchaToken: _captchaToken, ...lead } = input.data
   if (!lead.sourceUrl) lead.sourceUrl = request.headers.get('referer')?.slice(0, 2000) || undefined
   lead.meta = { ...lead.meta, ...leadAttribution(lead.sourceUrl, request.headers.get('cookie') || '') }
+  // Заявка запоминает, в какой счётчик Метрики писать офлайн-конверсию: по ней сделку в офисе свяжут с рекламой.
+  const host = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() || request.headers.get('host')
+  const counterId = await activeMetricaCounterId(regionFromSiteHost(host))
+  if (counterId > 0) lead.meta = { ...lead.meta, metricaCounterId: String(counterId) }
   if (rateLimit === 'unchecked') lead.meta = { ...lead.meta, rateLimitUnchecked: true }
   const key = process.env.CMS_SITE_API_KEY
   if (!key) return NextResponse.json({ error: 'integration-not-configured' }, { status: 503 })

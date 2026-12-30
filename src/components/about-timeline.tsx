@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { PhotoLightbox } from './photo-lightbox'
 import { HistoryPhotoCarousel } from './history-photo-carousel'
 import { IconArrowLeft, IconArrowRight, IconArrowUpRight, IconPhoto } from '@tabler/icons-react'
+import { trackMetricaAction } from '../lib/metrica-form-goals'
 
 type HistoryBlocks = readonly [readonly [string, string]] | readonly [readonly [string, string], readonly [string, string]] | readonly [readonly [string, string], readonly [string, string], readonly [string, string]] | readonly [readonly [string, string], readonly [string, string], readonly [string, string], readonly [string, string]]
 type EventLogo = { src: string; alt: string; width: number; height: number; edition?: string }
@@ -74,12 +75,14 @@ export function AboutTimeline({ entries: sourceEntries }: { entries: readonly Hi
   function goTo(index: number) {
     const element = rail.current
     if (!element) return
+    trackMetricaAction('history_switch')
     element.scrollTo({ left: index * element.clientWidth, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   }
 
   function move(direction: number) {
     const element = rail.current
     if (!element) return
+    trackMetricaAction('history_switch')
     const step = element.querySelector('li')?.getBoundingClientRect().width ?? element.clientWidth
     const index = direction > 0 ? Math.floor((element.scrollLeft + 2) / step) + 1 : Math.ceil((element.scrollLeft - 2) / step) - 1
     element.scrollTo({ left: Math.max(0, Math.min(element.scrollWidth - element.clientWidth, index * step)), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })

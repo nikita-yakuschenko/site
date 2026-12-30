@@ -329,6 +329,13 @@ export function PhotoLightbox({
 
   useEffect(() => () => window.clearTimeout(settleTimer.current), []);
 
+  /* Открытие галереи — отдельная цель от листания: navEvent есть только
+     у галерей, у просмотра планировок его нет. */
+  useEffect(() => {
+    if (navEvent) trackMetricaAction('gallery_open');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- один раз на открытие
+  }, []);
+
   const onDrag = useCallback((px: number) => {
     window.clearTimeout(settleTimer.current);
     setSettling(false);

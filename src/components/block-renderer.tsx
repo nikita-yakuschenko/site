@@ -11,6 +11,7 @@ import Link from "next/link";
 import { isRegisteredBlock } from "../blocks/registry";
 import { copy, nbspText } from "../lib/copy";
 import { mediaUrl, optimizedSrc } from "../lib/media";
+import { isMortgageProgramHidden } from "../lib/mortgage";
 import { telHref } from "../lib/phone";
 import type { CatalogProject } from "../lib/catalog/types";
 import type { PublicStory } from "../lib/stories";
@@ -26,6 +27,7 @@ import {
 } from "./hero-carousel";
 import { IndependentReview } from "./independent-review";
 import { LeadDialogButton } from "./lead-dialog";
+import { MetricaLink } from "./metrica-link";
 import { LeadForm } from "./lead-form";
 import { PopularProjects } from "./popular-projects";
 import { QuizBlockLazy } from "./quiz-block-lazy";
@@ -198,12 +200,13 @@ function MortgageShowcase({ block, pageId }: { block: LayoutBlock; pageId?: stri
                   body={leads.family.body}
                   formId={leads.family.formId}
                   pageId={pageId}
+                  metricaEvent="mortgage_click"
                 />
               ) : (
-                <a className="btn btn-yellow" href="/family-mortgage" data-cms-content-connected>
+                <MetricaLink className="btn btn-yellow" href="/family-mortgage" event="mortgage_click" data-cms-content-connected>
                   {copy.mortgageCalcCta}
                   <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
-                </a>
+                </MetricaLink>
               )}
               {block.hideChooseProject === true ? null : (
                 <Link className="mortgage-family__more" href="/catalog" data-cms-content-connected>
@@ -214,9 +217,11 @@ function MortgageShowcase({ block, pageId }: { block: LayoutBlock; pageId?: stri
           </div>
         </div>
         {/* Семейной в ряду нет: ей посвящён баннер выше. IT на страницах без
-            неё (квиз) выключается флагом block.hideIt. */}
+            неё (квиз) выключается флагом block.hideIt, на остальных — тем же
+            списком скрытых программ, что и карточки остальных страниц. Вернуть
+            — убрать id из HIDDEN_MORTGAGE_PROGRAMS. */}
         <div className="mortgage-showcase__programs" data-cms-block="mortgageShowcase.programs">
-          {block.hideIt === true ? null : (
+          {block.hideIt === true || isMortgageProgramHidden("it") ? null : (
             <ProgramCard className="mortgage-program mortgage-program--it" href="/it-mortgage">
               <span>IT-ипотека</span><strong>{copy.itMortgage.headingRate}</strong><small>Для специалистов <span>IT-компаний</span></small>
               <Image className="mortgage-program__art" src={optimizedSrc('/persons/it.png')} unoptimized alt="" width={904} height={975} sizes="160px" quality={90} />

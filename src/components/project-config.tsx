@@ -150,7 +150,11 @@ export function ProjectConfig({ project, configurations, previewTier, onPreviewT
                   project={project}
                   region={region}
                   selected={item.id === tier.id}
-                  onSelect={() => onPreviewTierChange ? onPreviewTierChange(item.id) : writeTier(item.id)}
+                  onSelect={() => {
+                    if (item.id !== tier.id) trackMetricaAction('project_package_click')
+                    if (onPreviewTierChange) onPreviewTierChange(item.id)
+                    else writeTier(item.id)
+                  }}
                 >
                   <span className="project-config__tier-name">{configText(item.name)}</span>
                   <span className="project-config__tier-lead">{configText(item.lead)}</span>

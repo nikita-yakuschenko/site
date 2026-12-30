@@ -1,4 +1,7 @@
+import { uuid } from './uuid'
+
 const storageKey = 'avgst:passport-pace:v1'
+
 const hour = 60 * 60 * 1000
 const banFor = 3 * 60 * 60 * 1000
 
@@ -77,7 +80,7 @@ export function passportDevice() {
   const name = 'avgst_passport_device='
   const found = document.cookie.split('; ').find(part => part.startsWith(name))?.slice(name.length) || ''
   if (/^[a-f0-9]{32}$/.test(found)) return found
-  const id = crypto.randomUUID().replace(/-/g, '')
+  const id = uuid().replace(/-/g, '')
   document.cookie = `${name}${id}; Path=/; Max-Age=31536000; SameSite=Lax`
   return id
 }

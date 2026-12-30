@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { trackMetricaAction } from '../lib/metrica-form-goals'
 
 /**
  * Переход к разделу этой же страницы.
@@ -21,17 +22,21 @@ export function ScrollTo({
   target,
   className,
   children,
+  metricaEvent,
 }: {
   /** id раздела, к которому нужно перейти. */
   target: string
   className?: string
   children: ReactNode
+  /** Цель Метрики на нажатие: ипотека, расчёт стоимости и т.п. */
+  metricaEvent?: string
 }) {
   return (
     <button
       type="button"
       className={className}
       onClick={() => {
+        if (metricaEvent) trackMetricaAction(metricaEvent)
         const node = document.getElementById(target)
         if (!node) return
         const reduced = window.matchMedia(

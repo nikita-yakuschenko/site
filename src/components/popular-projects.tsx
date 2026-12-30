@@ -7,6 +7,7 @@ import { copy } from '../lib/copy'
 import type { CatalogProject } from '../lib/catalog/types'
 import type { LayoutBlock } from './block-renderer'
 import { LeadDialog } from './lead-dialog'
+import { trackMetricaAction } from '../lib/metrica-form-goals'
 import { ProjectCard } from './project-card'
 
 /** Тексты формы подборки: одинаковые для карточки и «Весь каталог». */
@@ -78,6 +79,7 @@ export function PopularProjects({ block, projects, id, highlightCards = false }:
   const openQuote = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!isQuiz) return
     event.preventDefault()
+    trackMetricaAction('price_calculation_click')
     setQuoteProject('')
   }
   return (

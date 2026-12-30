@@ -28,6 +28,7 @@ import { MortgageOtherPrograms } from "./mortgage-other-programs";
 import { PageHero } from "./page-hero";
 import type { CatalogProject } from "../lib/catalog/types";
 import type { MortgageProgramId } from "../lib/mortgage";
+import { siteContacts } from "../server/site-contacts";
 
 const fm = copy.familyMortgage;
 
@@ -95,7 +96,7 @@ function MortgageHero({ content, programId }: { content: MortgageContent; progra
         variant={content.heroCutout ? "cutout" : "family"}
         actions={
           <>
-            <ScrollTo className="btn btn-yellow" target={isItMortgage ? "contacts" : "mortgage-calc"}>
+            <ScrollTo className="btn btn-yellow" target={isItMortgage ? "contacts" : "mortgage-calc"} metricaEvent="mortgage_click">
               {isItMortgage ? "Оставить заявку" : copy.mortgageCalcCta}
               <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
             </ScrollTo>
@@ -391,8 +392,8 @@ export function MortgageBanner({ headingId, image, cutout, reversed, children }:
   );
 }
 
-function MortgageContacts({ programId }: { programId: MortgageProgramId }) {
-  const phone = SITE.contacts.phone;
+async function MortgageContacts({ programId }: { programId: MortgageProgramId }) {
+  const phone = (await siteContacts()).phone;
   const email = SITE.contacts.email;
   return (
     <section className="section section--muted" id="contacts">

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import type { LeadDialogProps } from "./lead-dialog-core";
+import { trackMetricaAction } from "../lib/metrica-form-goals";
 
 // Radix-подобное окно и форма нужны только после нажатия. Держим их отдельным
 // чанком: страница подгружает его по первому открытию, а не в стартовом бандле.
@@ -25,6 +26,7 @@ export function LeadDialogButton({
   children,
   className = "btn btn-yellow",
   withArrow = true,
+  metricaEvent,
   ...dialog
 }: {
   label?: string;
@@ -32,6 +34,8 @@ export function LeadDialogButton({
   children?: ReactNode;
   className?: string;
   withArrow?: boolean;
+  /** Цель Метрики на нажатие: ипотека, расчёт стоимости и т.п. */
+  metricaEvent?: string;
   heading?: string;
   body?: string | null;
   submitLabel?: string;
@@ -44,7 +48,10 @@ export function LeadDialogButton({
 
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)}>
+      <button type="button" className={className} onClick={() => {
+        if (metricaEvent) trackMetricaAction(metricaEvent);
+        setOpen(true);
+      }}>
         {children ?? label}
         {withArrow ? (
           <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />

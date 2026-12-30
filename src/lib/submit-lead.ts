@@ -1,4 +1,5 @@
 import { waitForRoistatVisit } from './roistat-visit'
+import { uuid } from './uuid'
 import { trackVkFormSubmit } from './vk-pixel'
 import { trackMetricaFormSuccess } from './metrica-form-goals'
 
@@ -10,7 +11,7 @@ export async function submitLead(payload: Record<string, unknown>, attempt: Lead
   // A fresh one-time captcha token must not change the business attempt ID.
   const { captchaToken: _captchaToken, ...identity } = payload
   const serialized = JSON.stringify(identity)
-  if (attempt.current?.payload !== serialized) attempt.current = { payload: serialized, requestId: crypto.randomUUID() }
+  if (attempt.current?.payload !== serialized) attempt.current = { payload: serialized, requestId: uuid() }
   const requestId = attempt.current.requestId
   const visit = await waitForRoistatVisit()
   signal?.throwIfAborted()

@@ -14,6 +14,7 @@ import { CmsCatalogProvider } from "../../lib/catalog/cms-provider";
 import { HOME_LAYOUT } from "../../lib/home-layout";
 import { applyPopularProjects } from "../../lib/popular-content";
 import { isCMSUnavailable } from "../../server/cms-request";
+import { siteContacts } from "../../server/site-contacts";
 import styles from "./personal-loan.module.css";
 
 const applicationButton = {
@@ -44,6 +45,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PersonalLoanPage() {
+  const contacts = await siteContacts();
   const { blocks: [popularBlock], projects } = await applyPopularProjects(
     HOME_LAYOUT.filter(block => block.blockType === "popularProjects"),
     new CmsCatalogProvider(),
@@ -56,7 +58,6 @@ export default async function PersonalLoanPage() {
   return (
     <SiteChrome
       name={SITE.name}
-      phone={SITE.contacts.phone}
       email={SITE.contacts.email}
       address={SITE.contacts.address}
       navigation={[...SITE.navigation]}
@@ -98,7 +99,7 @@ export default async function PersonalLoanPage() {
           heading="Другие кредитные продукты"
           lead="Посмотрите другие банковские, кредитные и ипотечные программы"
         />
-        <BlockRenderer blocks={contactBlocks} projects={projects} contacts={SITE.contacts} siteId={SITE.id} />
+        <BlockRenderer blocks={contactBlocks} projects={projects} contacts={contacts} siteId={SITE.id} />
       </main>
     </SiteChrome>
   );

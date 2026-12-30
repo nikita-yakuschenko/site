@@ -1,0 +1,147 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  apiTimestamp,
+  buildOfflineCsv,
+  dealIdentifier,
+  isConversionStage,
+  planOfflineConversions,
+  runOfflineConversions,
+  type OfflineDeal,
+} from '../src/metrica/offline'
+import { offlineConversionGoal } from '../src/config/metrica-offline'
+
+const now = new Date('2026-12-30T12:00:00Z')
+const deal = (id: string, overrides: Partial<OfflineDeal> = {}): OfflineDeal => ({
+  id,
+  dateModify: '2026-12-29T18:30:00+03:00',
+  stageId: 'UC_L2ILFH',
+  counterId: '96524478',
+  ymUid: '',
+  clientId: '',
+  yclid: '',
+  ...overrides,
+})
+
+test('конверсией считаются рабочие стадии от «ДСП подписан», провальные — нет', () => {
+  for (const stage of ['UC_L2ILFH', 'UC_PEXHGH', 'UC_03C2D5', 'UC_G53OJ9', 'UC_KSYQA5', 'UC_0C1YQY', 'UC_WGYTXO', 'WON']) assert.equal(isConversionStage(stage), true, stage)
+  for (const stage of ['NEW', 'UC_KF4ZAT', 'LOSE', 'C85:UC_L2ILFH', '']) assert.equal(isConversionStage(stage), false, stage)
+})
+
+test('идентификатор выбирается по приоритету: ym_uid, client_id, yclid', () => {
+  assert.deepEqual(dealIdentifier(deal('1', { ymUid: 'uid', clientId: 'cid', yclid: 'ycl' })), { value: 'uid', type: 'client_id' })
+  assert.deepEqual(dealIdentifier(deal('2', { clientId: 'cid', yclid: 'ycl' })), { value: 'cid', type: 'client_id' })
+  assert.deepEqual(dealIdentifier(deal('3', { yclid: 'ycl' })), { value: 'ycl', type: 'yclid' })
+  assert.equal(dealIdentifier(deal('4')), null)
+})
+
+test('план пропускает уже отправленные, без счётчика, без идентификатора и старше 21 дня', () => {
+  const { rows, report } = planOfflineConversions([
+    deal('sent'),
+    deal('no-counter', { counterId: '' }),
+    deal('no-identifier'),
+    deal('old', { dateModify: '2026-11-01T10:00:00+03:00', ymUid: 'uid-old' }),
+    deal('uid', { ymUid: 'uid-1' }),
+    deal('yclid', { yclid: 'ycl-1' }),
+    deal('cid', { clientId: 'cid-1' }),
+  ], new Set(['sent']), now)
+  assert.equal(report.scanned, 7)
+  assert.equal(report.alreadySent, 1)
+  assert.equal(report.withoutCounter, 1)
+  assert.equal(report.withoutIdentifier, 1)
+  assert.equal(report.tooOld, 1)
+  assert.equal(report.ready, 3)
+  assert.deepEqual(report.byCounter, { '96524478': 3 })
+  assert.deepEqual(rows.map(row => [row.dealId, row.type, row.value]), [
+    ['uid', 'client_id', 'uid-1'],
+    ['yclid', 'yclid', 'ycl-1'],
+    ['cid', 'client_id', 'cid-1'],
+  ])
+  assert.equal(rows[0].goal, 'dsp_signed')
+  assert.equal(rows[0].dateTime, '1798558200')
+  assert.equal(report.skipped.length, 3)
+})
+
+test('CSV офлайн-конверсий: заголовок Метрики, client_id и yclid в своих колонках', () => {
+  const csv = buildOfflineCsv([
+    { dealId: '1', goal: 'dsp_signed', type: 'client_id', value: 'uid-1', dateTime: '1798558200' },
+    { dealId: '2', goal: 'dsp_signed', type: 'yclid', value: 'ycl-1', dateTime: '1798558200' },
+  ])
+  assert.equal(csv, [
+    'ClientId,Yclid,Target,DateTime',
+    'uid-1,,dsp_signed,1798558200',
+    ',ycl-1,dsp_signed,1798558200',
+  ].join('\n'))
+})
+
+test('DateTime — Unix Time Stamp в секундах, часовой пояс не влияет', () => {
+  assert.equal(apiTimestamp('2026-12-29T15:30:00Z'), '1798558200')
+  assert.equal(apiTimestamp('2026-12-29T18:30:00+03:00'), '1798558200')
+  assert.equal(apiTimestamp('2026-12-29T23:30:00+03:00'), '1798576200')
+  assert.equal(apiTimestamp('не дата'), '')
+})
+
+test('цель задаётся одной переменной METRICA_OFFLINE_GOAL, по умолчанию dsp_signed', () => {
+  const saved = process.env.METRICA_OFFLINE_GOAL
+  try {
+    delete process.env.METRICA_OFFLINE_GOAL
+    assert.equal(offlineConversionGoal(), 'dsp_signed')
+    process.env.METRICA_OFFLINE_GOAL = 'other_goal'
+    assert.equal(offlineConversionGoal(), 'other_goal')
+  } finally {
+    if (saved === undefined) delete process.env.METRICA_OFFLINE_GOAL
+    else process.env.METRICA_OFFLINE_GOAL = saved
+  }
+})
+
+test('выключенная отправка считает и не трогает Метрику и журнал', async () => {
+  const report = await runOfflineConversions({
+    readDeals: async () => [deal('1', { ymUid: 'uid-1' })],
+    sentDealIds: async () => new Set(),
+    markSent: async () => { throw new Error('не должно вызываться') },
+    upload: async () => { throw new Error('не должно вызываться') },
+    send: false,
+    token: '',
+    now,
+  })
+  assert.equal(report.sendEnabled, false)
+  assert.equal(report.ready, 1)
+  assert.equal(report.sent, 0)
+})
+
+test('отправка одной выгрузкой на счётчик и помечает сделки', async () => {
+  const uploads: { counterId: string, rows: number }[] = []
+  const marked: string[] = []
+  const report = await runOfflineConversions({
+    readDeals: async () => [
+      deal('1', { ymUid: 'uid-1' }),
+      deal('2', { clientId: 'cid-1' }),
+      deal('3', { yclid: 'ycl-1' }),
+    ],
+    sentDealIds: async () => new Set(),
+    markSent: async row => { marked.push(row.dealId) },
+    upload: async (counterId, rows) => { uploads.push({ counterId, rows: rows.length }) },
+    send: true,
+    token: 'test-token',
+    now,
+  })
+  assert.equal(report.sent, 3)
+  assert.deepEqual(marked.sort(), ['1', '2', '3'])
+  assert.deepEqual(uploads, [{ counterId: '96524478', rows: 3 }])
+})
+
+test('повторный запуск не отправляет уже помеченную сделку', async () => {
+  let uploads = 0
+  const report = await runOfflineConversions({
+    readDeals: async () => [deal('1', { ymUid: 'uid-1' })],
+    sentDealIds: async () => new Set(['1']),
+    markSent: async () => undefined,
+    upload: async () => { uploads++ },
+    send: true,
+    token: 'test-token',
+    now,
+  })
+  assert.equal(uploads, 0)
+  assert.equal(report.alreadySent, 1)
+  assert.equal(report.ready, 0)
+})

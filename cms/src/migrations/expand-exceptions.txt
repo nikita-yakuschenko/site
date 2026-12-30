@@ -33,5 +33,8 @@
 # Standalone Bitrix24 app tokens for the Avito deal event receiver. New table only; no changes to existing rows.
 20261218_120000_b24_auth
 
+# Standalone journal of sent Metrica offline conversions. New table only; existing tables and data are untouched.
+20261230_120000_metrica_offline_conversions
+
 # Standalone quiz collection, its versions and the nullable blocks_parts.quiz_id link. New tables and a new nullable column only.
 20261218_150000_quizzes

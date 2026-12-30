@@ -45,4 +45,5 @@ export const requiredMigrations = [
   '20261218_150000_quizzes',
   '20261221_120000_quiz_texts',
   '20261224_120000_lead_delivery_error',
+  '20261230_120000_metrica_offline_conversions',
 ]

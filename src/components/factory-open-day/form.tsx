@@ -12,6 +12,7 @@ import { FloatingField } from '../floating-field'
 import { copy } from '../../lib/copy'
 import { OpenDayArrow, OpenDayRules } from './rules'
 import { useLeadCaptcha } from '../use-lead-captcha'
+import { trackMetricaAction } from '../../lib/metrica-form-goals'
 
 const OPEN_BOOKING = 'ags-open-booking'
 let pendingBooking = false
@@ -23,6 +24,7 @@ export function OpenDayBookButton({ className, children }: { className: string; 
 export function FactoryOpenDayForm({ date, registrationEnabled = true }: { date: string; registrationEnabled?: boolean }) {
   const { key, text, mark } = useOpenDayContent('FactoryOpenDayForm', formFields)
   const submitting = useRef(false)
+  const formOpened = useRef(false)
   const attempt = useRef<LeadAttempt['current']>(null)
   const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
@@ -48,7 +50,10 @@ export function FactoryOpenDayForm({ date, registrationEnabled = true }: { date:
       consent: data.get('consent') !== 'on',
     }
     setInvalid(next)
-    if (Object.values(next).some(Boolean)) return
+    if (Object.values(next).some(Boolean)) {
+      trackMetricaAction('form_error')
+      return
+    }
     submitting.current = true
     setStatus('sending')
     try {
@@ -77,6 +82,10 @@ export function FactoryOpenDayForm({ date, registrationEnabled = true }: { date:
   }
 
   function openDialog() {
+    if (!formOpened.current) {
+      formOpened.current = true
+      trackMetricaAction('form_open')
+    }
     const height = slot.current?.firstElementChild?.getBoundingClientRect().height ?? 0
     if (height) setHold(height)
     setOpen(true)

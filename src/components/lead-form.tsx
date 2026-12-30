@@ -18,6 +18,7 @@ import { submitLead, type LeadAttempt } from './submit-site-lead'
 import { PhoneInput } from './phone-input'
 import { FloatingField } from './floating-field'
 import { useLeadCaptcha } from './use-lead-captcha'
+import { trackMetricaAction } from '../lib/metrica-form-goals'
 
 function documentProject(): { id: string; cmsId?: string; slug: string; name: string } | null {
   if (typeof document === 'undefined') return null
@@ -122,7 +123,10 @@ export function LeadForm({
     if (!isValidRuMobile(phone)) next.phone = true
     if (!agreed) next.consent = true
     setInvalid(next)
-    if (Object.keys(next).length) return
+    if (Object.keys(next).length) {
+      trackMetricaAction('form_error')
+      return
+    }
 
     submitting.current = true
     // Высоту фиксируем до смены состояния: подпись кнопки, капча и экран успеха иначе двигают карточку.

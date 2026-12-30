@@ -28,11 +28,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LeadDialog } from "./lead-dialog";
 import { copy } from "../lib/copy";
-import { copyrightYears, FOOTER_SOCIALS, footerSocialHref, phoneForRegion } from "../lib/site";
+import { copyrightYears, FOOTER_SOCIALS, footerSocialHref } from "../lib/site";
 import { mediaUrl } from "../lib/media-url";
 import { telHref } from "../lib/phone";
 import { OfficeStatusIndicator } from "./office-status";
 import { RegionSwitch } from "./region-switch";
+import { useSitePhone } from "./site-phone";
 import { useTechBarTheme } from "./use-tech-bar-theme";
 
 type NavItem = { label?: string | null; href?: string | null };
@@ -67,7 +68,6 @@ const META_LINK_GROUPS: readonly MetaGroup[] = [
 export function SiteChrome({
   name,
   logo,
-  phone,
   email,
   navigation,
   overlay,
@@ -78,7 +78,6 @@ export function SiteChrome({
 }: {
   name: string;
   logo?: MediaLike;
-  phone?: string | null;
   email?: string | null;
   /** Раньше одной строкой в футере; адрес теперь из copy (улица + ДЦ). */
   address?: string | null;
@@ -133,8 +132,9 @@ export function SiteChrome({
 
   const { theme: techBarTheme, toggle: toggleTechBarTheme } = useTechBarTheme();
   const regionCode = useRegionCode();
-  // Регион важнее пропа: при переключении НН/МСК меняется базовый номер для Roistat.
-  const displayPhone = phoneForRegion(regionCode) || phone || null;
+  // Номер один на домен: тот же для шапки, меню и подвала, независимо от
+  // выбранного региона и подмены Roistat (она ищет базовый номер по tel:).
+  const displayPhone = useSitePhone();
 
   const src = mediaUrl(logo) || "/logo_lg.svg";
   // Пункты меню для остальных страниц; на странице квиза меню не рендерится.
@@ -247,11 +247,9 @@ export function SiteChrome({
             )}
 
             <div className="site-header__aside" data-cms-block="mainHeader.contacts">
-              {displayPhone ? (
-                <TrackedPhone key={regionCode} className="site-header__phone" href={telHref(displayPhone)}>
-                  {displayPhone}
-                </TrackedPhone>
-              ) : null}
+              <TrackedPhone key={displayPhone} className="site-header__phone" href={telHref(displayPhone)}>
+                {displayPhone}
+              </TrackedPhone>
               <button
                 type="button"
                 className="btn btn-yellow site-header__cta"
@@ -345,16 +343,14 @@ export function SiteChrome({
                 </Fragment>
               ))}
             </nav>
-            {displayPhone ? (
-              <TrackedPhone
-                key={`menu-${regionCode}`}
-                className="site-menu__phone"
-                href={telHref(displayPhone)} suppressHydrationWarning
-                onClick={() => setMenuOpen(false)}
-              >
-                {displayPhone}
-              </TrackedPhone>
-            ) : null}
+            <TrackedPhone
+              key={`menu-${displayPhone}`}
+              className="site-menu__phone"
+              href={telHref(displayPhone)} suppressHydrationWarning
+              onClick={() => setMenuOpen(false)}
+            >
+              {displayPhone}
+            </TrackedPhone>
             <button
               type="button"
               className="btn btn-yellow site-menu__ask"
@@ -501,16 +497,14 @@ export function SiteChrome({
                   </span>
                 </p>
               </div>
-              {displayPhone ? (
-                <TrackedPhone
-                  key={`footer-${regionCode}`}
-                  className="footer-contacts__row footer-contacts__row--link"
-                  href={telHref(displayPhone)} suppressHydrationWarning
-                >
-                  <IconPhone size={18} stroke={1.75} aria-hidden="true" />
-                  <span suppressHydrationWarning>{displayPhone}</span>
-                </TrackedPhone>
-              ) : null}
+              <TrackedPhone
+                key={`footer-${displayPhone}`}
+                className="footer-contacts__row footer-contacts__row--link"
+                href={telHref(displayPhone)} suppressHydrationWarning
+              >
+                <IconPhone size={18} stroke={1.75} aria-hidden="true" />
+                <span suppressHydrationWarning>{displayPhone}</span>
+              </TrackedPhone>
               {email ? (
                 <a
                   className="footer-contacts__row footer-contacts__row--link"

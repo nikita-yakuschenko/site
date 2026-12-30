@@ -31,6 +31,28 @@
 Имена целей начинаются с `JS:Заявка -` или `JS:Действие -`. События общей
 и тематической целей описывают одну заявку: их нельзя складывать как разные обращения.
 
+## Цели карты Метрики
+
+`404error` уходит со страницы 404 один раз за сессию вкладки (`sessionStorage`,
+ключ `avgst:not-found-goal`). Счётчик для неё выбирается по хосту запроса, как
+и в остальном layout: `msk` — 114086900, остальные — из CMS/`NEXT_PUBLIC_YM_ID`.
+
+`lead_success_unique` — одна цель на браузер: cookie `avgst_lead_success_unique`
+(90 дней, `Path=/`, `SameSite=Lax`) ставится сразу после подтверждённой
+сервером заявки, до самой отправки. Ошибка валидации не даёт ни цели, ни cookie.
+Обычная `lead_success` по-прежнему уходит на каждую заявку.
+
+Цели действий — `mortgage_click`, `price_calculation_click`, `form_open`,
+`form_phone_start`, `form_error`, `calc_use_mortgage`, `rules_use_mortgage`,
+`gallery_open` (открытие галереи), `plan_tab_switch`, `project_package_click`,
+`card_cta`, `faq_open`, `tab_switch`, `history_switch` — отправляются через
+`trackMetricaAction`. Существующие цели не переименовывались.
+
+`video_30s` считается только по реальному воспроизведению: у нативного
+`<video>/<audio>` — по сумме проигранных секунд из `timeupdate` (перемотка
+не в счёт), у iframe-плеера — по времени из его `postMessage`. Резервного
+таймера нет: пауза, скрытая вкладка и iframe без воспроизведения цель не дают.
+
 Для проверки целей без изменений:
 
 ```powershell

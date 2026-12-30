@@ -1,23 +1,17 @@
-import { REGION_COOKIE } from '../lib/region-traffic'
+import { roistatScriptIdForRegion } from '../lib/roistat-region'
+import type { TrafficRegion } from '../lib/region-traffic'
 
-/** Сценарии Roistat 301529: «Подмена НН» / «Подмена МСК». */
-const DEFAULT_SCRIPT_NN = '5'
-const DEFAULT_SCRIPT_MSK = '2'
-
-/** Стандартный сниппет виден в исходном HTML и запускается до гидратации. */
-export function RoistatCounter({ projectId }: { projectId: string }) {
+/** Сценарии Roistat 301529: «Подмена НН» / «Подмена МСК» выбираются по домену. */
+export function RoistatCounter({ projectId, region }: { projectId: string; region: TrafficRegion }) {
   if (!/^[a-zA-Z0-9]{8,64}$/.test(projectId)) return null
-  const scriptNn = process.env.NEXT_PUBLIC_ROISTAT_SCRIPT_NN?.trim() || DEFAULT_SCRIPT_NN
-  const scriptMsk = process.env.NEXT_PUBLIC_ROISTAT_SCRIPT_MSK?.trim() || DEFAULT_SCRIPT_MSK
-  const nnId = /^\d{1,10}$/.test(scriptNn) ? scriptNn : DEFAULT_SCRIPT_NN
-  const mskId = /^\d{1,10}$/.test(scriptMsk) ? scriptMsk : DEFAULT_SCRIPT_MSK
+  // Первый заход на msk.avgst.ru идёт без cookie региона, поэтому сценарий
+  // берём из того же признака, что и телефон: иначе подмена включалась бы
+  // только со второго захода.
+  const scriptId = roistatScriptIdForRegion(region)
   const code = `(function(w, d, s, h, id) {
     if (w.roistatProjectId) return;
-    var regionMatch = d.cookie.match(/(?:^|; )${REGION_COOKIE}=([^;]*)/);
-    var region = regionMatch ? decodeURIComponent(regionMatch[1]) : 'nn';
-    var scripts = { nn: ${JSON.stringify(nnId)}, msk: ${JSON.stringify(mskId)} };
-    var scriptId = scripts[region] || scripts.nn;
-    if (scriptId) w.roistatCalltrackingScripts = [Number(scriptId)];
+    var scriptId = ${JSON.stringify(scriptId)};
+    if (scriptId) w.roistatCalltrackingScripts = [scriptId];
     w.roistatProjectId = id; w.roistatHost = h;
     var previousModule = w.onRoistatModuleLoaded;
     w.onRoistatModuleLoaded = function() {

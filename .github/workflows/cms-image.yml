@@ -64,6 +64,7 @@ on:
       - 'src/lib/site.ts'
       - 'src/lib/story-project-details.ts'
       - 'src/lib/submit-lead.ts'
+      - 'src/lib/uuid.ts'
       - 'src/lib/vk-pixel.ts'
       - 'scripts/check-cms-image-paths.mjs'
       - '.github/workflows/cms-image.yml'

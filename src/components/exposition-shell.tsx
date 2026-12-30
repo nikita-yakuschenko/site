@@ -8,7 +8,7 @@ import { SITE } from '../lib/site'
 export function ExpositionShell({ children, placeName, overlay = false }: { children: ReactNode; placeName?: string; overlay?: boolean }) {
   const placesLabel = <><span className="exposition-crumbs__full">Выставочные площадки</span><span className="exposition-crumbs__short">Площадки</span></>
   return (
-    <SiteChrome name={SITE.name} phone={SITE.contacts.phone} email={SITE.contacts.email}
+    <SiteChrome name={SITE.name} email={SITE.contacts.email}
       address={SITE.contacts.address} navigation={[...SITE.navigation]} overlay={overlay}
       footer={SITE.footer.legal} about={footerAboutFor(SITE.name)}
       subrow={
