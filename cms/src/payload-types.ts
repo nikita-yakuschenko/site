@@ -22,6 +22,7 @@ export interface Config {
   collections: {
     'request-limits': RequestLimit;
     'journal-reactions': JournalReaction;
+    'metrica-offline-conversions': MetricaOfflineConversion;
     'b24-auth': B24Auth;
     users: User;
     pages: Page;
@@ -47,6 +48,7 @@ export interface Config {
   collectionsSelect: {
     'request-limits': RequestLimitsSelect<false> | RequestLimitsSelect<true>;
     'journal-reactions': JournalReactionsSelect<false> | JournalReactionsSelect<true>;
+    'metrica-offline-conversions': MetricaOfflineConversionsSelect<false> | MetricaOfflineConversionsSelect<true>;
     'b24-auth': B24AuthSelect<false> | B24AuthSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
@@ -146,6 +148,18 @@ export interface B24Auth {
   accessToken?: string | null;
   refreshToken?: string | null;
   expiresAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "metrica-offline-conversions".
+ */
+export interface MetricaOfflineConversion {
+  id: number;
+  dealId: string;
+  counterId: string;
+  goal: string;
+  identifier: string;
+  sentAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1579,6 +1593,17 @@ export interface B24AuthSelect<T extends boolean = true> {
   accessToken?: T;
   refreshToken?: T;
   expiresAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "metrica-offline-conversions_select".
+ */
+export interface MetricaOfflineConversionsSelect<T extends boolean = true> {
+  dealId?: T;
+  counterId?: T;
+  goal?: T;
+  identifier?: T;
+  sentAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

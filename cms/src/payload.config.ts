@@ -16,6 +16,7 @@ import { ProjectPrices } from './collections/ProjectPrices'
 import { LeadDelivery, LeadSubmissions } from './collections/LeadSubmissions'
 import { AutomationImports, AutomationJobs, AutomationSettings, EventRegistrations, Events, ReferralParticipants } from './collections/Automation'
 import { JournalReactions } from './collections/JournalReactions'
+import { MetricaOfflineConversions } from './collections/MetricaOfflineConversions'
 import { createMedia } from './collections/Media'
 import { startBlockContentCacheInvalidation } from './collections/block-content-cache'
 import { withNumericIdGuard } from './collections/numeric-id'
@@ -96,7 +97,7 @@ export default buildConfig({
   debug: false,
   defaultDepth: 0,
   maxDepth: 3,
-  collections: [RequestLimits, JournalReactions, B24Auth, Users, Pages, Blocks, Forms, Projects, Stories, Quizzes, ProjectPrices, LeadSubmissions, ReferralParticipants, Events, EventRegistrations, AutomationJobs, AutomationImports, createMedia({ directory: path.resolve(environment.mediaDir), uploadsEnabled: environment.uploadsEnabled })].map(withNumericIdGuard),
+  collections: [RequestLimits, JournalReactions, MetricaOfflineConversions, B24Auth, Users, Pages, Blocks, Forms, Projects, Stories, Quizzes, ProjectPrices, LeadSubmissions, ReferralParticipants, Events, EventRegistrations, AutomationJobs, AutomationImports, createMedia({ directory: path.resolve(environment.mediaDir), uploadsEnabled: environment.uploadsEnabled })].map(withNumericIdGuard),
   globals: [LeadDelivery, AutomationSettings],
   editor: lexicalEditor(),
   sharp,
