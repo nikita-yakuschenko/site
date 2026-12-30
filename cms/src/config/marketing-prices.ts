@@ -110,11 +110,16 @@ function validateKits(sourceName: string, columns: Map<number, ConfigurationKey>
     if (!allowed.has(kit)) throw new Error(`${sourceName}: комплектация «${text(row?.[column])}» не используется для этой технологии`)
     if ([...columns.values()].filter(item => item === kit).length > 1) throw new Error(`${where}: «${sourceName}»: комплектация «${text(row?.[column])}» повторяется — импорт не угадывает, какая из них главная`)
   }
-  // Лишний столбец между комплектациями — это ещё одна комплектация, а не сдвиг.
-  const positions = [...columns.keys()]
-  for (let column = Math.min(...positions); column <= Math.max(...positions); column++) {
-    if (!columns.has(column)) throw new Error(`${where}: «${sourceName}»: столбец ${column + 1} «${text(row?.[column])}» стоит между комплектациями, но не распознан — импорт не угадывает соответствие`)
-  }
+  // Нераспознанный столбец между комплектациями пропускаем: соответствие задают названия,
+  // а не порядок. Явная ошибка — только если обязательной комплектации нет совсем.
+  const required: [ConfigurationKey, string][] = isDealerKind(kind.cashless)
+    ? [['kit', 'Старт']]
+    : kind.modular
+      ? [['low', 'Стандартная'], ['middle', 'Проектная'], ['high', 'Под ключ']]
+      : [['low', 'Стартовая'], ['middle', 'Тёплый контур'], ['high', 'Жилой дом']]
+  const found = new Set(columns.values())
+  const missing = required.filter(([kit]) => !found.has(kit)).map(([, label]) => `«${label}»`)
+  if (missing.length) throw new Error(`${where}: «${sourceName}»: не найдена обязательная комплектация ${missing.join(', ')}`)
   if (isDealerKind(kind.cashless) && [...columns.values()].some(kit => kit !== 'kit')) throw new Error(`${sourceName}: у дилера ожидается только комплектация «Старт»`)
 }
 

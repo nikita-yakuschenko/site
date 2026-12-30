@@ -104,10 +104,10 @@ test('a modular cash row «Стоимость дома за наличный р�
 
 test('an unknown «стоимость дома» row stops the import with sheet and row', () => {
   assert.throws(() => parseMarketingGrid([
-    ['Название проекта', null, null, null, null, 'Барн 46', 'Барн 46', 'Барн 46'],
-    kits.slice(0, 8),
-    ['Стоимость дома', null, null, null, null, 1000000, 2000000, 3000000],
-    ['Стоимость дома за наличные', null, null, null, null, 900000, 1800000, 2700000],
+    ['Название проекта', null, null, null, null, 'Барн 46', 'Барн 46', 'Барн 46', 'Барн 46'],
+    kits,
+    ['Стоимость дома', null, null, null, null, 1000000, 2000000, 3000000, 4000000],
+    ['Стоимость дома за наличные', null, null, null, null, 900000, 1800000, 2700000, 3600000],
   ], '34. МСК. МД. Маркетинг. Ноябрь 2026.xlsx', 'Маркетинг МСК МД 34'), /Лист «Маркетинг МСК МД 34», строка 4: неизвестная строка цены «Стоимость дома за наличные»/)
 })
 
@@ -123,12 +123,25 @@ test('kits are matched by name, not by column order', () => {
   assert.equal(price('high'), 5000000)
 })
 
-test('an extra kit column between the known ones is an explicit error', () => {
-  assert.throws(() => parseMarketingGrid([
+test('an unknown column between the known kits is skipped', () => {
+  const parsed = parseMarketingGrid([
     ['Название проекта', null, null, null, null, 'Барн 46', 'Барн 46', 'Барн 46', 'Барн 46'],
     [null, null, null, null, null, 'Стандартная', 'Комфорт', 'Проектная', 'Под ключ'],
     ['Стоимость дома', null, null, null, null, 1000000, 1500000, 2000000, 3000000],
-  ], '34. МСК. МД. Маркетинг. Ноябрь 2026.xlsx', 'Маркетинг МСК МД 34'), /Лист «Маркетинг МСК МД 34», строка 2: «Барн 46»: столбец 7 «Комфорт» стоит между комплектациями, но не распознан/)
+  ], '34. МСК. МД. Маркетинг. Ноябрь 2026.xlsx', 'Маркетинг МСК МД 34')
+  const price = (configuration: string) => parsed.rows.find(row => row.configuration === configuration && row.region === 'cashless-msk')?.price
+  assert.equal(price('low'), 1000000)
+  assert.equal(price('middle'), 2000000)
+  assert.equal(price('high'), 3000000)
+  assert.equal(parsed.rows.some(row => row.price === 1500000), false)
+})
+
+test('a missing mandatory kit is an explicit error', () => {
+  assert.throws(() => parseMarketingGrid([
+    ['Название проекта', null, null, null, null, 'Барн 46', 'Барн 46', 'Барн 46'],
+    [null, null, null, null, null, 'Стандартная', 'Проектная', 'Старт'],
+    ['Стоимость дома', null, null, null, null, 1000000, 2000000, 500000],
+  ], '34. МСК. МД. Маркетинг. Ноябрь 2026.xlsx', 'Маркетинг МСК МД 34'), /Лист «Маркетинг МСК МД 34», строка 2: «Барн 46»: не найдена обязательная комплектация «Под ключ»/)
 })
 
 test('the file name decides the region and an unclear name is refused', () => {
