@@ -6,6 +6,7 @@ import { useViewerClose } from './use-viewer-close';
 import { ViewerPassport } from './viewer-passport';
 import { copy } from '../lib/copy'
 import { trackMetricaAction } from '../lib/metrica-form-goals'
+import { advanceWatched, VIDEO_GOAL_SECONDS } from '../lib/video-watch'
 
 function playerSeconds(data: unknown): number | null {
   let payload = data
@@ -40,8 +41,8 @@ export function VideoLightbox({
   const { closing, close } = useViewerClose(onClose);
   const titleId = useId()
 
-  /* Цель одна на открытие: и postMessage плеера, и таймер ниже зовут её через
-     этот страж, поэтому раньше 30 секунд и дважды она не уйдёт. */
+  /* Цель одна на открытие: и postMessage плеера, и время нативного плеера
+     зовут её через этот страж, поэтому дважды она не уйдёт. */
   const watched = useRef(false)
   const markWatched = useCallback(() => {
     if (watched.current) return
@@ -61,21 +62,16 @@ export function VideoLightbox({
     return () => window.removeEventListener('message', onMessage)
   }, [markWatched])
 
-  useEffect(() => {
-    /* Внешний iframe не всегда присылает текущее время, а autoplay=1 уже
-       запустил ролик. Тогда 30 видимых секунд — единственный доступный
-       признак просмотра; паузу так не отличить.
-       short: пауза на iframe-ролике тоже засчитывается. */
-    if (mediaKind !== 'embed') return
-    const timer = window.setTimeout(() => {
-      if (document.visibilityState === 'visible') markWatched()
-    }, 30_000)
-    return () => window.clearTimeout(timer)
-  }, [markWatched, mediaKind])
-
-  /* Нативный <video>/<audio> точнее любого таймера: берём время плеера. */
+  /* Нативный <video>/<audio> точнее любого таймера: берём время плеера.
+     Резервного таймера нет намеренно — пауза и iframe без воспроизведения
+     не должны давать цель. */
+  const played = useRef({ last: 0, seconds: 0 })
   const onTimeUpdate = (event: SyntheticEvent<HTMLMediaElement>) => {
-    if (event.currentTarget.currentTime >= 30) markWatched()
+    const current = event.currentTarget.currentTime
+    const state = played.current
+    state.seconds = advanceWatched(state.last, current, state.seconds)
+    state.last = current
+    if (state.seconds >= VIDEO_GOAL_SECONDS) markWatched()
   }
 
   useEffect(() => {

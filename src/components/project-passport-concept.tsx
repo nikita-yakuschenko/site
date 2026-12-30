@@ -8,6 +8,7 @@ import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { copy } from '../lib/copy';
 import { isValidRuMobile, phoneE164, maskPhone } from '../lib/phone';
 import { readRegionCode } from '../lib/regions';
+import { uuid } from '../lib/uuid';
 import { trackMetricaAction, trackMetricaFormSuccess } from '../lib/metrica-form-goals';
 import { submitLead, type LeadAttempt } from './submit-site-lead';
 import { trackAvitoFormSuccess } from './avito-pixel';
@@ -216,7 +217,7 @@ export function ProjectPassportConcept({ project, projectSlug, placement = 'hero
     busy.current = true; setStatus('sending');
     // Start the minimum feedback interval after React can paint the busy state.
     const feedbackLap = new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 950)));
-    requestId.current ??= crypto.randomUUID();
+    requestId.current ??= uuid();
     try {
       passportDevice();
       const response = await fetch('/api/passport-concept', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: phoneE164(phone), project, slug: projectSlug, region: readRegionCode(), channel, requestId: requestId.current, dwellMs: passportDwell(projectSlug), leftFast: passportLeftFast(projectSlug) }) });
