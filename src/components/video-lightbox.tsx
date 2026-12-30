@@ -1,11 +1,12 @@
 'use client'
 
 import { IconX } from '@tabler/icons-react'
-import { useEffect, useId } from 'react'
+import { useCallback, useEffect, useId, useRef, type SyntheticEvent } from 'react'
 import { useViewerClose } from './use-viewer-close';
 import { ViewerPassport } from './viewer-passport';
 import { copy } from '../lib/copy'
 import { trackMetricaAction } from '../lib/metrica-form-goals'
+import { advanceWatched, VIDEO_GOAL_SECONDS } from '../lib/video-watch'
 
 function playerSeconds(data: unknown): number | null {
   let payload = data
@@ -40,19 +41,38 @@ export function VideoLightbox({
   const { closing, close } = useViewerClose(onClose);
   const titleId = useId()
 
+  /* Цель одна на открытие: и postMessage плеера, и время нативного плеера
+     зовут её через этот страж, поэтому дважды она не уйдёт. */
+  const watched = useRef(false)
+  const markWatched = useCallback(() => {
+    if (watched.current) return
+    watched.current = true
+    trackMetricaAction('video_30s')
+  }, [])
+
   useEffect(() => {
     trackMetricaAction('video_play')
-    let watched = false
     const onMessage = (event: MessageEvent) => {
-      if (watched || !/kinescope\.io|vk\.com|vkvideo\.ru/.test(event.origin)) return
+      if (watched.current || !/kinescope\.io|vk\.com|vkvideo\.ru/.test(event.origin)) return
       const seconds = playerSeconds(event.data)
       if (seconds === null || seconds < 30) return
-      watched = true
-      trackMetricaAction('video_30s')
+      markWatched()
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [])
+  }, [markWatched])
+
+  /* Нативный <video>/<audio> точнее любого таймера: берём время плеера.
+     Резервного таймера нет намеренно — пауза и iframe без воспроизведения
+     не должны давать цель. */
+  const played = useRef({ last: 0, seconds: 0 })
+  const onTimeUpdate = (event: SyntheticEvent<HTMLMediaElement>) => {
+    const current = event.currentTarget.currentTime
+    const state = played.current
+    state.seconds = advanceWatched(state.last, current, state.seconds)
+    state.last = current
+    if (state.seconds >= VIDEO_GOAL_SECONDS) markWatched()
+  }
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -91,8 +111,8 @@ export function VideoLightbox({
             <IconX size={20} stroke={2.2} />
           </button>
         </div>
-        {mediaKind === 'audio' ? <audio controls src={embedSrc} /> : mediaKind === 'video' ? (
-          <video controls playsInline src={embedSrc} />
+        {mediaKind === 'audio' ? <audio controls src={embedSrc} onTimeUpdate={onTimeUpdate} /> : mediaKind === 'video' ? (
+          <video controls playsInline src={embedSrc} onTimeUpdate={onTimeUpdate} />
         ) : (
           <iframe
             title={title}

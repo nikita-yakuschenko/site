@@ -3,6 +3,7 @@ import { CMSContentBlock } from './cms-content'
 
 import { IconArrowUpRight, IconX } from '@tabler/icons-react'
 import { useRef, useState } from 'react'
+import { trackMetricaAction } from '../lib/metrica-form-goals'
 import { useMobileFormReveal } from './use-mobile-form-reveal'
 import { copy } from '../lib/copy'
 import { LeadForm } from './lead-form'
@@ -54,6 +55,7 @@ export function LeadReveal({
   projectExternalId?: string
 }) {
   const [open, setOpen] = useState(false)
+  const goalTracked = useRef(false)
   const cardRef = useRef<HTMLDivElement>(null)
   useMobileFormReveal(open, cardRef)
 
@@ -83,7 +85,13 @@ export function LeadReveal({
         <button
           type="button"
           className={buttonClassName}
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            if (!goalTracked.current) {
+              goalTracked.current = true
+              trackMetricaAction('form_open')
+            }
+            setOpen(true)
+          }}
         >
           {label}
           <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />

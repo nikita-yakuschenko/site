@@ -10,6 +10,10 @@ import { SITE } from '../lib/site'
 import './not-found.css'
 import { isCMSUnavailable } from '../server/cms-request'
 import { unstable_rethrow } from 'next/navigation'
+import { headers } from 'next/headers'
+import { regionFromSiteHost } from '../lib/region-traffic'
+import { activeMetricaCounterId } from '../lib/yandex'
+import { Metrica404Goal } from '../components/metrica-404-goal'
 
 export const metadata: Metadata = {
   title: copy.notFound,
@@ -17,6 +21,9 @@ export const metadata: Metadata = {
 
 /** Первый экран возвращает посетителя в каталог; проекты берём из блока главной. */
 export default async function NotFound() {
+  /* Счётчик тот же, что в layout: выбран по хосту запроса, а не зашит числом. */
+  const siteRegion = regionFromSiteHost((await headers()).get('host'))
+  const counter = await activeMetricaCounterId(siteRegion)
   const { projects } = await applyPopularProjects([], new CmsCatalogProvider(), SITE.code).catch(error => {
     unstable_rethrow(error)
     if (!isCMSUnavailable(error)) throw error
@@ -34,6 +41,7 @@ export default async function NotFound() {
       about={footerAboutFor(SITE.name)}
     >
       <main className="not-found-page">
+        <Metrica404Goal counter={counter} />
         <section className="section not-found-screen" aria-labelledby="not-found-title">
           <div className="section__inner not-found-screen__inner">
             <div className="not-found-hero">

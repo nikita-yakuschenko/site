@@ -23,6 +23,7 @@ export function ProjectHeroPayment({ tiers, projectName }: { tiers: PricedTier[]
       body="Оставьте контакты - подготовим расчёт по этому проекту и перезвоним."
       submitLabel="Получить расчёт"
       formId="project-hero-quote"
+      metricaEvent="price_calculation_click"
       meta={{ ...(projectName ? { project: projectName } : {}), ...(payment ? { payment: amount } : {}) }}
     />
   </div>

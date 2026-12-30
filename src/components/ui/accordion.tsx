@@ -6,9 +6,11 @@ import {
   Children,
   forwardRef,
   isValidElement,
+  useRef,
   type ComponentPropsWithoutRef,
   type ComponentRef,
 } from "react";
+import { trackMetricaAction } from "../../lib/metrica-form-goals";
 
 /** Accordion на Radix — тот же примитив, что у shadcn/ui, без Tailwind. */
 /**
@@ -24,8 +26,20 @@ import {
  */
 function Accordion({
   children,
+  goal,
+  onValueChange,
   ...props
-}: ComponentPropsWithoutRef<typeof AccordionPrimitive.Root>) {
+}: ComponentPropsWithoutRef<typeof AccordionPrimitive.Root> & {
+  /** Цель Метрики на раскрытие нового пункта: FAQ, правила ипотеки и т.п. */
+  goal?: string;
+}) {
+  const opened = useRef<string[]>([]);
+  const handleValueChange = (value: string | string[]) => {
+    const next = Array.isArray(value) ? value : [value];
+    if (goal && next.some(item => !opened.current.includes(item))) trackMetricaAction(goal);
+    opened.current = next;
+    onValueChange?.(value as never);
+  };
   const first = Children.toArray(children).find(
     (child) =>
       isValidElement<{ value?: string }>(child) &&
@@ -44,9 +58,9 @@ function Accordion({
 
   const rootProps = needsDefault
     ? props.type === "multiple"
-      ? { ...props, defaultValue: [firstValue] }
-      : { ...props, defaultValue: firstValue }
-    : props;
+      ? { ...props, defaultValue: [firstValue], onValueChange: handleValueChange }
+      : { ...props, defaultValue: firstValue, onValueChange: handleValueChange }
+    : { ...props, onValueChange: handleValueChange };
 
   return (
     <AccordionPrimitive.Root {...rootProps}>{children}</AccordionPrimitive.Root>

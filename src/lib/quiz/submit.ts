@@ -1,5 +1,6 @@
 import { trackMetricaFormSuccess } from '../metrica-form-goals'
 import { readRegionCode } from '../regions'
+import { uuid } from '../uuid'
 import type { QuizDelivery } from './response'
 
 /** Ответ квиза: ключ вопроса и значение выбранного варианта. */
@@ -36,7 +37,7 @@ export async function submitQuizResponse(
     contact: body.contact ?? null,
     page: body.page ?? '',
   })
-  if (attempt.current?.identity !== identity) attempt.current = { identity, requestId: crypto.randomUUID() }
+  if (attempt.current?.identity !== identity) attempt.current = { identity, requestId: uuid() }
   const requestId = attempt.current.requestId
   const response = await request('/api/quiz-response', {
     method: 'POST',

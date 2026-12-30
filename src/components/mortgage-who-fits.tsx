@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { nbspText } from "../lib/copy";
 import type { WithWho } from "../lib/mortgage/content";
+import { trackMetricaAction } from "../lib/metrica-form-goals";
 import {
   Accordion,
   AccordionContent,
@@ -48,6 +49,7 @@ export function MortgageWhoFits({ content }: { content: WithWho }) {
   const [litRule, setLitRule] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
   const items = useRef(new Map<string, HTMLDivElement | null>());
+  const trackedRules = useRef(new Set<string>());
 
   useEffect(
     () => () => {
@@ -57,6 +59,10 @@ export function MortgageWhoFits({ content }: { content: WithWho }) {
   );
 
   const openAndLight = useCallback((ruleId: string) => {
+    if (!trackedRules.current.has(ruleId)) {
+      trackedRules.current.add(ruleId);
+      trackMetricaAction("rules_use_mortgage");
+    }
     setOpenRules((current) =>
       current.includes(ruleId) ? current : [...current, ruleId],
     );
@@ -176,6 +182,7 @@ export function MortgageWhoFits({ content }: { content: WithWho }) {
             className="ui-accordion mortgage-rules"
             value={openRules}
             onValueChange={setOpenRules}
+            goal="rules_use_mortgage"
           >
             {content.rules.map((rule, index) => {
               const id = ruleIds[index] as string;

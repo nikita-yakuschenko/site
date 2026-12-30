@@ -26,6 +26,7 @@ import {
 } from "./hero-carousel";
 import { IndependentReview } from "./independent-review";
 import { LeadDialogButton } from "./lead-dialog";
+import { MetricaLink } from "./metrica-link";
 import { LeadForm } from "./lead-form";
 import { PopularProjects } from "./popular-projects";
 import { QuizBlockLazy } from "./quiz-block-lazy";
@@ -198,12 +199,13 @@ function MortgageShowcase({ block, pageId }: { block: LayoutBlock; pageId?: stri
                   body={leads.family.body}
                   formId={leads.family.formId}
                   pageId={pageId}
+                  metricaEvent="mortgage_click"
                 />
               ) : (
-                <a className="btn btn-yellow" href="/family-mortgage" data-cms-content-connected>
+                <MetricaLink className="btn btn-yellow" href="/family-mortgage" event="mortgage_click" data-cms-content-connected>
                   {copy.mortgageCalcCta}
                   <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
-                </a>
+                </MetricaLink>
               )}
               {block.hideChooseProject === true ? null : (
                 <Link className="mortgage-family__more" href="/catalog" data-cms-content-connected>

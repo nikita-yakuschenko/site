@@ -95,7 +95,7 @@ function MortgageHero({ content, programId }: { content: MortgageContent; progra
         variant={content.heroCutout ? "cutout" : "family"}
         actions={
           <>
-            <ScrollTo className="btn btn-yellow" target={isItMortgage ? "contacts" : "mortgage-calc"}>
+            <ScrollTo className="btn btn-yellow" target={isItMortgage ? "contacts" : "mortgage-calc"} metricaEvent="mortgage_click">
               {isItMortgage ? "Оставить заявку" : copy.mortgageCalcCta}
               <IconArrowUpRight size={18} stroke={2} aria-hidden="true" />
             </ScrollTo>

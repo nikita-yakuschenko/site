@@ -15,6 +15,7 @@ import {
   type ReactNode,
 } from "react";
 import { trackEvent } from "../consent/analytics";
+import { trackMetricaAction } from "../lib/metrica-form-goals";
 import type { CatalogProject, CatalogTechnology } from "../lib/catalog/types";
 import { tiersForRegion, type PricedTier } from "../lib/catalog/tiers";
 import {
@@ -215,6 +216,7 @@ export function MortgageCalculator({
     : undefined;
 
   const opened = useRef(false);
+  const used = useRef(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const onOpen = useEffectEvent(() => {
@@ -365,6 +367,11 @@ export function MortgageCalculator({
   };
 
   function scheduleAnalytics() {
+    /* Первое изменение любого параметра — одна цель на страницу. */
+    if (!used.current) {
+      used.current = true;
+      trackMetricaAction("calc_use_mortgage");
+    }
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       trackParamsChanged();

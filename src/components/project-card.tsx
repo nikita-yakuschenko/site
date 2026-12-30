@@ -41,6 +41,8 @@ export function ProjectCard({ project, showPrice = true, locationLabel, priority
   ]
 
   const badge = project.readyHome ? copy.readyOnly : project.technologyBadge
+  /* Переход в карточку проекта с миниатюры, заголовка или кнопки. */
+  const trackCardCta = () => trackMetricaAction('card_cta')
   return (
     <article className="card" data-card-accent={darkAccent || undefined}>
       <div className="card__top">
@@ -84,7 +86,7 @@ export function ProjectCard({ project, showPrice = true, locationLabel, priority
           // чтобы Ctrl/средний клик и Enter не открывали страницу проекта.
           return onOpen
             ? <div className="card__media">{media}</div>
-            : <Link href={project.href} prefetch={false} className="card__media" aria-label={badge ? `${project.name}. ${badge}` : project.name}>{media}</Link>
+            : <Link href={project.href} prefetch={false} className="card__media" onClick={trackCardCta} aria-label={badge ? `${project.name}. ${badge}` : project.name}>{media}</Link>
         })()}
         <div className="card__actions">
           <button type="button" className="icon-btn" aria-label={copy.share} onClick={() => void shareProject(project).then(shared => { if (!shared) return; trackMetricaAction('project_share'); return recordCardShare(project.slug) })}>
@@ -104,9 +106,9 @@ export function ProjectCard({ project, showPrice = true, locationLabel, priority
       <div className="card__body">
         <div className="card__line">
           {locationLabel ? <div className="card__heading">
-            {onOpen ? <h3>{project.name}</h3> : <Link className="card__title-link" href={project.href} prefetch={false}><h3>{project.name}</h3></Link>}
+            {onOpen ? <h3>{project.name}</h3> : <Link className="card__title-link" href={project.href} prefetch={false} onClick={trackCardCta}><h3>{project.name}</h3></Link>}
             <span className="card__location-badge" aria-label={`Выставочная площадка: ${locationLabel}`}>{locationLabel}</span>
-          </div> : onOpen ? <h3>{project.name}</h3> : <Link className="card__title-link" href={project.href} prefetch={false}>
+          </div> : onOpen ? <h3>{project.name}</h3> : <Link className="card__title-link" href={project.href} prefetch={false} onClick={trackCardCta}>
             <h3>{project.name}</h3>
           </Link>}
           <ul className="specs">
@@ -128,7 +130,7 @@ export function ProjectCard({ project, showPrice = true, locationLabel, priority
               {project.readyHome ? copy.viewReadyHome : copy.viewProject}
             </span>
           ) : (
-            <Link className="btn btn-yellow card__cta" href={project.href} prefetch={false}>
+            <Link className="btn btn-yellow card__cta" href={project.href} prefetch={false} onClick={trackCardCta}>
               {project.readyHome ? copy.viewReadyHome : copy.viewProject}
             </Link>
           )}
@@ -138,7 +140,7 @@ export function ProjectCard({ project, showPrice = true, locationLabel, priority
           Space открывают форму. Кнопки «поделиться» и «избранное» лежат выше
           по z-index и работают как раньше. */}
       {onOpen ? (
-        <button type="button" className="card__overlay" aria-label="Рассчитать стоимость проекта" onClick={onOpen} />
+        <button type="button" className="card__overlay" aria-label="Рассчитать стоимость проекта" onClick={() => { trackMetricaAction('price_calculation_click'); onOpen() }} />
       ) : null}
     </article>
   )
