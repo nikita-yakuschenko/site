@@ -32,6 +32,22 @@ export function isFamilyProgram(id: MortgageProgramId): boolean {
 }
 
 /**
+ * Программы, скрытые с публичных страниц. Карточки и калькулятор их не
+ * показывают, прямые адреса остаются рабочими. Вернуть программу — убрать
+ * id из списка.
+ */
+export const HIDDEN_MORTGAGE_PROGRAMS: readonly MortgageProgramId[] = ["it"];
+
+export function isMortgageProgramHidden(id: string): boolean {
+  return HIDDEN_MORTGAGE_PROGRAMS.some((hidden) => hidden === id);
+}
+
+/** Программа для калькулятора: скрытую заменяем семейной 3,9%. */
+export function visibleMortgageProgramId(id: MortgageProgramId): MortgageProgramId {
+  return isMortgageProgramHidden(id) ? "family39" : id;
+}
+
+/**
  * Числовая модель программ.
  * Маркетинговые тексты остаются в copy.familyMortgage;
  * ставки/лимиты для формул — здесь (единый источник для калькулятора и CTA проектов).

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { copy, nbspText } from "../lib/copy";
-import { mortgageHref, type MortgageProgramId } from "../lib/mortgage";
+import { mortgageHref, isMortgageProgramHidden, type MortgageProgramId } from "../lib/mortgage";
 
 /**
  * Карточки программ.
@@ -35,7 +35,7 @@ const PROGRAM_CARDS: readonly {
     id: "family",
     className: "mortgage-program--family",
     title: "Семейная ипотека",
-    rate: "6%",
+    rate: copy.familyMortgage.headingRate,
     image: "/persons/family2.png",
     imageW: 1024,
     imageH: 1024,
@@ -107,12 +107,10 @@ const PROGRAM_CARDS: readonly {
 /** Другие программы — между банками и контактами на странице программы. */
 export function MortgageOtherPrograms({
   current,
-  familyRate,
   heading = "Другие кредитные продукты",
   lead = "Посмотрите другие банковские, кредитные и ипотечные программы",
 }: {
   current?: MortgageProgramId;
-  familyRate?: string;
   heading?: string;
   lead?: string;
 }) {
@@ -129,14 +127,16 @@ export function MortgageOtherPrograms({
         </h2>
         <p className="mortgage-page__lead">{lead}</p>
         <div className="mortgage-showcase__programs">
-          {cards.map((card) => (
+          {/* Скрытая карточка остаётся null-слотом: ключи CMS привязаны к позициям. */}
+          {cards.map((card) => isMortgageProgramHidden(card.id) ? null : (
             <Link
               key={card.id}
               className={`mortgage-program ${card.className}`}
               href={card.id === "personal-loan" ? "/personal-loan" : mortgageHref(card.id)}
             >
               <span>{card.title}</span>
-              <strong>{card.id === "family" ? familyRate ?? card.rate : card.rate}</strong>
+              {/* data-cms-content-connected: в CMS может лежать старая ставка 6%. */}
+              <strong data-cms-content-connected>{card.rate}</strong>
               <small>{card.note}</small>
               <Image
                 className="mortgage-program__art"

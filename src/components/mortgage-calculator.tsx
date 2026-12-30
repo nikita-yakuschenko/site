@@ -39,7 +39,9 @@ import {
   getMortgageProgram,
   isClassicFamily,
   isFamilyProgram,
+  isMortgageProgramHidden,
   MORTGAGE_PROGRAMS,
+  visibleMortgageProgramId,
   type MortgageProgramId,
 } from "../lib/mortgage";
 import { IconArrowUpRight } from "@tabler/icons-react";
@@ -135,6 +137,8 @@ export function MortgageCalculator({
   project?: { id: string; name: string; technology?: CatalogTechnology };
 }) {
   const siteRegion = useRegionCode();
+  /* Скрытая программа не должна оказаться выбранной: заменяем видимой. */
+  const startProgramId = visibleMortgageProgramId(initialProgramId);
   const [constructionRegion, setConstructionRegion] = useState<string | null>(null);
   const constructionRegionName = constructionRegion ?? (siteRegion === "msk" ? "Московская область" : "Нижегородская область");
   const region = mortgageRegionGroup(constructionRegionName);
@@ -156,10 +160,10 @@ export function MortgageCalculator({
   const fm = copy.familyMortgage;
   const [mode, setMode] = useState<Mode>("payment");
   const [programId, setProgramId] =
-    useState<MortgageProgramId>(initialProgramId);
+    useState<MortgageProgramId>(startProgramId);
   const program = getMortgageProgram(programId);
   /* Семейная страница: и 3,9%, и государственная 6% — один контекст UI. */
-  const showFamilyDetails = isFamilyProgram(initialProgramId);
+  const showFamilyDetails = isFamilyProgram(startProgramId);
   const isFamily39 = programId === "family39";
   const resultCtaLabel = isFamily39 ? t.approvalCta : t.resultCta;
 
@@ -509,7 +513,7 @@ export function MortgageCalculator({
 
             <fieldset className="mortgage-calc__programs" aria-label={t.programLabel}>
               <div className="mortgage-calc__program-list">
-                {MORTGAGE_PROGRAMS.filter((p) => p.id !== "rural").map((p) => (
+                {MORTGAGE_PROGRAMS.filter((p) => p.id !== "rural" && !isMortgageProgramHidden(p.id)).map((p) => (
                   <button
                     key={p.id}
                     type="button"
