@@ -33,7 +33,7 @@ async function authorized(payload: Payload, request: { headers: Headers }, raw: 
   if (expected && equalSecret(request.headers.get(secretHeader) || '', expected)) return true
   const auth = bitrixAuth(raw)
   if (auth.domain !== portalDomain || !auth.applicationToken) return false
-  const stored = (await settings(payload)).secret('bitrixAppToken')
+  const stored = (await settings(payload)).secret('messengerApplicationToken')
   return Boolean(stored) && equalSecret(auth.applicationToken, stored)
 }
 
