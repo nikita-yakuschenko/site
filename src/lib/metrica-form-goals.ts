@@ -65,10 +65,15 @@ export function trackMetricaFormSuccess(receiptId: string, formId: string, meta?
     if (!sent.has(key) && !queued.has(key)) queued.set(key, { event, params })
   }
   /* Заявка уже принята сервером: ставим cookie сразу, иначе две формы в
-     разных вкладках успели бы отправить вторую уникальную цель. */
+     разных вкладках успели бы отправить вторую уникальную цель. Если cookie
+     недоступна на запись, уникальную цель не шлём: без метки она врала бы. */
   if (typeof document !== 'undefined' && !hasLeadSuccessCookie(document.cookie)) {
-    document.cookie = leadSuccessCookieValue()
-    queued.set('unique:lead_success_unique', { event: 'lead_success_unique', params })
+    try {
+      document.cookie = leadSuccessCookieValue()
+      queued.set('unique:lead_success_unique', { event: 'lead_success_unique', params })
+    } catch {
+      /* Заявка уже принята: аналитика не должна валить отправку. */
+    }
   }
   flushGoals()
 }
