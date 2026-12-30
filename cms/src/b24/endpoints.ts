@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import type { Endpoint, Payload } from 'payload'
 import { readTextLimited } from '../../../src/lib/request-security'
 import { bitrixAuth, parseBitrixBody, portalDomain } from '../messengers/bitrix-connector'
-import { bindDealEvent, dealEvent } from './bind'
+import { bindDealEvents } from './bind'
 import { b24Configured, exchangeCode, saveTokens } from './client'
 import { handleDealAdded } from './deal'
 
@@ -46,10 +46,10 @@ export function appTokenMatches(body: Record<string, unknown>) {
 
 async function saveAndBind(payload: Payload, tokens: CallbackTokens) {
   await saveTokens(payload, tokens)
-  const result = await bindDealEvent(payload)
+  const result = await bindDealEvents(payload)
   payload.logger.info(
-    { event: dealEvent, handler: result.handler, bound: result.bound },
-    'Событие ONCRMDEALADD привязано к приёмнику',
+    { events: result.boundEvents, bound: result.bound },
+    'События сделок привязаны к приёмникам',
   )
   return result
 }
@@ -76,13 +76,13 @@ export const b24OauthEndpoint: Endpoint = {
     if (!b24Configured()) return message('Не заданы B24_CLIENT_ID и B24_CLIENT_SECRET.', 500)
     try {
       await saveTokens(req.payload, await exchangeCode(code))
-      void bindDealEvent(req.payload)
+      void bindDealEvents(req.payload)
         .then(result => req.payload.logger.info(
-          { event: dealEvent, handler: result.handler, bound: result.bound },
-          'Событие ONCRMDEALADD привязано к приёмнику',
+          { events: result.boundEvents, bound: result.bound },
+          'События сделок привязаны к приёмникам',
         ))
         .catch(error => {
-          req.payload.logger.error({ err: error }, 'Не удалось привязать событие ONCRMDEALADD')
+          req.payload.logger.error({ err: error }, 'Не удалось привязать события сделок')
         })
       return message('OK')
     } catch (error) {
@@ -130,14 +130,14 @@ export const b24BindEndpoint: Endpoint = {
     if (!expected) return message('Не найдено', 404)
     if (!sameText(req.headers.get('x-b24-setup') || '', expected)) return message('Не найдено', 404)
     try {
-      const result = await bindDealEvent(req.payload)
+      const result = await bindDealEvents(req.payload)
       return Response.json(
-        { bound: result.bound, handler: result.handler, events: result.events },
+        { bound: result.bound, boundEvents: result.boundEvents, events: result.events },
         { status: 200, headers: { 'Cache-Control': 'no-store' } },
       )
     } catch (error) {
-      req.payload.logger.error({ err: error }, 'Не удалось привязать событие ONCRMDEALADD')
-      return message(`Не удалось привязать событие: ${error instanceof Error ? error.message : 'ошибка'}`, 502)
+      req.payload.logger.error({ err: error }, 'Не удалось привязать события сделок')
+      return message(`Не удалось привязать события: ${error instanceof Error ? error.message : 'ошибка'}`, 502)
     }
   },
 }

@@ -14,5 +14,7 @@ export const MetricaOfflineConversions: CollectionConfig = {
     { name: 'goal', type: 'text', required: true },
     { name: 'identifier', type: 'text', required: true },
     { name: 'sentAt', type: 'date', required: true },
+    { name: 'status', type: 'text', required: true, defaultValue: 'sent' },
+    { name: 'error', type: 'text' },
   ],
 }

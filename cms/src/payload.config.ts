@@ -21,6 +21,7 @@ import { createMedia } from './collections/Media'
 import { startBlockContentCacheInvalidation } from './collections/block-content-cache'
 import { withNumericIdGuard } from './collections/numeric-id'
 import { b24BindEndpoint, b24EventEndpoint, b24EventGetEndpoint, b24OauthEndpoint } from './b24/endpoints'
+import { metricaDealEndpoint } from './metrica/endpoint'
 import { readEnvironment } from './config/environment'
 import { migrations } from './migrations'
 import { shouldSeedSite } from './seed/standard-site'
@@ -90,7 +91,7 @@ export default buildConfig({
   },
   cors: [environment.publicURL],
   csrf: [environment.publicURL],
-  endpoints: [b24OauthEndpoint, b24EventGetEndpoint, b24EventEndpoint, b24BindEndpoint],
+  endpoints: [b24OauthEndpoint, b24EventGetEndpoint, b24EventEndpoint, b24BindEndpoint, metricaDealEndpoint],
   cookiePrefix: 'avgst-cms',
   graphQL: { disable: true },
   telemetry: false,

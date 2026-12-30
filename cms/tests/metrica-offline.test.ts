@@ -7,7 +7,11 @@ import {
   isConversionStage,
   planOfflineConversions,
   runOfflineConversions,
+  sendDealConversion,
+  type EventDeal,
   type OfflineDeal,
+  type PlanRow,
+  type UploadRow,
 } from '../src/metrica/offline'
 import { offlineConversionGoal } from '../src/config/metrica-offline'
 
@@ -144,4 +148,84 @@ test('повторный запуск не отправляет уже поме�
   assert.equal(uploads, 0)
   assert.equal(report.alreadySent, 1)
   assert.equal(report.ready, 0)
+})
+
+const eventDeal = (overrides: Partial<EventDeal> = {}): EventDeal => ({ ...deal('500'), categoryId: '0', ymUid: 'uid-500', ...overrides })
+const conversionDeps = (overrides: Partial<Parameters<typeof sendDealConversion>[1]> = {}) => {
+  const calls = { claims: 0, uploads: [] as { counterId: string, rows: number }[], finishes: [] as { dealId: string, status: string, error?: string }[] }
+  const deps = {
+    readDeal: async () => eventDeal(),
+    isSent: async () => false,
+    claim: async (row: PlanRow) => { calls.claims++; return row.dealId === '500' },
+    finish: async (dealId: string, status: 'sent' | 'failed', error?: string) => { calls.finishes.push({ dealId, status, error }) },
+    upload: async (counterId: string, rows: UploadRow[]) => { calls.uploads.push({ counterId, rows: rows.length }) },
+    send: true,
+    token: 'test-token',
+    now,
+    ...overrides,
+  }
+  return { calls, deps }
+}
+
+test('событие по сделке: отправка одной конверсии и отметка в журнале', async () => {
+  const { calls, deps } = conversionDeps()
+  const result = await sendDealConversion('500', deps)
+  assert.equal(result.status, 'sent')
+  assert.equal(result.counterId, '96524478')
+  assert.deepEqual(calls.uploads, [{ counterId: '96524478', rows: 1 }])
+  assert.deepEqual(calls.finishes, [{ dealId: '500', status: 'sent', error: undefined }])
+})
+
+test('событие по сделке: выключенный флаг не отправляет и не пишет журнал', async () => {
+  const { calls, deps } = conversionDeps({ send: false })
+  const result = await sendDealConversion('500', deps)
+  assert.equal(result.status, 'skipped')
+  assert.equal(result.reason, 'отправка выключена')
+  assert.equal(calls.claims, 0)
+  assert.equal(calls.uploads.length, 0)
+  assert.equal(calls.finishes.length, 0)
+})
+
+test('событие по сделке: чужая воронка, не та стадия и отсутствие сделки не отправляют', async () => {
+  assert.equal((await sendDealConversion('500', conversionDeps({ readDeal: async () => eventDeal({ categoryId: '1' }) }).deps)).reason, 'сделка в другой воронке')
+  assert.equal((await sendDealConversion('500', conversionDeps({ readDeal: async () => eventDeal({ stageId: 'NEW' }) }).deps)).reason, 'стадия не входит в конверсии')
+  const missing = await sendDealConversion('500', conversionDeps({ readDeal: async () => null }).deps)
+  assert.equal(missing.status, 'skipped')
+  assert.equal(missing.reason, 'сделка не найдена')
+})
+
+test('событие по сделке: без счётчика и без идентификатора — пропуск с причиной из плана', async () => {
+  const noCounter = await sendDealConversion('500', conversionDeps({ readDeal: async () => eventDeal({ counterId: '' }) }).deps)
+  assert.equal(noCounter.reason, 'нет счётчика Метрики')
+  const noIdentifier = await sendDealConversion('500', conversionDeps({ readDeal: async () => eventDeal({ ymUid: '' }) }).deps)
+  assert.equal(noIdentifier.reason, 'нет ym_uid, client_id или yclid')
+})
+
+test('событие по сделке: уже отправлено или занято параллельным запросом — дубль без выгрузки', async () => {
+  const sent = conversionDeps({ isSent: async () => true })
+  assert.equal((await sendDealConversion('500', sent.deps)).status, 'duplicate')
+  assert.equal(sent.calls.uploads.length, 0)
+  const busy = conversionDeps({ claim: async () => false })
+  const result = await sendDealConversion('500', busy.deps)
+  assert.equal(result.status, 'duplicate')
+  assert.equal(result.reason, 'отправка уже идёт')
+  assert.equal(busy.calls.uploads.length, 0)
+})
+
+test('событие по сделке: отказ Метрики пишется в журнал и возвращается ошибкой', async () => {
+  const { calls, deps } = conversionDeps({
+    upload: async () => { throw new Error('Метрика отклонила выгрузку счётчика 96524478: HTTP 400 bad goal') },
+  })
+  const result = await sendDealConversion('500', deps)
+  assert.equal(result.status, 'failed')
+  assert.match(String(result.reason), /HTTP 400/)
+  assert.deepEqual(calls.finishes, [{ dealId: '500', status: 'failed', error: 'Метрика отклонила выгрузку счётчика 96524478: HTTP 400 bad goal' }])
+})
+
+test('событие по сделке: без токена Метрики отправка не начинается', async () => {
+  const { calls, deps } = conversionDeps({ token: '' })
+  const result = await sendDealConversion('500', deps)
+  assert.equal(result.status, 'failed')
+  assert.match(String(result.reason), /METRIKA_ACCESS_TOKEN/)
+  assert.equal(calls.claims, 0)
 })
