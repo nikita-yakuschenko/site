@@ -19,6 +19,7 @@
     "migrate:status": "payload migrate:status",
     "migrate:create": "payload migrate:create",
     "bootstrap": "tsx scripts/bootstrap.ts",
+    "metrica:offline": "tsx scripts/metrica-offline.ts",
     "import:site": "tsx scripts/import-site.ts",
     "structure:complete": "tsx scripts/complete-page-structure.ts",
     "test": "tsx --test tests/*.test.ts tests/*.test.mjs",

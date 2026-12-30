@@ -1,5 +1,6 @@
 import type { LeadInput } from '../../../src/lib/leads'
 import { leadTitle } from './lead-title'
+import { metricaDealField } from './metrica-offline'
 import { marketingDetails, requestDetails } from './lead-summary'
 import { attributionKeys, type Attribution } from '../../../src/lib/lead-attribution'
 
@@ -216,6 +217,8 @@ async function deliverBitrixLead(settings: LeadDeliverySettings, base: URL, lead
   const commentText = contactFailure ? [comments, 'Контакт не создан в Битрикс24'].filter(Boolean).join('\n\n') : comments
   // Пустое название Битрикс24 показывает как «Сделка #N»; подставляем понятную заглушку.
   const subject = text(title) || 'Заявка с сайта'
+  // Счётчик нужен офлайн-выгрузке: по нему сделка находит рекламу в Метрике.
+  const metricaCounter = text(meta.metricaCounterId)
   const fields: Record<string, unknown> = {
     TITLE: forceTest ? `[DEV] ${subject}` : subject,
     CATEGORY_ID: Number(category),
@@ -224,6 +227,7 @@ async function deliverBitrixLead(settings: LeadDeliverySettings, base: URL, lead
     ...(contactId ? { CONTACT_ID: Number(contactId) } : {}),
     ...(assigned ? { ASSIGNED_BY_ID: /^\d+$/.test(assigned) ? Number(assigned) : assigned } : {}),
     ...(lead.sourceUrl ? { UF_CRM_1792569073285: lead.sourceUrl } : {}),
+    ...(/^\d{6,12}$/.test(metricaCounter) ? { [metricaDealField.counter]: metricaCounter } : {}),
     ...(quizAnswers ? { UF_CRM_QUIZ_ANSWERS: quizAnswers } : {}),
     ...(quizResult ? { UF_CRM_QUIZ_RESULT: quizResult } : {}),
     ...(forceTest ? { SOURCE_DESCRIPTION: 'dev-стенд' } : {}),

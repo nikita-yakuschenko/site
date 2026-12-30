@@ -74,6 +74,14 @@ test('bitrix создаёт контакт, затем сделку в наст�
   assert.equal('SOURCE_DESCRIPTION' in fields, false)
 }))
 
+test('номер счётчика Метрики из заявки попадает в сделку, некорректный — нет', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined }, async () => {
+  const { calls, request } = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 }), () => ({ result: 11 }), () => ({ result: 22 })])
+  await deliverLead(settings, { ...lead, meta: { ...lead.meta, metricaCounterId: '96524478' } }, 'req-counter', request)
+  assert.equal(calls[1].body.fields.UF_CRM_DEAL_AMO_NWITVQFVUSFJBKTY, '96524478')
+  await deliverLead(settings, { ...lead, meta: { ...lead.meta, metricaCounterId: 'counter' } }, 'req-counter-bad', request)
+  assert.equal('UF_CRM_DEAL_AMO_NWITVQFVUSFJBKTY' in calls[3].body.fields, false)
+}))
+
 test('ответы квиза из meta.answers попадают в UF_CRM_QUIZ_ANSWERS, старое имя не перекрывает их', () => withEnv({ LEAD_DELIVERY_FORCE_TEST: undefined }, async () => {
   const { calls, request } = fakeFetch([() => ({ result: 11 }), () => ({ result: 22 })])
   await deliverLead(settings, { ...lead, meta: { region: 'msk', answers: { q1: 'Большой дом', q2: 'В этом году' }, quizAnswers: [{ question: 'Старый вопрос', answer: 'Старый ответ' }] } }, 'req-16', request)
