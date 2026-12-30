@@ -94,12 +94,32 @@ function paymentTarget(value: unknown): 'cashless' | 'cash' | null {
   return null
 }
 
-function validateKits(sourceName: string, columns: Map<number, ConfigurationKey>, kind: MarketingFileKind, row: unknown[] | undefined) {
+// Безнал — «Стоимость дома». Нал — «Стоимость дома за наличный расчёт» или «Специальное предложение».
+function priceRowTarget(value: unknown, where: string): 'cashless' | 'cash' | null {
+  const label = labelOf(value)
+  if (label === 'стоимость дома') return 'cashless'
+  if (label === 'стоимость дома за наличный расчет' || /^(?:наличные\s*\(\s*)?специальное предложение\s*\)?$/.test(label)) return 'cash'
+  // Незнакомый вариант «стоимости дома» — явная ошибка: молча пропущенная цена хуже отказа.
+  if (label.startsWith('стоимость дома')) throw new Error(`${where}: неизвестная строка цены «${text(value)}»`)
+  return null
+}
+
+function validateKits(sourceName: string, columns: Map<number, ConfigurationKey>, kind: MarketingFileKind, row: unknown[] | undefined, where: string) {
   const allowed = new Set(priceConfigurationKeys(kind.modular))
   for (const [column, kit] of columns) {
     if (!allowed.has(kit)) throw new Error(`${sourceName}: комплектация «${text(row?.[column])}» не используется для этой технологии`)
-    if ([...columns.values()].filter(item => item === kit).length > 1) throw new Error(`${sourceName}: комплектация «${text(row?.[column])}» повторяется`)
+    if ([...columns.values()].filter(item => item === kit).length > 1) throw new Error(`${where}: «${sourceName}»: комплектация «${text(row?.[column])}» повторяется — импорт не угадывает, какая из них главная`)
   }
+  // Нераспознанный столбец между комплектациями пропускаем: соответствие задают названия,
+  // а не порядок. Явная ошибка — только если обязательной комплектации нет совсем.
+  const required: [ConfigurationKey, string][] = isDealerKind(kind.cashless)
+    ? [['kit', 'Старт']]
+    : kind.modular
+      ? [['low', 'Стандартная'], ['middle', 'Проектная'], ['high', 'Под ключ']]
+      : [['low', 'Стартовая'], ['middle', 'Тёплый контур'], ['high', 'Жилой дом']]
+  const found = new Set(columns.values())
+  const missing = required.filter(([kit]) => !found.has(kit)).map(([, label]) => `«${label}»`)
+  if (missing.length) throw new Error(`${where}: «${sourceName}»: не найдена обязательная комплектация ${missing.join(', ')}`)
   if (isDealerKind(kind.cashless) && [...columns.values()].some(kit => kit !== 'kit')) throw new Error(`${sourceName}: у дилера ожидается только комплектация «Старт»`)
 }
 
@@ -127,8 +147,9 @@ function finishQuotes(quotes: Quote[], kind: MarketingFileKind) {
   return { choices, rows }
 }
 
-export function parseMarketingGrid(grid: unknown[][], filename: string) {
+export function parseMarketingGrid(grid: unknown[][], filename: string, sheetName?: string) {
   const kind = marketingFileKind(filename)
+  const where = (index: number) => sheetName ? `Лист «${sheetName}», строка ${index + 1}` : `Строка ${index + 1}`
   const quotes: Quote[] = []
   for (let index = 0; index < grid.length; index++) {
     const columns = kitColumns(grid[index], kind)
@@ -137,16 +158,16 @@ export function parseMarketingGrid(grid: unknown[][], filename: string) {
     // Новый формат: название проекта и комплектации в одной строке, рядом колонка «Оплата».
     if (payCol >= 0) {
       const sourceName = text(grid[index]?.[0])
-      if (!sourceName || kitOf(sourceName, kind) || labelOf(sourceName) === 'оплата') throw new Error(`Строка ${index + 1}: нет названия проекта`)
-      validateKits(sourceName, columns, kind, grid[index])
+      if (!sourceName || kitOf(sourceName, kind) || labelOf(sourceName) === 'оплата') throw new Error(`${where(index)}: нет названия проекта`)
+      validateKits(sourceName, columns, kind, grid[index], where(index))
       const quote: Quote = { sourceName, cashless: {}, cash: {}, dealerOptions: [] }
       for (let row = index + 1; row < grid.length && !kitColumns(grid[row], kind).size; row++) {
         const name = text(grid[row]?.[0])
         const label = labelOf(name)
         if (!name) continue
         if (label === 'название проекта') break
-        const targetKey = paymentTarget(grid[row]?.[payCol])
-        const target = targetKey === 'cashless' ? quote.cashless : targetKey === 'cash' ? quote.cash : label === 'стоимость дома' ? quote.cashless : /^(?:наличные\s*\(\s*)?специальное предложение\s*\)?$/.test(label) ? quote.cash : null
+        const targetKey = paymentTarget(grid[row]?.[payCol]) ?? priceRowTarget(name, where(row))
+        const target = targetKey === 'cashless' ? quote.cashless : targetKey === 'cash' ? quote.cash : null
         if (!target && !(isDealerKind(kind.cashless) && name)) continue
         for (const [column, kit] of columns) {
           const price = money(grid[row]?.[column])
@@ -162,14 +183,15 @@ export function parseMarketingGrid(grid: unknown[][], filename: string) {
     // Прежний формат: строка комплектаций, название проекта в тех же колонках выше.
     if (index === 0) continue
     const sourceName = [...columns.keys()].map(column => text(grid[index - 1]?.[column])).find(value => value && !kitOf(value, kind))
-    if (!sourceName) throw new Error(`Строка ${index + 1}: нет названия проекта`)
-    validateKits(sourceName, columns, kind, grid[index])
+    if (!sourceName) throw new Error(`${where(index)}: нет названия проекта`)
+    validateKits(sourceName, columns, kind, grid[index], where(index))
     const quote: Quote = { sourceName, cashless: {}, cash: {}, dealerOptions: [] }
     for (let row = index + 1; row < grid.length && !kitColumns(grid[row], kind).size; row++) {
       const name = text(grid[row]?.[0])
       const label = labelOf(name)
       if (label === 'название проекта') break
-      const target = label === 'стоимость дома' ? quote.cashless : /^(?:наличные\s*\(\s*)?специальное предложение\s*\)?$/.test(label) ? quote.cash : null
+      const targetKey = priceRowTarget(name, where(row))
+      const target = targetKey === 'cashless' ? quote.cashless : targetKey === 'cash' ? quote.cash : null
       for (const [column, kit] of columns) {
         const price = money(grid[row]?.[column])
         if (!price) continue

@@ -23,5 +23,5 @@ export async function parseMarketingWorkbook(filename: string, data: Buffer) {
     for (let column = 1; column <= sheet.columnCount; column++) cells.push(cellValue(row.getCell(column).value))
     grid.push(cells)
   }
-  return parseMarketingGrid(grid, filename)
+  return parseMarketingGrid(grid, filename, sheet.name)
 }
