@@ -61,7 +61,6 @@ const META_LINK_GROUPS: readonly MetaGroup[] = [
     links: [
       { label: copy.about, href: "/about" },
       { label: copy.business, href: "/business" },
-      { label: copy.dealers, href: "https://b2b.avgst.ru/" },
     ],
   },
 ];
@@ -181,10 +180,13 @@ export function SiteChrome({
                     key={group.links[0]?.href}
                     className={group.secondary ? "site-meta-nav__group site-meta-nav__group--secondary" : "site-meta-nav__group"}
                   >
-                    {group.links.map((item) => (
-                      <Link className="site-meta-link" href={item.href} key={item.href}>
-                        {item.label}
-                      </Link>
+                    {group.links.map((item, index) => (
+                      <Fragment key={item.href}>
+                        <Link className="site-meta-link" href={item.href} key={item.href}>
+                          {item.label}
+                        </Link>
+                        {index === 0 && <Link className="site-meta-link" href="/journal" data-cms-content-connected="true">Журнал</Link>}
+                      </Fragment>
                     ))}
                   </span>
                 ))}
@@ -318,19 +320,25 @@ export function SiteChrome({
                   {item.label}
                 </HeaderNavLink>
               ))}
+              {/* Служебные разделы: в узкой шапке ряд со ссылками скрыт,
+                  и без этого списка они были бы недостижимы. Группы
+                  сохраняют порядок, разделяются чертой. */}
               {META_LINK_GROUPS.map((group, groupIndex) => (
                 <Fragment key={`menu-${group.links[0]?.href}`}>
                   {groupIndex === 0 ? (
                     <span className="site-menu__rule" aria-hidden="true" />
                   ) : null}
-                  {group.links.map((item) => (
-                    <Link
-                      key={`menu-${item.href}`}
-                      href={item.href}
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      {item.label}
-                    </Link>
+                  {group.links.map((item, index) => (
+                    <Fragment key={item.href}>
+                      <Link
+                        key={`menu-${item.href}`}
+                        href={item.href}
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        {item.label}
+                      </Link>
+                      {index === 0 && <Link href="/journal" onClick={() => setMenuOpen(false)}>Журнал</Link>}
+                    </Fragment>
                   ))}
                 </Fragment>
               ))}
