@@ -3,6 +3,7 @@ import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
 import sharp from 'sharp'
 import { connection } from 'next/server'
+import { copy } from './copy'
 import { DEFAULT_REGIONAL_SUFFIX } from './regional-suffix'
 import type { LayoutBlock } from '../components/block-renderer'
 import type { HeroMessage, HeroPromo } from '../components/hero-carousel'
@@ -55,6 +56,9 @@ export async function withHeroContent(blocks: readonly LayoutBlock[]): Promise<L
       if (item.title) promo.heading = item.title
       if (item.text) promo.text = item.text
       if (item.textMore) promo.eyebrow = item.textMore
+      // В CMS лежит «Семейная и IT ипотека», но программы IT на сайте нет (#100, #106).
+      // Подменяем по ключу части: сама часть в CMS остаётся, позиционные ключи не сдвигаются.
+      if (item.key === 'hero.promo.0' && item.textMore?.includes('IT')) promo.eyebrow = copy.familyMortgage.eyebrow
       if (item.href) promo.cta = item.href
       promo.action = item.action === 'link' ? 'link' : 'form'
       promo.url = item.url || ''
