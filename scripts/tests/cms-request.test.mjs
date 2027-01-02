@@ -147,6 +147,20 @@ test('identical concurrent reads share a single CMS request', async t => {
   assert.equal(hits, 2)
 })
 
+test('a fresh readiness read never joins an identical stuck read', async t => {
+  logs(t)
+  let hits = 0
+  const origin = await server(t, () => { hits++ })
+  const stuck = requestCMSJSON('catalog.readiness', `${origin}/api/projects/catalog`, { signal: AbortSignal.timeout(5000) }, decodeObject)
+  stuck.catch(() => {})
+  while (hits === 0) await new Promise(resolve => setTimeout(resolve, 1))
+  await assert.rejects(
+    requestCMSJSON('catalog.readiness', `${origin}/api/projects/catalog`, { signal: AbortSignal.timeout(300) }, decodeObject, { fresh: true }),
+    error => error instanceof CMSUnavailableError && error.reason === 'timeout',
+  )
+  assert.equal(hits, 2, 'A fresh read reused the stuck upstream request')
+})
+
 test('a read waiting for a slot times out at its own timeout and never reaches CMS', async t => {
   const records = logs(t), previous = process.env.CMS_MAX_CONCURRENCY
   process.env.CMS_MAX_CONCURRENCY = '1'

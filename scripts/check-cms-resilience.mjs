@@ -177,7 +177,6 @@ try {
       setMode('healthy')
       await page.getByRole('button', { name: 'Попробовать снова' }).click()
       await page.locator('.project-hero h1').waitFor()
-      await sleep(2100)
       assert((await fetch(base + '/api/ready')).status === 200, 'Readiness did not recover')
       return { project: await page.locator('.project-hero h1').textContent(), readiness: 200 }
     })
@@ -204,14 +203,20 @@ try {
   })
 
   await scenario('timeout', async ({ base, catalogCalls }) => {
-    await check('five simultaneous readiness probes coalesce and time out without killing liveness', async () => {
+    await check('five simultaneous readiness probes each time out on their own without killing liveness', async () => {
       const started = performance.now(), responses = await Promise.all(Array.from({ length: 5 }, () => fetch(base + '/api/ready')))
       assert(responses.every(response => response.status === 503), 'Timeout returned ready')
-      assert(catalogCalls() === 1, 'Concurrent probes were not coalesced')
+      assert(catalogCalls() === 5, 'Concurrent probes shared one upstream request')
       assert((await fetch(base + '/api/health')).status === 200, 'Timeout killed liveness')
       const durationMs = performance.now() - started
       assert(durationMs < 6000, 'Readiness timeout was not bounded')
       return { probes: 5, upstreamRequests: catalogCalls(), durationMs, readiness: 503, health: 200 }
+    })
+    await check('the next readiness probe asks the CMS again instead of joining a hung check', async () => {
+      const before = catalogCalls()
+      assert((await fetch(base + '/api/ready')).status === 503, 'Timeout returned ready')
+      assert(catalogCalls() === before + 1, 'Readiness reused a stalled upstream request')
+      return { upstreamRequests: catalogCalls() }
     })
   })
 } finally { await browser.close() }

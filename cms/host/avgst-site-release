@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Root-owned release entry point; the runner supplies only image and revision."""
+import http.client
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+# One public check is hard-capped so a stalled probe cannot consume the release window.
+PROBE_TIMEOUT_SECONDS = 3
+PAUSE_SECONDS = 10
+VERIFY_SECONDS = 300
+ROLLBACK_LIVENESS_FAILURES = 10
+NETWORK_ERRORS = (OSError, ValueError, urllib.error.URLError, http.client.HTTPException)
+
 
 def run(*args):
     return subprocess.check_output(args, text=True).strip()
@@ -20,6 +28,15 @@ def matches_readiness(responses):
     # Identity comes from the verified image digest; public probes only prove that this process serves traffic.
     health, ready = responses['health'], responses['ready']
     return health.get('status') == 'ok' and ready.get('status') == 'ready'
+
+
+def is_alive(health):
+    return health.get('status') == 'ok'
+
+
+def should_rollback(failures):
+    # About two minutes of consecutive liveness failures, not readiness failures.
+    return failures >= ROLLBACK_LIVENESS_FAILURES
 
 
 def main():
@@ -62,31 +79,50 @@ def main():
         api('application.saveDockerProvider', {'applicationId': app_id, 'dockerImage': target, 'username': None, 'password': None, 'registryUrl': 'ghcr.io'})
         api('application.deploy', {'applicationId': app_id, 'title': title})
 
-    def ready():
+    def probe(endpoint):
+        # A fresh request per attempt: no shared pending promise survives a stalled check.
+        with urllib.request.urlopen(config['SITE_PUBLIC_ORIGIN'] + '/api/' + endpoint, timeout=PROBE_TIMEOUT_SECONDS) as response:
+            return json.load(response)
+
+    def probe_or_none(endpoint):
+        try:
+            return probe(endpoint)
+        except NETWORK_ERRORS:
+            return None
+
+    def deployment_matches():
         saved = api(query)
         if saved.get('dockerImage') != image:
             return False
         containers = run('docker', 'ps', '-q', '--filter', 'label=com.docker.swarm.service.name=' + config['SITE_SWARM_SERVICE']).splitlines()
-        if not containers or any(run('docker', 'inspect', container, '--format', '{{.Image}}') != details['Id'] for container in containers):
-            return False
-        responses = {}
-        for endpoint, status in [('health', 'ok'), ('ready', 'ready')]:
-            with urllib.request.urlopen(config['SITE_PUBLIC_ORIGIN'] + '/api/' + endpoint, timeout=15) as response:
-                result = json.load(response)
-            responses[endpoint] = result
-        return matches_readiness(responses)
+        return bool(containers) and all(run('docker', 'inspect', container, '--format', '{{.Image}}') == details['Id'] for container in containers)
+
+    def rollback():
+        if previous.get('dockerImage') and previous['dockerImage'] != image:
+            deploy(previous['dockerImage'], 'Откат сайта после неудачной проверки живости')
+            return True
+        return False
 
     deploy(image, 'Сайт ' + revision[:12])
-    for _ in range(60):
-        try:
-            if ready():
-                print('Сайт обслуживает ' + revision + '; Dokploy и контейнер согласованы.')
-                return
-        except (OSError, ValueError, urllib.error.URLError, subprocess.CalledProcessError):
-            pass
-        time.sleep(5)
-    if previous.get('dockerImage') and previous['dockerImage'] != image:
-        deploy(previous['dockerImage'], 'Откат сайта после неуспешной проверки')
+    deadline = time.monotonic() + VERIFY_SECONDS
+    liveness_failures = 0
+    while time.monotonic() < deadline:
+        health = probe_or_none('health')
+        if health is not None and is_alive(health):
+            liveness_failures = 0
+            try:
+                ready = probe_or_none('ready')
+                if ready is not None and matches_readiness({'health': health, 'ready': ready}) and deployment_matches():
+                    print('Сайт обслуживает ' + revision + '; Dokploy и контейнер согласованы.')
+                    return
+            except NETWORK_ERRORS + (subprocess.CalledProcessError,):
+                pass
+        else:
+            liveness_failures += 1
+            if should_rollback(liveness_failures):
+                rollback()
+                raise RuntimeError('Liveness failed ' + str(liveness_failures) + ' times in a row')
+        time.sleep(PAUSE_SECONDS)
     raise RuntimeError('Release did not become ready')
 
 
