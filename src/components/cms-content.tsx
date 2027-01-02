@@ -66,7 +66,7 @@ export function useCMSMedia<T>(key: string, source: T): T {
   }, [records, route, key, source, indexing])
 }
 
-export function CMSContentBlock({ cmsBlockKey, children, initialFields, additionalFields = [], mediaBound = false, galleryImages }: { cmsBlockKey: string; children: ReactNode; initialFields?: ContentField[]; additionalFields?: ContentField[]; mediaBound?: boolean; galleryImages?: readonly string[] }) {
+export function CMSContentBlock({ cmsBlockKey, children, initialFields, additionalFields = [], mediaBound = false, galleryImages, textOverrides }: { cmsBlockKey: string; children: ReactNode; initialFields?: ContentField[]; additionalFields?: ContentField[]; mediaBound?: boolean; galleryImages?: readonly string[]; textOverrides?: Readonly<Record<string, string>> }) {
   const records = useContext(Context)
   const route = usePathname()
   const query = useSearchParams()
@@ -74,7 +74,7 @@ export function CMSContentBlock({ cmsBlockKey, children, initialFields, addition
   const key = record?.key || cmsBlockKey
   const structureOnly = ['ManufactureTruckTransition', 'ManufactureModuleScene'].includes(cmsBlockKey)
   const parts = mediaBound ? record?.parts.filter(part => !part.key.endsWith('.image')) : record?.parts
-  const { content, fields } = structureOnly ? { content: children, fields: [] } : initialFields ? { content: bindMarkedContent(children, parts || []), fields: initialFields } : bindReactContent(key, children, parts)
+  const { content, fields } = structureOnly ? { content: children, fields: [] } : initialFields ? { content: bindMarkedContent(children, parts || []), fields: initialFields } : bindReactContent(key, children, parts, false, textOverrides)
   const indexedFields = galleryImages ? [...fields.filter(field => field.kind !== 'image'), ...galleryImages.map((image, index): ContentField => ({ key: `${key}.content.gallery.${index}.image`, kind: 'image', title: `Изображение ${index + 1}`, image }))] : fields
   const marked = initialFields ? content : isValidElement(content) && (typeof content.type === 'string' || content.type === Link) ? cloneElement(content as ReactElement<Record<string, unknown>>, { 'data-cms-block': key, 'data-cms-content-root': '' }) : <div data-cms-block={key} data-cms-content-root="" style={{ display: 'contents' }}>{content}</div>
   return <>
