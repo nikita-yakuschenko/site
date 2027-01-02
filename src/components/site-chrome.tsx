@@ -28,7 +28,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LeadDialog } from "./lead-dialog";
 import { copy } from "../lib/copy";
-import { copyrightYears, FOOTER_SOCIALS, footerSocialHref } from "../lib/site";
+import { copyrightYears, FOOTER_COPYRIGHT_YEARS_KEY, FOOTER_SOCIALS, footerSocialHref } from "../lib/site";
 import { mediaUrl } from "../lib/media-url";
 import { telHref } from "../lib/phone";
 import { OfficeStatusIndicator } from "./office-status";
@@ -364,7 +364,9 @@ export function SiteChrome({
 
       {children}
 
-      <CMSContentBlock cmsBlockKey="footer"><footer className="site-footer" id="footer" data-cms-block="footer">
+      {/* В CMS лежит «2014 - 2026» целиком. Правый год считаем в коде по Москве:
+          сама часть в CMS остаётся, позиционный ключ не сдвигается (#114). */}
+      <CMSContentBlock cmsBlockKey="footer" textOverrides={{ [FOOTER_COPYRIGHT_YEARS_KEY]: years }}><footer className="site-footer" id="footer" data-cms-block="footer">
         <div className="footer-grid">
           <div className="footer-brand-col">
             <Link href="/" className="site-footer__brand">

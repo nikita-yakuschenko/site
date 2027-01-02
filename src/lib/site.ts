@@ -101,11 +101,28 @@ export function phoneForHost(host: string | null | undefined): string {
 export const SITE_FOUNDED_YEAR = 2014
 
 /**
- * Диапазон лет для строки «© … 2014 - 2026».
- * Верхняя граница — текущий календарный год; сама обновляется каждый год.
+ * CMS-часть с готовым диапазоном копирайта «2014 - 2026».
+ * Ключ не меняется: часть в CMS остаётся, её текст подменяется в коде
+ * текущим годом по Москве (как надзаголовок hero.promo.0 в #114).
+ */
+export const FOOTER_COPYRIGHT_YEARS_KEY = 'footer.content.0.children.children.0.children.5.children.0.children.3'
+
+// Москва живёт без перехода на летнее время: год один и тот же у сервера
+// в любом часовом поясе и у браузера, без опоры на локальные часы машины.
+const MOSCOW_YEAR = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Moscow', year: 'numeric' })
+
+/** Текущий календарный год в Europe/Moscow. */
+export function copyrightEndYear(now: Date = new Date()): number {
+  return Number(MOSCOW_YEAR.format(now))
+}
+
+/**
+ * Диапазон лет для строки «© … 2014 - 2027».
+ * Верхняя граница — текущий год по Москве: в полночь 1 января он меняется
+ * без пересборки, потому что страница рендерится на запрос.
  */
 export function copyrightYears(now: Date = new Date()): string {
-  const end = now.getFullYear()
+  const end = copyrightEndYear(now)
   if (end <= SITE_FOUNDED_YEAR) return String(SITE_FOUNDED_YEAR)
   return `${SITE_FOUNDED_YEAR} - ${end}`
 }

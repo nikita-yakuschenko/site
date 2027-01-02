@@ -21,7 +21,9 @@ function currentDerivative(saved: string, current: string): string {
 
 // Rewrite React values, never HTML strings or event handlers. Missing content keeps
 // the original value; an explicitly saved empty string clears only that field.
-export function bindReactContent(block: string, children: ReactNode, parts: readonly ContentPart[] = [], markText = false) {
+// textOverrides заменяет сохранённый текст конкретной части кодом (ключ части
+// остаётся на месте), когда CMS-значение должно быть вычислено, а не заморожено.
+export function bindReactContent(block: string, children: ReactNode, parts: readonly ContentPart[] = [], markText = false, textOverrides: Readonly<Record<string, string>> = {}) {
   const values = new Map(parts.map(part => [part.key, part]))
   const fields: ContentField[] = []
   const images = new Map<string, string>()
@@ -53,7 +55,7 @@ export function bindReactContent(block: string, children: ReactNode, parts: read
     if (typeof node === 'string') {
       if (!String(node).trim()) return node
       const item = field(path, 'text', label, String(node))
-      const value = item.saved && typeof item.saved.text === 'string' ? item.saved.text : node
+      const value = textOverrides[item.key] ?? (item.saved && typeof item.saved.text === 'string' ? item.saved.text : node)
       return markText ? createElement('cms-text', { key: item.key, 'data-cms-text': item.key, 'data-cms-block': item.key, style: { display: 'contents' } }, value) : value
     }
     if (Array.isArray(node)) {
